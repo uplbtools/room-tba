@@ -1,13 +1,11 @@
 import { form, query } from '$app/server';
 import { ListQuerySchema, OrgProposalSchema, TableIdSchema } from '#lib/schema/functions.js';
-import { client } from '#lib/server/db/index.js';
 import { organizationsTable } from '#lib/server/db/schema.js';
 import { db } from '#lib/utils/db.js';
 import { error } from '@sveltejs/kit';
 import { updateOrganization } from '#lib/services/admin/actions.js';
 import { saveEntityEdit } from '#lib/services/contribution/entity-edit.js';
 import { eq, isNotNull, or } from 'drizzle-orm';
-import { delay } from 'es-toolkit';
 
 /** Id, name and coordinates of every organization, for the map pins. */
 export const getMapOrgsData = query(async () => {

@@ -10,7 +10,7 @@ import { listDigestRecipients } from '#lib/services/email/digest.js';
 import { db } from '#lib/utils/db.js';
 
 /** Review queue, recent edits, digest and outbox counts for editors. Access requests are for admins only. */
-export const getStaffDashboard = query(async () => {
+export const getStaffDashboardInfo = query(async () => {
 	const session = await optionalEditorSession(getRequestEvent().cookies);
 	if (!session || !canReviewProposals(session.role)) error(403, 'Only editors can see this.');
 	const [pendingReviews, recent, recipients, outbox, accessRequests] = await Promise.all([

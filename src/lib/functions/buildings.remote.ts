@@ -1,6 +1,6 @@
 import { form, query } from '$app/server';
 import { db } from '#lib/utils/db.js';
-import { buildingsTable, editorHistoryTable, editProposalsTable, roomsTable } from '#lib/server/db/schema.js';
+import { buildingsTable, editorHistoryTable } from '#lib/server/db/schema.js';
 import { and, desc, eq, getTableColumns, sql } from 'drizzle-orm';
 import { error } from '@sveltejs/kit';
 import { updateBuilding } from '#lib/services/admin/actions.js';
@@ -22,23 +22,6 @@ export const getMapBuildingsData = query(async () => {
 
 /** One building by id. Responds 404 when it doesn't exist. */
 export const getBuildingById = query(TableIdSchema, async (id) => {
-
-	// const [buildingData] = await db.select().from(buildingsTable).where(eq(buildingsTable.id, id));
-
-	// const [row] = await db
-	// 	.select({
-	// 		editedBy: editorHistoryTable.editedBy,
-	// 		createdAt: editorHistoryTable.createdAt
-	// 	})
-	// 	.from(editorHistoryTable)
-	// 	.where(
-	// 		and(
-	// 			eq(editorHistoryTable.entityType, "building"),
-	// 			eq(editorHistoryTable.entityId, id)
-	// 		)
-	// 	)
-	// 	.orderBy(desc(editorHistoryTable.createdAt), desc(editorHistoryTable.id))
-	// 	.limit(1);
 
 	const [buildingData] = await db
 		.select({

@@ -1,4 +1,3 @@
-import { json } from '@sveltejs/kit';
 import { sql } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.js';
 import { presenceTable } from '#lib/server/db/schema.js';
@@ -35,10 +34,10 @@ export const POST: RequestHandler = async ({ request }) => {
 	try {
 		({ sid } = await request.json());
 	} catch {
-		return json({ error: 'invalid body' }, { status: 400, headers: NO_STORE });
+		return Response.json({ error: 'invalid body' }, { status: 400, headers: NO_STORE });
 	}
 	if (!isValidSid(sid)) {
-		return json({ error: 'invalid sid' }, { status: 400, headers: NO_STORE });
+		return Response.json({ error: 'invalid sid' }, { status: 400, headers: NO_STORE });
 	}
 
 	try {
@@ -67,11 +66,11 @@ export const POST: RequestHandler = async ({ request }) => {
 			);
 
 		// The caller's own heartbeat is already committed, so the floor is 1.
-		return json({ online: row?.online ?? 1 }, { status: 200, headers: NO_STORE });
+		return Response.json({ online: row?.online ?? 1 }, { status: 200, headers: NO_STORE });
 	} catch (e) {
 		// DB auth / pooler / missing table: don't throw — the client counter
 		// already treats non-OK as "--".
 		console.error(e);
-		return json({ online: 0, error: 'unavailable' }, { status: 503, headers: NO_STORE });
+		return Response.json({ online: 0, error: 'unavailable' }, { status: 503, headers: NO_STORE });
 	}
 };

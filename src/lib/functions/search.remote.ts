@@ -14,7 +14,7 @@ import {
 import { db } from '#lib/utils/db.js';
 import { escapeLikePattern } from '#lib/utils/like-escape.js';
 import { normalizeAlias } from '#lib/utils/site.js';
-import type { EntityType } from '#lib/utils/types.js';
+import type { EntityType } from '#lib/utils/types.d.ts';
 import { like, sql } from 'drizzle-orm';
 import { unionAll } from 'drizzle-orm/pg-core';
 import * as v from 'valibot';

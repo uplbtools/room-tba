@@ -14,6 +14,7 @@ import {
 	submitProposal
 } from '#lib/services/contribution/proposal-action.js';
 import type { RequestHandler } from './$types';
+import { error } from '@sveltejs/kit';
 
 type ProposalBody = {
 	entityType?: string;
@@ -38,11 +39,11 @@ export const POST: RequestHandler = async ({ cookies, request }) => {
 	try {
 		body = await request.json();
 	} catch {
-		return json({ error: 'Invalid JSON body' }, 400);
+		return error(400, 'Invalid JSON body');
 	}
 
 	if (isProposalHoneypotTripped(body as Record<string, unknown>)) {
-		return json({ success: true }, 201);
+		return Response.json({ success: true });
 	}
 
 	const submitterName =
@@ -53,7 +54,7 @@ export const POST: RequestHandler = async ({ cookies, request }) => {
 	if (!session) {
 		const validation = validateSubmitterName(submitterName);
 		if (!validation.ok) {
-			return json({ error: validation.error }, 400);
+			return error(400, validation.error);
 		}
 	}
 
@@ -73,19 +74,12 @@ export const POST: RequestHandler = async ({ cookies, request }) => {
 			logNotificationEmitFailure('Notification emit failed', err);
 		});
 
-		return json({ success: true, proposal }, 201);
+		return Response.json({ success: true, proposal });
 	} catch (err) {
 		if (err instanceof ProposalValidationError) {
-			return json({ error: err.message }, 400);
+			return error(400, err.message);
 		}
 		console.error('Failed to submit proposal:', err);
-		return json({ error: "Couldn't submit proposal" }, 500);
+		return error(500,"Couldn't submit proposal");
 	}
 };
-
-function json(body: unknown, status = 200) {
-	return new Response(JSON.stringify(body), {
-		status,
-		headers: { 'Content-Type': 'application/json' }
-	});
-}

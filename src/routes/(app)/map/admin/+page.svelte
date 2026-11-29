@@ -1,7 +1,7 @@
 <script lang="ts">
 	import InfoPanel from '#lib/components/new/InfoPanel.svelte';
 	import LoadingIndicator from '#lib/components/LoadingIndicator.svelte';
-	import { getStaffDashboard } from '#lib/functions/dashboard.remote.js';
+	import { getStaffDashboardInfo } from '#lib/functions/dashboard.remote.js';
 	import { getAdminAuthStore } from '#lib/utils/context.js';
 
 	const adminAuthStore = getAdminAuthStore();
@@ -43,7 +43,7 @@
 				{#snippet failed()}
 					<p class="text-sm text-red-900">Couldn't load the staff home.</p>
 				{/snippet}
-				{@const dashboard = await getStaffDashboard()}
+				{@const dashboard = await getStaffDashboardInfo()}
 				<div class="flex flex-col gap-3">
 					<section class={section} aria-labelledby="review-title">
 						<h3 id="review-title" class="font-semibold">Review queue</h3>

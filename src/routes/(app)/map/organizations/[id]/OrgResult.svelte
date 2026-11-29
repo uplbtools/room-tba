@@ -249,7 +249,12 @@
 		</header>
 		<ResultActions data={{ lat: resolvedLat ?? null, lon: resolvedLon ?? null }} name={org.name} />
 		<SuggestEditButton
-			data={{ id: org.id, version: org.version, name: org.name, description: org.description ?? '' }}
+			data={{
+				id: org.id,
+				version: org.version,
+				name: org.name,
+				description: org.description ?? ''
+			}}
 		/>
 		<!-- <EntityEditorToggle
 					expanded={editing}
@@ -402,11 +407,6 @@
 </div>
 
 <style>
-	/* 
-	@import './entity-detail.css';
-	@import '../editor/entity-editor.css';
-	@import '../map-chrome/map-chrome.css';
-	*/
 	.entity-header__title-row {
 		display: flex;
 		align-items: center;
@@ -443,14 +443,14 @@
 		color: #27272a;
 	}
 
-	.org-field {
+	/* .org-field {
 		display: flex;
 		flex-direction: column;
 		gap: 0.25rem;
 		margin-bottom: 0.6rem;
-	}
+	} */
 
-	.org-input {
+	/* .org-input {
 		box-sizing: border-box;
 		width: 100%;
 		min-width: 0;
@@ -460,10 +460,10 @@
 		font: inherit;
 		color: #18181b;
 		background: white;
-	}
+	} */
 
 	/* Editor labels need real contrast on the warm panel background. */
-	.org-field .entity-detail-row__label {
+	/* .org-field .entity-detail-row__label {
 		color: #3f3f46;
 	}
 
@@ -487,7 +487,7 @@
 	.org-submit:disabled {
 		opacity: 0.6;
 		cursor: default;
-	}
+	} */
 
 	.no-results {
 		color: #666;

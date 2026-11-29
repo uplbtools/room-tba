@@ -9,7 +9,7 @@ import {
 } from '#lib/services/email/unsubscribe.js';
 
 /** Turns off the email topic named by an unsubscribe link token. */
-export const unsubscribe = form(v.object({ token: v.string() }), async ({ token }) => {
+export const unsubscribeEmail = form(v.object({ token: v.string() }), async ({ token }) => {
 	const target = readUnsubscribeToken(token);
 	if (!target) return { done: false };
 	await setTopicEnabled(target.userId, target.topic, false);
