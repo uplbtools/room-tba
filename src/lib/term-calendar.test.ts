@@ -8,6 +8,7 @@ import {
   isFinalsWeek,
   resolveActiveTermByDate,
   resolveInitialTermId,
+  resolvePlannerDefaultTerm,
   TERM_CALENDAR_WINDOWS,
 } from "./term-calendar";
 import type { Term } from "./types";
@@ -95,6 +96,52 @@ describe("term-calendar", () => {
         date: midyearDay,
       }),
     ).toBe(1253);
+  });
+});
+
+describe("resolvePlannerDefaultTerm", () => {
+  const finalsWeek = new Date("2026-12-03T09:00:00+08:00");
+  const firstSem = term(1261, {
+    startsOn: "2026-08-17",
+    endsOn: "2026-12-06",
+    isDefault: true,
+    classesImportedAt: "2026-08-01T00:00:00",
+  });
+  const secondSem = term(1262, {
+    startsOn: null,
+    endsOn: null,
+    sortOrder: 0,
+    classesImportedAt: "2026-12-03T00:00:00",
+  });
+
+  it("picks a newer term with imported classes over the default", () => {
+    expect(
+      resolvePlannerDefaultTerm([firstSem, secondSem], finalsWeek)?.id,
+    ).toBe(1262);
+  });
+
+  it("ignores newer terms with no import or marked inactive", () => {
+    expect(
+      resolvePlannerDefaultTerm(
+        [firstSem, { ...secondSem, classesImportedAt: null }],
+        finalsWeek,
+      )?.id,
+    ).toBe(1261);
+    expect(
+      resolvePlannerDefaultTerm(
+        [firstSem, { ...secondSem, isActive: false }],
+        finalsWeek,
+      )?.id,
+    ).toBe(1261);
+  });
+
+  it("never goes back to an older imported term", () => {
+    expect(
+      resolvePlannerDefaultTerm(
+        [term(1252, { classesImportedAt: "2026-01-01T00:00:00" }), firstSem],
+        finalsWeek,
+      )?.id,
+    ).toBe(1261);
   });
 });
 

@@ -215,6 +215,21 @@ export function resolveDefaultTermFromList<T extends TermPick>(
   );
 }
 
+/** Planner default: the newest active term with imported classes when it's
+ *  newer than the visitor default. CRS ids are chronological. */
+export function resolvePlannerDefaultTerm<T extends TermPick>(
+  terms: T[],
+  date = new Date(),
+): T | null {
+  const visitorDefault = resolveDefaultTermFromList(terms, date);
+  const upcoming = terms
+    .filter((term) => term.isActive && term.classesImportedAt)
+    .sort((a, b) => b.id - a.id)[0];
+  if (!upcoming) return visitorDefault;
+  if (!visitorDefault || upcoming.id > visitorDefault.id) return upcoming;
+  return visitorDefault;
+}
+
 type TermPick = Term & { classCount?: number };
 
 function isStoredTermUsable(term: TermPick | undefined) {
