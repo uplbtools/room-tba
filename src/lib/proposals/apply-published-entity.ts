@@ -35,6 +35,7 @@ const ENTITY_SYNC_TABLES: Partial<Record<ProposalEntityType, string[]>> = {
   create_organization: ["organizations"],
   jeepney_stop: ["jeepney_routes"],
   create_jeepney_stop: ["jeepney_routes"],
+  class: ["classes"],
 };
 
 export function syncTablesForEntityType(

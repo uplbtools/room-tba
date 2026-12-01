@@ -359,13 +359,19 @@ export function summarizeImportChanges(input: {
   const updates: Array<{ id: number; row: ClassInsertRow }> = [];
   const removeIds: number[] = [];
 
-  for (const [key, row] of incomingByKey) {
+  for (const [key, incoming] of incomingByKey) {
     const existing = input.existingByKey.get(key);
     if (!existing) {
       inserted += 1;
-      inserts.push(row);
+      inserts.push(incoming);
       continue;
     }
+    // A room an editor approved for a Room TBA class stays when the source
+    // still has no room for it.
+    const row =
+      incoming.roomId == null && existing.roomId != null
+        ? { ...incoming, roomId: existing.roomId }
+        : incoming;
 
     // acad fields compare only when the importer carries them (undefined =
     // source has no such column, e.g. a generic file without acad_org) so a

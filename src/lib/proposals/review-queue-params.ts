@@ -28,6 +28,7 @@ export const REVIEW_ENTITY_TYPE_OPTIONS: readonly {
   { value: "event_locations", label: "Event location edits" },
   { value: "organization", label: "Organization edits" },
   { value: "jeepney_stop", label: "Jeepney stop edits" },
+  { value: "class", label: "Class rooms" },
   { value: "create_room", label: "New rooms" },
   { value: "create_building", label: "New buildings" },
   { value: "create_dorm", label: "New dorms" },

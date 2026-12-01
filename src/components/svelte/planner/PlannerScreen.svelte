@@ -21,6 +21,7 @@
   import { fetchAllClasses } from "@lib/classes-api";
   import {
     COURSE_CHANGE_DISCLAIMER,
+    isNoRoomNeededClassType,
     ROOM_SCHEDULE_SCOPE_NOTE,
   } from "@lib/amis/room-scheduled-types";
   import { changeOfMatriculationLabel } from "@lib/term-calendar";
@@ -138,7 +139,15 @@
   });
 
   const unscheduled = $derived(
-    (plan?.sections ?? []).filter((s) => !s.stale && isUnscheduled(s)),
+    (plan?.sections ?? []).filter(
+      (s) => !s.stale && isUnscheduled(s) && !isNoRoomNeededClassType(s.type),
+    ),
+  );
+  // Thesis, special problem and similar sections have no slot or room by design.
+  const noRoomNeeded = $derived(
+    (plan?.sections ?? []).filter(
+      (s) => !s.stale && isUnscheduled(s) && isNoRoomNeededClassType(s.type),
+    ),
   );
   const staleSections = $derived((plan?.sections ?? []).filter((s) => s.stale));
   const planFinals = $derived.by(() => {
@@ -674,7 +683,9 @@
                       <span class="planner-offering__part-time">
                         {(s.schedule ?? []).map(formatScheduleShort).join(", ")}{s.roomCode
                           ? ` in ${s.roomCode}`
-                          : ""}
+                          : isNoRoomNeededClassType(s.type)
+                            ? " (no room needed)"
+                            : " (room TBA)"}
                       </span>
                     </div>
                     <input
@@ -702,6 +713,15 @@
           <h2 class="planner-side__heading">Unscheduled (TBA)</h2>
           <ul class="planner-plain-list">
             {#each unscheduled as s (s.courseCode + s.section + s.type)}
+              <li>{s.courseCode} {s.type} {s.section}</li>
+            {/each}
+          </ul>
+        {/if}
+
+        {#if noRoomNeeded.length > 0}
+          <h2 class="planner-side__heading">No room needed</h2>
+          <ul class="planner-plain-list">
+            {#each noRoomNeeded as s (s.courseCode + s.section + s.type)}
               <li>{s.courseCode} {s.type} {s.section}</li>
             {/each}
           </ul>

@@ -19,6 +19,7 @@
     termStore,
   } from "@lib/store.svelte";
   import { getRoomCoords } from "@lib/local/data/utils";
+  import { noRoomNeededLabel } from "@lib/amis/room-scheduled-types";
   import { buildAgenda, leaveByNote } from "@lib/today-agenda";
   import { loadTravelGraph } from "@lib/travel-graph/load";
   import { planJourneys } from "@lib/travel-graph/journey";
@@ -277,7 +278,7 @@
                     </button>
                   {:else}
                     <span class="today-entry__room today-entry__room--tba">
-                      Room TBA
+                      {noRoomNeededLabel(entry.type) ?? "Room TBA"}
                     </span>
                   {/if}
                   {#if leaveNotes[day.dateKey + i]}
