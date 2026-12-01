@@ -175,6 +175,7 @@
     type LabelCandidate,
     type LabelRect,
   } from "@lib/map-label-declutter";
+  import { spreadOverlappingPins } from "@lib/map-pin-spread";
   import { darkenForWhiteText } from "@lib/color-contrast";
   import { isLoopRoute, transitStopNoun } from "@lib/transit-route-kind";
   import type {
@@ -1674,6 +1675,32 @@
   let mapContainerEl = $state<HTMLDivElement | null>(null);
   let declutterFrame = 0;
 
+  function pinPriority(pin: HTMLElement): number {
+    if (pin.classList.contains("active")) return 0;
+    const tone = LABEL_PRIORITY.find(([name]) => pin.classList.contains(name));
+    return tone?.[1] ?? 6;
+  }
+
+  // Stacked pins hide the ones behind them, so move them apart on screen
+  // before the labels are placed.
+  function spreadStackedPins(root: HTMLElement) {
+    const els = [...root.querySelectorAll<HTMLElement>(".map-entity-pin")];
+    for (const el of els) el.style.removeProperty("translate");
+    const visible = els.filter((el) => el.getBoundingClientRect().width > 0);
+    const offsets = spreadOverlappingPins(
+      visible.map((el) => ({
+        rect: el.getBoundingClientRect(),
+        priority: pinPriority(el),
+      })),
+    );
+    for (const [index, { x, y }] of offsets) {
+      visible[index]?.style.setProperty(
+        "translate",
+        `${Math.round(x)}px ${Math.round(y)}px`,
+      );
+    }
+  }
+
   function declutterPinLabels() {
     const root = mapContainerEl;
     if (!root) return;
@@ -1681,6 +1708,7 @@
     const candidates: LabelCandidate[] = [];
     const pins: LabelRect[] = [];
     const anchorClasses = LABEL_ANCHORS.map((a) => `pin-label--${a}`);
+    spreadStackedPins(root);
     for (const pin of root.querySelectorAll<HTMLElement>(".map-entity-pin")) {
       const label = pin.querySelector<HTMLElement>(".pin-label");
       if (!label) continue;
@@ -1691,11 +1719,10 @@
       // neighbouring pin was the desktop overlap.
       pins.push(pinRect);
       if (!label.classList.contains("persistent")) continue;
-      const tone = LABEL_PRIORITY.find(([name]) => pin.classList.contains(name));
       const size = label.getBoundingClientRect();
       candidates.push({
         id: labels.push(label) - 1,
-        priority: pin.classList.contains("active") ? 0 : (tone?.[1] ?? 6),
+        priority: pinPriority(pin),
         width: size.width,
         height: size.height,
         pin: pinRect,
