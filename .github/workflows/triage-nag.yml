@@ -5,6 +5,7 @@ name: Triage nagger
 # input is going stale:
 #   - external issues with no maintainer response after 72h
 #   - contributor PRs with no review after 48h
+#   - class schedules not imported from AMIS for a day during the term
 # Mondays it always posts a full digest, breach or not, so decay stays
 # visible. Requires the DISCORD_TRIAGE_WEBHOOK secret (webhook into #core).
 
@@ -58,8 +59,21 @@ jobs:
             fi
           done < <(gh pr list --repo "$repo" --state open --json number,author,createdAt,title -q '.[] | [.number, .author.login, .createdAt, .title] | @tsv')
 
+          class_line=""
+          term=$(curl -sf https://room-tba.uplb.tools/api/terms | jq -c '[.[] | select(.isDefault)][0] // empty' || true)
+          imported=$(jq -r '.classesImportedAt // empty' <<<"$term")
+          if [ -n "$imported" ] && [ "$now" -lt "$(date -u -d "$(jq -r '.endsOn' <<<"$term")" +%s)" ]; then
+            stale_d=$(( (now - $(date -u -d "$imported" +%s)) / 86400 ))
+            if [ "$stale_d" -ge 1 ]; then
+              class_line=$(printf '\n- %s classes were last imported from AMIS %sd ago. Log in to AMIS and follow [the refresh runbook](https://github.com/%s/blob/main/docs/amis-com-refresh-runbook.md).' "$(jq -r '.label' <<<"$term")" "$stale_d" "$repo")
+            fi
+          fi
+
           weekday=$(date -u -d '+8 hours' +%u)
           body=""
+          if [ -n "$class_line" ]; then
+            body="${body}$(printf '\n**Class schedules are stale:**')${class_line}"
+          fi
           if [ -n "$issue_lines" ]; then
             body="${body}$(printf '\n**Issues with no first response (72h SLA):**')${issue_lines}"
           fi
