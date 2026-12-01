@@ -167,7 +167,13 @@
    * two X's a few centimetres apart read as two different things, and the
    * chips row was sliced under the sheet's edge.
    */
-  const SHEET_CLOSE_CATEGORIES = new Set(["building", "dorm", "place", "room"]);
+  const SHEET_CLOSE_CATEGORIES = new Set([
+    "building",
+    "dorm",
+    "place",
+    "room",
+    "organization",
+  ]);
   const sheetOwnsClose = $derived(
     mobile.current &&
       queryStore.type === "result" &&
