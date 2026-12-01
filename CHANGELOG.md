@@ -1,3 +1,10 @@
+# [2.51.0](https://github.com/uplbtools/room-tba/compare/v2.50.5...v2.51.0) (2026-12-01)
+
+
+### Features
+
+* **map:** show a school glyph on class building pins ([#1604](https://github.com/uplbtools/room-tba/issues/1604)) ([5b3d2d1](https://github.com/uplbtools/room-tba/commit/5b3d2d16ae40994705268ddcd8f20bd7502f3229))
+
 # [2.48.0](https://github.com/uplbtools/room-tba/compare/v2.47.0...v2.48.0) (2026-11-17)
 
 
