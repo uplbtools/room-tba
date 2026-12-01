@@ -12,6 +12,9 @@ import {
 } from "./term-calendar";
 import type { Term } from "./types";
 
+// AY 2023-2024 midyear has no registrar calendar data or hand-kept window.
+const UNDATED_TERM_ID = 1233;
+
 function term(id: number, overrides: Partial<Term> = {}): Term {
   const window = TERM_CALENDAR_WINDOWS[id];
   const semester =
@@ -67,14 +70,14 @@ describe("term-calendar", () => {
     const terms = [
       { ...term(1252), classCount: 4351 },
       { ...term(1253), classCount: 200 },
-      { ...term(1251), classCount: 0 },
+      { ...term(UNDATED_TERM_ID), classCount: 0 },
     ];
     const midyearDay = new Date("2026-06-29T08:00:00+08:00");
 
     expect(
       resolveInitialTermId(terms, {
         fromUrl: null,
-        storedId: 1251,
+        storedId: UNDATED_TERM_ID,
         date: midyearDay,
       }),
     ).toBe(1253);
@@ -118,6 +121,17 @@ describe("isFinalsWeek", () => {
     });
   });
 
+  it("loads AY 2025-2026 windows from the academic calendar data", () => {
+    expect(TERM_CALENDAR_WINDOWS[1251]).toEqual({
+      startsOn: "2025-08-11",
+      endsOn: "2025-12-12",
+      finalsStartsOn: "2025-12-05",
+      finalsEndsOn: "2025-12-12",
+    });
+    expect(TERM_CALENDAR_WINDOWS[1253]?.finalsStartsOn).toBe("2026-07-16");
+    expect(TERM_CALENDAR_WINDOWS[1253]?.finalsEndsOn).toBe("2026-07-17");
+  });
+
   it("loads AY 2026-2027 windows from the academic calendar data", () => {
     expect(TERM_CALENDAR_WINDOWS[1261]).toEqual({
       startsOn: "2026-08-03",
@@ -137,7 +151,7 @@ describe("isFinalsWeek", () => {
 describe("finalsWindowLabel", () => {
   it("formats the official window and handles unknown terms", () => {
     expect(finalsWindowLabel(1261)).toBe("Dec 1 – Dec 7");
-    expect(finalsWindowLabel(1251)).toBeNull();
+    expect(finalsWindowLabel(UNDATED_TERM_ID)).toBeNull();
     expect(finalsWindowLabel(null)).toBeNull();
   });
 });
@@ -147,7 +161,7 @@ describe("changeOfMatriculationLabel", () => {
     expect(changeOfMatriculationLabel(1261)).toBe("August 7, 2026");
   });
   it("returns null for unknown terms / null", () => {
-    expect(changeOfMatriculationLabel(1252)).toBeNull();
+    expect(changeOfMatriculationLabel(UNDATED_TERM_ID)).toBeNull();
     expect(changeOfMatriculationLabel(null)).toBeNull();
   });
 });
