@@ -8,21 +8,23 @@
     toastStore,
   } from "@lib/store.svelte";
   import { getAppActions, getAppData } from "@lib/context";
-  import Users from "@lucide/svelte/icons/users";
   import Mail from "@lucide/svelte/icons/mail";
   import Info from "@lucide/svelte/icons/info";
   import Building2 from "@lucide/svelte/icons/building-2";
+  import EntityActionScroll from "./EntityActionScroll.svelte";
   import EntityGoogleMapsLink from "./EntityGoogleMapsLink.svelte";
   import EntityPrintableMapLink from "./EntityPrintableMapLink.svelte";
   import EntityStreetAddress from "./EntityStreetAddress.svelte";
   import EntityDirectionsChip from "./EntityDirectionsChip.svelte";
   import EntityExternalLink from "./EntityExternalLink.svelte";
   import EntityLastUpdated from "../EntityLastUpdated.svelte";
-  import EntityShareCopyLink from "./EntityShareCopyLink.svelte";
+  import EntityShareButton from "./EntityShareButton.svelte";
   import EntityBackToList from "./EntityBackToList.svelte";
+  import PlaceSheetHeader from "./PlaceSheetHeader.svelte";
   import BuildingPhoto from "./BuildingPhoto.svelte";
   import EntityEditorToggle from "@ui/editor/EntityEditorToggle.svelte";
   import EntityEditorPinRow from "@ui/editor/EntityEditorPinRow.svelte";
+  import MapChromeActionChip from "@ui/map-chrome/MapChromeActionChip.svelte";
   import type { OrgData } from "@lib/types";
   import {
     isStudentOrganization,
@@ -52,6 +54,15 @@
   );
   const resolvedLat = $derived(org?.lat ?? hostBuilding?.lat ?? null);
   const resolvedLon = $derived(org?.lon ?? hostBuilding?.lon ?? null);
+  const metaFacts = $derived.by(() => {
+    if (!org) return null;
+    const parts = [
+      org.orgType && org.orgType !== categoryLabel ? org.orgType : null,
+      org.establishedYear ? `Est. ${org.establishedYear}` : null,
+      org.memberCount ? `${org.memberCount} members` : null,
+    ].filter((part): part is string => Boolean(part));
+    return parts.length > 0 ? parts.join(" · ") : null;
+  });
 
   const canPublish = $derived(adminAuthStore.canPublish);
   const organizationShareUrl = $derived(
@@ -213,79 +224,47 @@
 
 <div class="entity-detail">
   {#if org}
-    <header class="entity-header">
-      {#if isStudentOrg}
-        <EntityBackToList tab="organizations" label="Back to student orgs" />
-      {:else}
-        <EntityBackToList tab="offices" label="Back to offices & units" />
+    {#if isStudentOrg}
+      <EntityBackToList tab="organizations" label="Back to student orgs" />
+    {:else}
+      <EntityBackToList tab="offices" label="Back to offices & units" />
+    {/if}
+
+    <PlaceSheetHeader
+      title={org.name}
+      label={categoryLabel}
+      labelTone="accent"
+      facts={metaFacts}
+      closeLabel="Close organization details"
+    >
+      {#if resolvedLat != null && resolvedLon != null}
+        <EntityDirectionsChip
+          primary
+          lat={resolvedLat}
+          lon={resolvedLon}
+          destinationLabel={org.name}
+        />
       {/if}
-      <div class="entity-header__title-row">
-        <h2 class="entity-header__title">{org.name}</h2>
-      </div>
-
-      <div class="entity-meta-row">
-        {#if categoryLabel}
-          <span class="entity-meta-chip org-badge">
-            {#if isStudentOrg}
-              <Users size={12} />
-            {:else}
-              <Building2 size={12} />
-            {/if}
-            {categoryLabel}
-          </span>
-        {/if}
-        {#if org.orgType && org.orgType !== categoryLabel}
-          <span class="entity-meta-chip org-badge">{org.orgType}</span>
-        {/if}
-        {#if org.establishedYear}
-          <span class="entity-meta-chip org-badge">Est. {org.establishedYear}</span>
-        {/if}
-        {#if org.memberCount}
-          <span class="entity-meta-chip org-badge">{org.memberCount} members</span>
-        {/if}
-        {#if hostBuilding}
-          <button
-            type="button"
-            class="entity-meta-chip building-badge"
-            onclick={openHostBuilding}
-          >
-            <Building2 size={12} />
-            {hostBuilding.buildingName}
-          </button>
-        {/if}
-        {#if isStudentOrg}
-          <button
-            type="button"
-            class="org-info-btn"
-            onclick={() => modalStore.openModal("student-orgs")}
-            aria-label="About student organization listings"
-            title="About student organization listings"
-          >
-            <Info size={14} aria-hidden="true" />
-          </button>
-        {/if}
-      </div>
-
-      <div class="entity-actions">
+      <EntityActionScroll>
+        <EntityShareButton url={organizationShareUrl} entityLabel={org.name} />
         {#if resolvedLat != null && resolvedLon != null}
-          <EntityDirectionsChip
-            lat={resolvedLat}
-            lon={resolvedLon}
-            destinationLabel={org.name}
-          />
           <EntityGoogleMapsLink
             lat={resolvedLat}
             lon={resolvedLon}
             name={org.name}
             ariaLabel={`Open ${org.name} in Google Maps`}
           />
-          <EntityPrintableMapLink
-            lat={resolvedLat}
-            lon={resolvedLon}
-            name={org.name}
-          />
         {/if}
-        <EntityShareCopyLink url={organizationShareUrl} entityLabel={org.name} />
+        {#if isStudentOrg}
+          <MapChromeActionChip
+            toolbar
+            ariaLabel="About student organization listings"
+            onclick={() => modalStore.openModal("student-orgs")}
+          >
+            <Info size={14} aria-hidden="true" />
+            About listings
+          </MapChromeActionChip>
+        {/if}
         <EntityEditorToggle
           expanded={editing}
           {canPublish}
@@ -297,14 +276,11 @@
             if (!editing) additionProposalStore.clearDraftPin();
           }}
         />
-      </div>
-    </header>
+      </EntityActionScroll>
+    </PlaceSheetHeader>
 
     {#if !editing}
       <div class="entity-body entity-body--compact">
-        {#if resolvedLat != null && resolvedLon != null}
-          <EntityStreetAddress lat={resolvedLat} lon={resolvedLon} />
-        {/if}
         {#if org.bio}
           <section class="org-about">
             <h3 class="org-about__title">About the org</h3>
@@ -317,7 +293,32 @@
           <p class="entity-directions__text">{org.description}</p>
         {/if}
 
-        {#if org.email || org.websiteLink || org.facebookLink}
+        <BuildingPhoto
+          kind="organization"
+          name={org.name}
+          imageUrl={org.imageUrl}
+          lat={resolvedLat}
+          lon={resolvedLon}
+        />
+
+        {#if hostBuilding}
+          <div class="org-location-row">
+            <button
+              type="button"
+              class="entity-meta-chip building-badge"
+              onclick={openHostBuilding}
+            >
+              <Building2 size={14} aria-hidden="true" />
+              Located in {hostBuilding.buildingName}
+            </button>
+          </div>
+        {/if}
+
+        {#if resolvedLat != null && resolvedLon != null}
+          <EntityStreetAddress lat={resolvedLat} lon={resolvedLon} />
+        {/if}
+
+        {#if org.websiteLink || org.facebookLink}
           <div class="entity-dorm-details__links">
             {#if org.websiteLink}
               <EntityExternalLink
@@ -338,7 +339,7 @@
 
         {#if org.email}
           <div class="entity-detail-row">
-            <Mail size={14} />
+            <Mail size={14} aria-hidden="true" />
             <div class="entity-detail-row__content">
               <span class="entity-detail-row__label">Email</span>
               <a
@@ -357,17 +358,18 @@
           entityId={org.id}
           entityName={org.name}
         />
-      </div>
-    {/if}
 
-    {#if !editing}
-      <BuildingPhoto
-        kind="organization"
-        name={org.name}
-        imageUrl={org.imageUrl}
-        lat={org.lat}
-        lon={org.lon}
-      />
+        {#if resolvedLat != null && resolvedLon != null}
+          <div class="entity-footer">
+            <EntityPrintableMapLink
+              lat={resolvedLat}
+              lon={resolvedLon}
+              name={org.name}
+              inline
+            />
+          </div>
+        {/if}
+      </div>
     {/if}
 
     {#if editing}
@@ -467,32 +469,10 @@
   @import "../editor/entity-editor.css";
   @import "../map-chrome/map-chrome.css";
 
-  .entity-header__title-row {
+  .org-location-row {
     display: flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
-  .org-info-btn {
-    all: unset;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 1.375rem;
-    height: 1.375rem;
-    border-radius: 999px;
-    color: var(--theme-purple-text, hsl(265, 45%, 45%));
-    cursor: pointer;
-  }
-
-  .org-info-btn:hover,
-  .org-info-btn:focus-visible {
-    background-color: var(--theme-purple-soft, hsl(265, 45%, 94%));
-  }
-
-  /* Tone only; .entity-meta-chip derives the border + wash. */
-  .org-badge {
-    color: var(--theme-purple-text, hsl(265, 45%, 36%));
+    flex-wrap: wrap;
+    gap: 0.375rem;
   }
 
   .building-badge {
