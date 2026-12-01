@@ -1,3 +1,10 @@
+## [2.50.4](https://github.com/uplbtools/room-tba/compare/v2.50.3...v2.50.4) (2026-12-01)
+
+
+### Bug Fixes
+
+* **editor:** rebuild editor tools modal as a single-column settings list ([#1601](https://github.com/uplbtools/room-tba/issues/1601)) ([e7cfe44](https://github.com/uplbtools/room-tba/commit/e7cfe446b9f67f02850f6b20a7ba11cc1959f112))
+
 # [2.48.0](https://github.com/uplbtools/room-tba/compare/v2.47.0...v2.48.0) (2026-11-17)
 
 
