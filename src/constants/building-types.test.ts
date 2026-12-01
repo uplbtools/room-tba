@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 import {
   buildingMatchesTypeFilter,
   getBuildingTypeFilterOptions,
+  isClassBuilding,
 } from "@constants/building-types";
 import type { BuildingData } from "@lib/types";
 
@@ -67,5 +68,14 @@ describe("getBuildingTypeFilterOptions", () => {
     const count = (v: string) => opts.find((o) => o.value === v)?.count ?? 0;
     expect(count("administrative-building")).toBe(2); // buildings 1 + 2
     expect(count("class-building")).toBe(2); // buildings 1 (classes) + 3 (non-admin)
+  });
+});
+
+describe("isClassBuilding", () => {
+  it("picks the class pin for non-admin and class-hosting admin buildings", () => {
+    const withClasses = new Set([1]);
+    expect(isClassBuilding(building(2, "non-admin"))).toBe(true);
+    expect(isClassBuilding(building(1, "admin"), withClasses)).toBe(true);
+    expect(isClassBuilding(building(3, "admin"), withClasses)).toBe(false);
   });
 });
