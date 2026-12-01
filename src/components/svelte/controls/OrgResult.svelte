@@ -61,7 +61,7 @@
       org.establishedYear ? `Est. ${org.establishedYear}` : null,
       org.memberCount ? `${org.memberCount} members` : null,
     ].filter((part): part is string => Boolean(part));
-    return parts.length > 0 ? parts.join(" · ") : null;
+    return parts.length > 0 ? parts.join(", ") : null;
   });
 
   const canPublish = $derived(adminAuthStore.canPublish);
