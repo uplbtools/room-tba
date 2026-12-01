@@ -1,3 +1,10 @@
+## [2.50.3](https://github.com/uplbtools/room-tba/compare/v2.50.2...v2.50.3) (2026-12-01)
+
+
+### Bug Fixes
+
+* **search:** list close matches when a room number finds nothing ([#1596](https://github.com/uplbtools/room-tba/issues/1596)) ([7d6ab8d](https://github.com/uplbtools/room-tba/commit/7d6ab8d444f1bfb8bf5c4e43f4b7ac75c7d6c0e6))
+
 # [2.48.0](https://github.com/uplbtools/room-tba/compare/v2.47.0...v2.48.0) (2026-11-17)
 
 
