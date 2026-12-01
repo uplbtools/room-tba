@@ -1,43 +1,11 @@
 <script lang="ts">
   import { isStagingApp } from "@lib/app-env";
-  import { observeBlockHeight } from "@lib/layout-css-vars";
 
-  let bannerEl = $state<HTMLElement | null>(null);
   const visible = $derived(isStagingApp());
-
-  $effect(() => {
-    const layout = document.querySelector(".app-layout") as HTMLElement | null;
-    // The gap only exists to separate chrome from the strip, so it belongs to
-    // the strip. Left standing at 0.5rem it becomes dead space above the top
-    // bar everywhere the banner does not render, which is all of production.
-    layout?.style.setProperty(
-      "--staging-banner-gap",
-      visible ? "0.5rem" : "0px",
-    );
-    if (!visible) {
-      layout?.style.setProperty("--staging-banner-height", "0px");
-      return;
-    }
-    if (!bannerEl) return;
-    return observeBlockHeight(bannerEl, "--staging-banner-height", {
-      shouldSkip: () => !isStagingApp(),
-      skipValue: "0px",
-      // Ceil so fractional device pixels cannot leave search under the strip.
-      onSync: (heightPx, root) => {
-        const n = Number.parseFloat(heightPx);
-        if (!Number.isFinite(n)) return;
-        root.style.setProperty(
-          "--staging-banner-height",
-          `${Math.ceil(n)}px`,
-        );
-      },
-    });
-  });
 </script>
 
 {#if visible}
   <div
-    bind:this={bannerEl}
     class="staging-banner"
     role="status"
     aria-live="polite"
@@ -54,11 +22,6 @@
 
 <style>
   .staging-banner {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    z-index: var(--z-staging-banner, 20);
     box-sizing: border-box;
     padding: 0.5rem 0.75rem;
     padding-top: calc(0.5rem + env(safe-area-inset-top, 0px));
