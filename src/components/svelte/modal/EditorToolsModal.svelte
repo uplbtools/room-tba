@@ -24,6 +24,7 @@
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
-    padding: 0 1rem 0.5rem;
+    overscroll-behavior: contain;
+    padding: 0 0 0.5rem;
   }
 </style>
