@@ -137,6 +137,7 @@
   import {
     buildingMatchesTypeFilter,
     dormMatchesTypeFilter,
+    isClassBuilding,
   } from "@constants/building-types";
   import { getEventImage } from "@lib/event-images";
   import { formatCampusDateShort, formatCampusTime } from "@lib/event-time";
@@ -4539,7 +4540,15 @@
                     onpointerleave={() =>
                       handleBuildingPinPointerLeave(editKey)}
                   >
-                    <PinGlyph name="building" size={20} />
+                    <PinGlyph
+                      name={isClassBuilding(
+                        building,
+                        classVenuesStore.buildingIdsWithClasses,
+                      )
+                        ? "school"
+                        : "building"}
+                      size={20}
+                    />
                   </MapEntityPin>
                 </Marker>
               {/key}

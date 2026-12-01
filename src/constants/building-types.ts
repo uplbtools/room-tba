@@ -39,6 +39,16 @@ export function getBuildingTypeFilterLabel(filter: BuildingTypeFilter) {
  * that derived signal; a building that is both admin and a venue matches the
  * "administrative-building" AND "class-building" filters.
  */
+export function isClassBuilding(
+  building: BuildingData,
+  buildingIdsWithClasses?: Set<number>,
+) {
+  return (
+    building.buildingType === "non-admin" ||
+    (buildingIdsWithClasses?.has(building.id) ?? false)
+  );
+}
+
 export function buildingMatchesTypeFilter(
   building: BuildingData,
   filter: BuildingTypeFilter,
@@ -49,10 +59,7 @@ export function buildingMatchesTypeFilter(
     return building.buildingType === "admin";
   }
   if (filter === "class-building") {
-    return (
-      building.buildingType === "non-admin" ||
-      (buildingIdsWithClasses?.has(building.id) ?? false)
-    );
+    return isClassBuilding(building, buildingIdsWithClasses);
   }
   return false;
 }
@@ -80,10 +87,7 @@ export function getBuildingTypeFilterOptions(
   // building (admin + class venue) increments both.
   for (const building of buildings ?? []) {
     if (building.buildingType === "admin") bump("administrative-building");
-    if (
-      building.buildingType === "non-admin" ||
-      (buildingIdsWithClasses?.has(building.id) ?? false)
-    ) {
+    if (isClassBuilding(building, buildingIdsWithClasses)) {
       bump("class-building");
     }
   }
