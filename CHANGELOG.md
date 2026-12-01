@@ -1,3 +1,10 @@
+## [2.50.5](https://github.com/uplbtools/room-tba/compare/v2.50.4...v2.50.5) (2026-12-01)
+
+
+### Bug Fixes
+
+* **search:** match org panel layout to place and building panels ([#1603](https://github.com/uplbtools/room-tba/issues/1603)) ([cdfe6d4](https://github.com/uplbtools/room-tba/commit/cdfe6d462517e93c92a5aa425c74bbc54db31a50))
+
 # [2.48.0](https://github.com/uplbtools/room-tba/compare/v2.47.0...v2.48.0) (2026-11-17)
 
 
