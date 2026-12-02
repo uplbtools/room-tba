@@ -1,3 +1,18 @@
+# [2.52.0](https://github.com/uplbtools/room-tba/compare/v2.51.0...v2.52.0) (2026-12-02)
+
+
+### Bug Fixes
+
+* **map:** spread stacked pins so each one can be tapped ([#1605](https://github.com/uplbtools/room-tba/issues/1605)) ([e75f8ad](https://github.com/uplbtools/room-tba/commit/e75f8ad36e2e174bbe3400a35fe6f7bb333a89f0))
+* **planner:** raise the planner's small text one step ([#1607](https://github.com/uplbtools/room-tba/issues/1607)) ([168d8df](https://github.com/uplbtools/room-tba/commit/168d8df095b081aea5fc3b99efa06d17f0c0f74c))
+
+
+### Features
+
+* **announcements:** show update notices in the bar ([#1608](https://github.com/uplbtools/room-tba/issues/1608)) ([ab506a9](https://github.com/uplbtools/room-tba/commit/ab506a9a12d45b280d6ace64ecef31c6f4fd3a7c))
+* **calendar:** add the AY 2025-2026 registrar calendar ([#1612](https://github.com/uplbtools/room-tba/issues/1612)) ([3725080](https://github.com/uplbtools/room-tba/commit/3725080f12d9630b0e6fef636e3f23b4d30da894))
+* **planner:** open the planner on the upcoming term ([#1611](https://github.com/uplbtools/room-tba/issues/1611)) ([9e16c0e](https://github.com/uplbtools/room-tba/commit/9e16c0e64a698adaa42b676e0afbcb7757c562c9))
+
 # [2.48.0](https://github.com/uplbtools/room-tba/compare/v2.47.0...v2.48.0) (2026-11-17)
 
 
