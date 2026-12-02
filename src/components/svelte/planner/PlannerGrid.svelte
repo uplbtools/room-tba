@@ -555,7 +555,7 @@
     flex-wrap: wrap;
     gap: 0.25rem 1rem;
     padding: 0.375rem 0.125rem;
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     color: var(--theme-text-2, hsl(0, 0%, 35%));
   }
 
@@ -568,7 +568,7 @@
     margin: 0;
     padding: 0 0.125rem 0.375rem;
     color: var(--theme-text-2, hsl(0, 0%, 45%));
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     font-weight: 600;
   }
 
@@ -576,7 +576,7 @@
     margin: 0;
     padding: 0 0.125rem 0.375rem;
     color: var(--theme-text-2, hsl(0, 0%, 35%));
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
   }
 
   .planner-legend__item {
@@ -625,7 +625,7 @@
     align-items: flex-start;
     justify-content: center;
     color: white;
-    font-size: 0.625rem;
+    font-size: 0.75rem;
     padding-top: 0.125rem;
   }
 
@@ -648,7 +648,7 @@
     justify-content: center;
     background: var(--theme-accent-fill, hsl(5, 53%, 32%));
     color: white;
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     font-weight: 700;
   }
 
@@ -738,7 +738,7 @@
      instead of clipping it to "CMS…" (Jakob audit, micro 14). */
   .planner-block__course {
     display: block;
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     font-weight: 700;
     line-height: 1.15;
     overflow-wrap: break-word;
@@ -747,7 +747,7 @@
   .planner-block__section {
     display: block;
     margin-top: 0.0625rem;
-    font-size: 0.5625rem;
+    font-size: 0.75rem;
     line-height: 1.15;
     overflow-wrap: anywhere;
     opacity: 0.9;
@@ -779,7 +779,7 @@
   .planner-block__detail {
     margin: 0;
     padding: 0 0.25rem;
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     line-height: 1.4;
     color: var(--theme-text, hsl(0, 0%, 25%));
   }
@@ -803,7 +803,7 @@
     box-sizing: border-box;
     padding: 0.25rem 0.5rem;
     border-radius: 0.25rem;
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     font-weight: 600;
     color: var(--theme-accent-text, hsl(5, 53%, 32%));
     cursor: pointer;
@@ -836,7 +836,7 @@
   }
 
   .planner-ghost__label {
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     font-weight: 700;
     pointer-events: none;
   }
@@ -849,7 +849,7 @@
     border-radius: 999px;
     background: hsl(0, 0%, 12%);
     color: white;
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     font-weight: 600;
     white-space: nowrap;
     pointer-events: none;
@@ -873,7 +873,7 @@
   @media (max-width: 640px) {
     .planner-legend {
       gap: 0.375rem 1.25rem;
-      font-size: 0.8125rem;
+      font-size: 0.875rem;
     }
 
     .planner-legend__dot {
@@ -904,23 +904,25 @@
     }
 
     .planner-grid__day-label {
-      font-size: 0.875rem;
+      font-size: 0.9375rem;
     }
 
     .planner-grid__hour {
-      font-size: 0.75rem;
-    }
-
-    .planner-block__label {
-      padding: 0.25rem 0.375rem;
-    }
-
-    .planner-block__course {
       font-size: 0.8125rem;
     }
 
+    .planner-block__label {
+      padding: 0.125rem 0.375rem;
+    }
+
+    .planner-block__course {
+      font-size: 0.875rem;
+      line-height: 1.05;
+    }
+
     .planner-block__section {
-      font-size: 0.75rem;
+      font-size: 0.8125rem;
+      line-height: 1.05;
     }
 
     .planner-block__actions {
@@ -929,7 +931,7 @@
     }
 
     .planner-block__detail {
-      font-size: 0.8125rem;
+      font-size: 0.875rem;
     }
 
     .planner-block__actions button {
@@ -938,7 +940,7 @@
       justify-content: center;
       min-height: 2.5rem;
       padding: 0.5rem 0.875rem;
-      font-size: 0.875rem;
+      font-size: 0.9375rem;
     }
   }
 </style>

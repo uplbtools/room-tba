@@ -777,7 +777,7 @@
     color: var(--theme-accent-text, hsl(5, 53%, 32%));
     cursor: pointer;
     font: inherit;
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     font-weight: 600;
     touch-action: manipulation;
   }
@@ -827,7 +827,7 @@
     border-radius: 999px;
     background: var(--theme-accent-soft, hsl(5, 53%, 97%));
     color: var(--theme-accent-text, hsl(5, 53%, 30%));
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     font-weight: 600;
     cursor: pointer;
   }
@@ -866,7 +866,7 @@
     margin: 0;
     padding: 0.375rem 0.75rem;
     color: var(--theme-amber-text, hsl(32, 60%, 30%));
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     font-weight: 600;
     line-height: 1.35;
     cursor: pointer;
@@ -900,7 +900,7 @@
     margin: 0;
     padding: 0 0.75rem 0.5rem;
     color: var(--theme-text, hsl(32, 30%, 30%));
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     line-height: 1.35;
   }
 
@@ -961,7 +961,7 @@
     min-width: 0;
     padding: 0.5rem 0.25rem 0.5rem 0.75rem;
     text-align: left;
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     font-weight: 600;
     color: inherit;
     cursor: pointer;
@@ -1031,7 +1031,7 @@
     background: var(--theme-surface, white);
     color: var(--theme-text, hsl(0, 0%, 15%));
     font: inherit;
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     font-weight: 600;
     text-align: left;
     box-shadow: inset 0 0 0 1px hsl(5, 53%, 50%);
@@ -1072,7 +1072,7 @@
     flex: 0 0 auto;
     align-self: stretch;
     align-items: center;
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     gap: 0.5rem;
     padding-left: 0.5rem;
   }
@@ -1086,7 +1086,7 @@
     border-radius: 999px;
     background: var(--theme-accent-soft, hsl(0, 85%, 95%));
     color: var(--theme-accent-text, hsl(0, 85%, 35%));
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     font-weight: 700;
   }
 
@@ -1126,7 +1126,7 @@
 
   .planner-side__heading {
     margin: 0.75rem 0 0.375rem;
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     font-weight: 700;
     color: var(--theme-text, hsl(0, 0%, 25%));
   }
@@ -1142,13 +1142,13 @@
     border-radius: 0.5rem;
     background: var(--theme-accent-soft, hsl(0, 85%, 97%));
     color: var(--theme-accent-text, hsl(0, 70%, 32%));
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     line-height: 1.4;
   }
 
   .planner-side__hint {
     margin: 0 0 0.5rem;
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     line-height: 1.45;
     color: var(--theme-text-2, hsl(0, 0%, 38%));
   }
@@ -1202,7 +1202,7 @@
     flex-direction: column;
     gap: 0.25rem;
     padding: 0.25rem 0 0.25rem 0.5rem;
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
   }
 
   .planner-offering__part-head {
@@ -1223,7 +1223,7 @@
     background: transparent;
     border: none;
     border-bottom: 1px dashed var(--theme-border, hsl(0, 0%, 75%));
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     color: var(--theme-text, hsl(0, 0%, 25%));
     padding: 0.25rem 0;
     margin: 0;
@@ -1258,13 +1258,13 @@
   }
 
   .planner-offering__course {
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     font-weight: 700;
     color: var(--theme-text, hsl(0, 0%, 15%));
   }
 
   .planner-offering__title {
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     color: var(--theme-text-2, hsl(0, 0%, 40%));
     line-height: 1.3;
     /* Show the full course title (its description) - wrap instead of truncate. */
@@ -1277,7 +1277,7 @@
     flex-shrink: 0;
     padding: 0.25rem 0.5rem;
     border-radius: 999px;
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     font-weight: 600;
     color: var(--theme-accent-text, hsl(0, 60%, 40%));
     cursor: pointer;
@@ -1295,7 +1295,7 @@
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     color: var(--theme-text-2, hsl(0, 0%, 35%));
   }
 
@@ -1305,7 +1305,7 @@
 
   .planner-finals-note {
     margin: 0.375rem 0 0;
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     color: var(--theme-text-muted, hsl(0, 0%, 50%));
   }
 
@@ -1386,7 +1386,7 @@
       min-width: 0;
       min-height: 2.25rem;
       padding: 0.25rem 0.5rem;
-      font-size: 0.8125rem;
+      font-size: 0.875rem;
     }
 
     .planner-action__label {
@@ -1401,7 +1401,7 @@
     .planner-disclaimer {
       min-height: 2rem;
       padding: 0.25rem 0.625rem;
-      font-size: 0.75rem;
+      font-size: 0.8125rem;
     }
 
     .planner-notice:not([open]) .planner-disclaimer__text {
@@ -1412,7 +1412,7 @@
 
     .planner-save-note {
       padding: 0 0.625rem 0.5rem;
-      font-size: 0.75rem;
+      font-size: 0.8125rem;
     }
 
     .planner-tabs {
@@ -1454,7 +1454,7 @@
 
     .planner-conflict-badge {
       padding: 0.375rem 0.625rem;
-      font-size: 0.75rem;
+      font-size: 0.8125rem;
     }
 
     .planner-body {
@@ -1476,7 +1476,7 @@
 
     .planner-offering__title,
     .planner-offering__part {
-      font-size: 0.8125rem;
+      font-size: 0.875rem;
     }
 
     /* Obvious, tappable Remove (border-box: it was 54px tall). */
@@ -1487,25 +1487,25 @@
       min-height: 2.25rem;
       padding: 0.375rem 0.75rem;
       border: 1px solid var(--theme-accent-border, hsl(0, 60%, 80%));
-      font-size: 0.8125rem;
+      font-size: 0.875rem;
     }
 
     .planner-plain-list {
       gap: 0.375rem;
-      font-size: 0.875rem;
+      font-size: 0.9375rem;
     }
 
     .planner-conflicts {
-      font-size: 0.8125rem;
+      font-size: 0.875rem;
     }
 
     .planner-offering__part-note {
       min-height: 2.25rem;
-      font-size: 0.875rem;
+      font-size: 0.9375rem;
     }
 
     .planner-finals-note {
-      font-size: 0.8125rem;
+      font-size: 0.875rem;
     }
   }
 </style>
