@@ -1,3 +1,11 @@
+## [2.53.2](https://github.com/uplbtools/room-tba/compare/v2.53.1...v2.53.2) (2026-12-02)
+
+
+### Bug Fixes
+
+* **amis:** prefix aliases of one room no longer count as ambiguous ([#1619](https://github.com/uplbtools/room-tba/issues/1619)) ([8e90b9f](https://github.com/uplbtools/room-tba/commit/8e90b9f5e15a4d7fb5826ecee0e12781195a261f))
+* **sync:** catch new campus data in a resumed tab ([#1618](https://github.com/uplbtools/room-tba/issues/1618)) ([c871e73](https://github.com/uplbtools/room-tba/commit/c871e734a6ad7c3c0c02e61dc2d5fed58cec0468))
+
 # [2.48.0](https://github.com/uplbtools/room-tba/compare/v2.47.0...v2.48.0) (2026-11-17)
 
 
