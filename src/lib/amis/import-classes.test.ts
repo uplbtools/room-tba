@@ -133,6 +133,17 @@ describe("matchRoomId", () => {
     expect(matchRoomId(ambiguous, "IMSP PC20")).toBeNull();
   });
 
+  test("prefix aliases for the same room stay unambiguous", () => {
+    const aliases = buildRoomLookup(
+      [{ id: 345, code: "IABE CONFR" }],
+      [{ alias: "IABE CONF RM", targetId: 345 }],
+    );
+    expect(matchRoomId(aliases, "IABE CONF")).toEqual({
+      roomId: 345,
+      kind: "fuzzy",
+    });
+  });
+
   test("slash combo falls back to the room before the slash", () => {
     const slashLookup = buildRoomLookup([{ id: 7, code: "ICROPS 134" }], []);
     expect(matchRoomId(slashLookup, "ICROPS 134/AVR")).toEqual({
