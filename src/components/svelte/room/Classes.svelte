@@ -1,6 +1,7 @@
 <script lang="ts">
   import {
     classTypeDisplayLabel,
+    isNoRoomNeededClassType,
     NO_ASSIGNED_ROOM_LABEL,
   } from "@lib/amis/room-scheduled-types";
   import {
@@ -8,7 +9,11 @@
     offeringGroupKey,
   } from "@lib/class-offering-groups";
   import type { ClassOfferingGroup } from "@lib/class-offering-groups";
-  import type { ProbableLocation } from "@lib/probable-location";
+  import {
+    describeProbableLocation,
+    type ProbableLocation,
+  } from "@lib/probable-location";
+  import ClassRoomSuggest from "./ClassRoomSuggest.svelte";
   import type { ClassMapValue } from "@lib/types";
   import { plannerStore, queryStore, toastStore } from "@lib/store.svelte";
 
@@ -19,7 +24,18 @@
 
   const { classes, currentRoomCode = null }: Props = $props();
 
-  const groups = $derived(groupClassesByOffering(classes));
+  // Thesis-style offerings go last so they don't read as rooms missing data.
+  const groups = $derived(
+    groupClassesByOffering(classes).sort(
+      (a, b) => Number(isNoRoomNeededGroup(a)) - Number(isNoRoomNeededGroup(b)),
+    ),
+  );
+
+  function isNoRoomNeededGroup(group: ClassOfferingGroup): boolean {
+    return group.sections.every(
+      (s) => !s.roomCode && isNoRoomNeededClassType(s.type),
+    );
+  }
 
   function openRoom(roomCode: string | null | undefined) {
     if (!roomCode) return;
@@ -36,22 +52,15 @@
     return schedule.join(", ");
   }
 
-  /** "Offered by Institute of Computer Science (CAS)" — hedged, never "is at". */
-  function probableDeptLine(probable: ProbableLocation): string | null {
-    if (probable.deptName && probable.collegeCode) {
-      return `Offered by ${probable.deptName} (${probable.collegeCode})`;
-    }
-    if (probable.deptName) return `Offered by ${probable.deptName}`;
-    return null;
-  }
-
-  /** Select the department org / probable building; Map.svelte handles the camera. */
+  /** Select the guessed room, department org or building; Map.svelte handles the camera. */
   function showProbableLocation(probable: ProbableLocation) {
-    const target = probable.orgName
-      ? { category: "organization" as const, value: probable.orgName }
-      : probable.buildingName
-        ? { category: "building" as const, value: probable.buildingName }
-        : null;
+    const target = probable.roomCode
+      ? { category: "room" as const, value: probable.roomCode }
+      : probable.orgName
+        ? { category: "organization" as const, value: probable.orgName }
+        : probable.buildingName
+          ? { category: "building" as const, value: probable.buildingName }
+          : null;
     if (!target) return;
     queryStore.updateQuery({ type: "result", ...target });
     queryStore.inputValue = target.value;
@@ -118,6 +127,10 @@
                   <span class="class-section-row__room">
                     in {sectionClass.roomCode}
                   </span>
+                {:else if !sectionClass.roomCode && isNoRoomNeededClassType(sectionClass.type)}
+                  <span class="class-section-row__room class-section-row__room--unassigned">
+                    (no room needed)
+                  </span>
                 {:else if !sectionClass.roomCode}
                   <span class="class-section-row__room class-section-row__room--unassigned">
                     ({NO_ASSIGNED_ROOM_LABEL})
@@ -130,13 +143,8 @@
               {#if !sectionClass.roomCode && sectionClass.probableLocation}
                 {@const probable = sectionClass.probableLocation}
                 <div class="class-section-row__probable">
-                  {#if probableDeptLine(probable)}
-                    <span>{probableDeptLine(probable)}</span>
-                  {/if}
-                  {#if probable.buildingName}
-                    <span>Usually meets around {probable.buildingName}</span>
-                  {/if}
-                  {#if probable.orgName || probable.buildingName}
+                  <span>{describeProbableLocation(probable)}</span>
+                  {#if probable.roomCode || probable.orgName || probable.buildingName}
                     <button
                       type="button"
                       class="class-section-row__probable-pin"
@@ -147,6 +155,12 @@
                     </button>
                   {/if}
                 </div>
+              {/if}
+              {#if !sectionClass.roomCode && sectionClass.type && !isNoRoomNeededClassType(sectionClass.type)}
+                <ClassRoomSuggest
+                  {sectionClass}
+                  guessRoomCode={sectionClass.probableLocation?.roomCode ?? null}
+                />
               {/if}
             </div>
             {#if showRoomLink && sectionClass.roomCode}

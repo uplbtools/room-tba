@@ -7,6 +7,7 @@ import type {
   PlaceData,
 } from "./types";
 import type { QueryStoreState } from "./store.svelte";
+import { noRoomNeededLabel } from "./amis/room-scheduled-types";
 
 /** Query categories, plus the Makiling trail and its stops (not entities). */
 export type SuggestionCategory =
@@ -358,7 +359,10 @@ export function scoreClasses(
         courseCode,
         roomCode: row.roomCode,
         secondary:
-          [row.roomCode ?? "No room listed", row.schedule?.[0]]
+          [
+            row.roomCode ?? noRoomNeededLabel(row.type) ?? "No room listed",
+            row.schedule?.[0],
+          ]
             .filter(Boolean)
             .join(", ") || null,
         score: compact(courseCode) === needle ? MATCH.exact : MATCH.prefix,

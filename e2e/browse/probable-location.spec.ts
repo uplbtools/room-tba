@@ -4,8 +4,9 @@ import { openCampusDirectory } from "../helpers/map-tools";
 
 /**
  * Room TBA probable location (#846). The seed creates E2E 101 section C (LEC)
- * with no room; its sibling AB meets in E2E Test Hall, so the course-history
- * fallback hints there. Assigned sections must never carry the hint.
+ * with no room. Its sibling AB (LEC) meets in E2E-101 this term, so the
+ * sibling-room guess wins over the building fallbacks. Assigned sections must
+ * never carry the hint.
  */
 test.describe("probable location for Room TBA sections", () => {
   test("class browse shows the hedged hint for the unassigned section", async ({
@@ -22,15 +23,20 @@ test.describe("probable location for Room TBA sections", () => {
     });
 
     await expect(
-      page.getByText("Usually meets around E2E Test Hall").first(),
+      page
+        .getByText("Not in AMIS yet. Other sections meet in E2E-101.")
+        .first(),
     ).toBeVisible({ timeout: 15_000 });
     await expect(
       page.getByRole("button", {
         name: /Show probable location of E2E 101 C on the map/i,
       }),
     ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Know where this class is?" }),
+    ).toHaveCount(1);
 
     // Exactly one hint: the assigned section (AB, in E2E-101) gets none.
-    await expect(page.getByText(/Usually meets around/)).toHaveCount(1);
+    await expect(page.getByText(/Not in AMIS yet\./)).toHaveCount(1);
   });
 });

@@ -5,6 +5,7 @@ import { recordEditorContribution } from "./contribution-service";
 import { changedKeys, classifyContribution } from "@lib/contributors/scoring";
 import {
   buildingsTable,
+  classesTable,
   collegesTable,
   divisionsTable,
   dormsTable,
@@ -20,6 +21,7 @@ import {
   updateTable,
 } from "@drizzle/schema";
 import { normalizeEntityName } from "@lib/entity-names";
+import { normalizeAlias } from "@lib/site";
 import { sanitizeCrFacilities } from "@constants/cr-facilities";
 import { normalizePlaceCategory } from "@constants/place-categories";
 import { normalizeRoomCategory } from "@constants/room-categories";
@@ -565,6 +567,65 @@ function serializeRoomPosition(position: RoomPosition | null) {
     roomId: position.roomId,
     source: position.source,
   };
+}
+
+/** Room whose code matches ignoring case, spaces and punctuation. */
+export async function findRoomByLooseCode(
+  roomCode: string,
+): Promise<{ id: number; roomCode: string } | null> {
+  const key = normalizeAlias(roomCode);
+  if (!key) return null;
+  const [row] = await db
+    .select({ id: roomsTable.id, roomCode: roomsTable.roomCode })
+    .from(roomsTable)
+    .where(
+      sql`regexp_replace(lower(${roomsTable.roomCode}), '[^a-z0-9]+', '', 'g') = ${key}`,
+    )
+    .orderBy(roomsTable.id)
+    .limit(1);
+  return row ?? null;
+}
+
+/**
+ * Publish an approved "Know where this class is?" proposal: set the class's
+ * room. Version-checked like other entity updates.
+ */
+export async function updateClassRoom(
+  id: number,
+  roomId: number,
+  expectedVersion: number,
+  editedBy = "admin",
+) {
+  const [before] = await db
+    .select()
+    .from(classesTable)
+    .where(eq(classesTable.id, id))
+    .limit(1);
+  if (!before) return null;
+  const [after] = await db
+    .update(classesTable)
+    .set({
+      roomId,
+      version: sql`"version" + 1`,
+      updatedAt: sql`now()`,
+    })
+    .where(
+      and(eq(classesTable.id, id), eq(classesTable.version, expectedVersion)),
+    )
+    .returning();
+  if (!after) throw new EditConflictError(before);
+  await recordEditorHistory({
+    entityType: "class",
+    entityId: id,
+    action: "update",
+    before,
+    after,
+    versionBefore: before.version,
+    versionAfter: after.version,
+    editedBy,
+  });
+  await refreshSyncKey("classes");
+  return after;
 }
 
 export async function updateRoomPosition(

@@ -10,6 +10,7 @@
   } from "@lib/class-offering-groups";
   import { plannerStore, termStore, toastStore } from "@lib/store.svelte";
   import { formatScheduleShort, formatSectionType } from "@lib/planner/format";
+  import { isNoRoomNeededClassType } from "@lib/amis/room-scheduled-types";
   import type { ClassMapValue } from "@lib/types";
   import { readLocalJson, writeLocalJson } from "@lib/locStorage";
   import {
@@ -208,11 +209,20 @@
   /** One line per component: "Lec WF 4–5 PM in EAA LH". */
   function offeringParts(offering: ClassOfferingGroup): string[] {
     return offering.sections.map((s) => {
+      const type = formatSectionType(s.type);
+      if (!s.roomCode && isNoRoomNeededClassType(s.type)) {
+        return `${type}, no room needed`;
+      }
       const sched = s.schedule?.length
         ? s.schedule.map(formatScheduleShort).join(", ")
         : "TBA";
-      const room = s.roomCode ? ` in ${s.roomCode}` : "";
-      return `${formatSectionType(s.type)} ${sched}${room}`;
+      const guess = s.probableLocation?.roomCode;
+      const room = s.roomCode
+        ? ` in ${s.roomCode}`
+        : guess
+          ? `, room TBA (maybe ${guess})`
+          : ", room TBA";
+      return `${type} ${sched}${room}`;
     });
   }
 

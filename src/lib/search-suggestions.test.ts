@@ -264,6 +264,10 @@ describe("rankSuggestions", () => {
       });
       expect(ranked[1]?.value).toBe("CMSC 12 U-2L");
       expect(ranked[1]?.secondary).toContain("No room listed");
+      const thesis = scoreClasses(query, [
+        { ...section("CMSC 12", "T", null), type: "THE", schedule: [] },
+      ]);
+      expect(thesis[0]?.secondary).toBe("No room needed (thesis)");
       // CMSC 123 is dropped once exact sections exist.
       expect(ranked.some((s) => s.value.startsWith("CMSC 123"))).toBe(false);
       expect(enterAction(ranked)).toEqual({
