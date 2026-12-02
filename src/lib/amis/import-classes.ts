@@ -197,7 +197,7 @@ export function matchRoomId(
     let completion: number | null | undefined;
     for (const [key, roomId] of lookup.squashedRoomIdByKey) {
       if (!key.startsWith(truncated)) continue;
-      if (completion !== undefined) {
+      if (completion !== undefined && completion !== roomId) {
         completion = undefined; // second hit: ambiguous
         break;
       }
