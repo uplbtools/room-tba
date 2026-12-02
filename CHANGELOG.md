@@ -1,3 +1,10 @@
+## [2.53.3](https://github.com/uplbtools/room-tba/compare/v2.53.2...v2.53.3) (2026-12-02)
+
+
+### Bug Fixes
+
+* **map:** spread only pins stacked on another pin ([#1614](https://github.com/uplbtools/room-tba/issues/1614)) ([3c9f8aa](https://github.com/uplbtools/room-tba/commit/3c9f8aabe0cfe0c0aaf06b901c0c57f94609fa1c))
+
 # [2.48.0](https://github.com/uplbtools/room-tba/compare/v2.47.0...v2.48.0) (2026-11-17)
 
 
