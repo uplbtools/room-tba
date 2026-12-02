@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { getSyncKey } from "./sync-keys";
+import { fetchSyncKeys, getSyncKey } from "./sync-keys";
 
 const realFetch = globalThis.fetch;
 
@@ -62,5 +62,31 @@ describe("getSyncKey — batched sync probe (#866)", () => {
   test("a registry response without data reads as null", async () => {
     stubCheckEndpoint(null);
     expect(await getSyncKey("buildings")).toBeNull();
+  });
+});
+
+describe("fetchSyncKeys, the background stale check probe", () => {
+  test("returns every key from one request", async () => {
+    const calls = stubCheckEndpoint({ buildings: "b2", places: "p1" });
+    expect(await fetchSyncKeys()).toEqual({ buildings: "b2", places: "p1" });
+    expect(calls).toEqual(["/api/check"]);
+  });
+
+  test("tries once and reads a failure as null", async () => {
+    let calls = 0;
+    globalThis.fetch = (async () => {
+      calls += 1;
+      throw new TypeError("Failed to fetch");
+    }) as unknown as typeof fetch;
+    expect(await fetchSyncKeys()).toBeNull();
+    expect(calls).toBe(1);
+  });
+
+  test("an unavailable registry reads as null", async () => {
+    globalThis.fetch = (async () =>
+      new Response(
+        JSON.stringify({ success: false, data: null, error: "down" }),
+      )) as unknown as typeof fetch;
+    expect(await fetchSyncKeys()).toBeNull();
   });
 });

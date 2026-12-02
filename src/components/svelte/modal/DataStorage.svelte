@@ -12,6 +12,7 @@
   } from "@lib/local/resync-campus-data";
   import { fmtBytes } from "@lib/local/offline-maps";
   import { offlineStore, syncToastStore } from "@lib/store.svelte";
+  import { campusSyncedLabel } from "@lib/local/data/stale-check";
 
   /**
    * Data & storage: offline downloads, resync and reset on one screen, so
@@ -43,6 +44,10 @@
       void offlineStore.downloadClassSchedules();
     }
   }
+
+  const syncedLabel = $derived(
+    campusSyncedLabel(syncToastStore.campusSyncedAt, Date.now()),
+  );
 
   let confirming = $state(false);
   let clearing = $state(false);
@@ -121,7 +126,7 @@
   <SettingsRow
     icon={RefreshCw}
     label="Campus data"
-    supporting="Fetches rooms and classes again. Your downloaded offline maps are kept."
+    supporting={`${syncedLabel}. Fetches rooms and classes again. Your downloaded offline maps are kept.`}
     supportingId="settings-resync-hint"
   >
     {#snippet trailing()}
