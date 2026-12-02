@@ -383,6 +383,22 @@
     updateData(queryStore.recentSearches);
   });
 
+  let topStripsEl = $state<HTMLDivElement | null>(null);
+
+  $effect(() => {
+    const el = topStripsEl;
+    if (!el) return;
+    return observeBlockHeight(el, "--staging-banner-height", {
+      // Ceil so fractional device pixels cannot leave search under the strip.
+      onSync: (heightPx, root) => {
+        const n = Math.ceil(Number.parseFloat(heightPx));
+        if (!Number.isFinite(n)) return;
+        root.style.setProperty("--staging-banner-height", `${n}px`);
+        root.style.setProperty("--staging-banner-gap", n > 0 ? "0.5rem" : "0px");
+      },
+    });
+  });
+
   let mapToolsStackEl = $state<HTMLDivElement | null>(null);
   let bottomChromeEl = $state<HTMLDivElement | null>(null);
 
@@ -500,8 +516,10 @@
 >
   <Map />
   <CampusLoadProgress />
-  <StagingBanner />
-  <AnnouncementBar />
+  <div class="top-strips" bind:this={topStripsEl}>
+    <StagingBanner />
+    <AnnouncementBar />
+  </div>
   <div class="ui-layer">
     {#if !mobile.current}
       <DesktopTopBar />
@@ -626,7 +644,7 @@
     --search-block-height: 3.25rem;
     --staging-banner-height: 0px;
     /* Extra air between staging strip and search / top bar. Zero unless a
-       banner is actually rendering: StagingBanner sets both vars together.
+       strip is actually rendering: .top-strips sets both vars together.
        Defaulting this to 0.5rem pushed the desktop top bar 8px off the top
        edge on production, where there is no banner to clear. */
     --staging-banner-gap: 0px;
@@ -1017,6 +1035,14 @@
   :global(.map) {
     width: 100%;
     height: 100%;
+  }
+
+  .top-strips {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: var(--z-staging-banner, 20);
   }
 
   .ui-layer {

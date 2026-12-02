@@ -1,16 +1,25 @@
 <script lang="ts">
+  import Megaphone from "@lucide/svelte/icons/megaphone";
   import TriangleAlert from "@lucide/svelte/icons/triangle-alert";
   import X from "@lucide/svelte/icons/x";
   import { announcementsStore, modalStore } from "@lib/store.svelte";
 
-  // Critical only (#777): an outage notice must not depend on opening a panel,
-  // but info/warning notices stay inside the panel so chrome does not nag.
-  const notice = $derived(announcementsStore.criticalNotice);
+  // Info and warning notices stay inside the panel so chrome does not nag (#777).
+  const notice = $derived(announcementsStore.barNotice);
+  const critical = $derived(notice?.severity === "critical");
 </script>
 
 {#if notice}
-  <div class="announcement-bar" role="alert">
-    <TriangleAlert size={16} aria-hidden="true" />
+  <div
+    class="announcement-bar"
+    class:announcement-bar--update={!critical}
+    role={critical ? "alert" : "status"}
+  >
+    {#if critical}
+      <TriangleAlert size={16} aria-hidden="true" />
+    {:else}
+      <Megaphone size={16} aria-hidden="true" />
+    {/if}
     <div class="announcement-bar__text">
       <span class="announcement-bar__title">{notice.title}</span>
       <span class="announcement-bar__body">{notice.body}</span>
@@ -26,7 +35,7 @@
       type="button"
       class="announcement-bar__dismiss"
       aria-label="Dismiss announcement"
-      onclick={() => announcementsStore.dismissCritical(notice.id)}
+      onclick={() => announcementsStore.dismiss(notice.id)}
     >
       <X size={16} aria-hidden="true" />
     </button>
@@ -35,11 +44,6 @@
 
 <style>
   .announcement-bar {
-    position: fixed;
-    top: var(--staging-banner-height, 0px);
-    left: 0;
-    right: 0;
-    z-index: var(--z-staging-banner, 20);
     box-sizing: border-box;
     display: flex;
     align-items: center;
@@ -49,6 +53,28 @@
     background: var(--theme-accent-soft, hsl(0, 70%, 95%));
     color: var(--theme-accent-text, hsl(0, 55%, 22%));
     border-bottom: 2px solid var(--theme-accent-text, hsl(0, 60%, 45%));
+  }
+
+  :global(.staging-banner) + .announcement-bar {
+    padding-top: 0.5rem;
+  }
+
+  .announcement-bar--update {
+    background: var(--theme-blue-soft, hsl(210, 20%, 94%));
+    color: var(--theme-text, hsl(0, 0%, 15%));
+    border-bottom: 1px solid var(--theme-blue-border, hsl(210, 30%, 75%));
+  }
+
+  .announcement-bar--update .announcement-bar__body {
+    color: var(--theme-text-muted, hsl(0, 0%, 40%));
+  }
+
+  .announcement-bar--update .announcement-bar__more {
+    border-color: var(--theme-blue-border, hsl(210, 30%, 75%));
+  }
+
+  .announcement-bar > :global(svg) {
+    flex: 0 0 auto;
   }
 
   .announcement-bar__text {
