@@ -55,8 +55,10 @@
     modalStore,
     proposalsStore,
     sidebarStore,
+    syncToastStore,
     toastStore,
   } from "@lib/store.svelte";
+  import { campusSyncedLabel } from "@lib/local/data/stale-check";
   import { campusTransit } from "../../../campus.config";
   import PWAInstallPrompt from "@ui/PWAInstallPrompt.svelte";
   import ModalHeader from "@ui/modal/ModalHeader.svelte";
@@ -104,6 +106,15 @@
     hostTabs = [],
     variant = "tab",
   }: Props = $props();
+
+  // Read when the sheet opens, so "5 min ago" is current each time.
+  let openedAt = $state(Date.now());
+  $effect(() => {
+    if (open) openedAt = Date.now();
+  });
+  const campusSynced = $derived(
+    `Campus data ${campusSyncedLabel(syncToastStore.campusSyncedAt, openedAt).toLowerCase()}`,
+  );
 
   const reducedMotion = new MediaQuery("(prefers-reduced-motion: reduce)");
 
@@ -409,6 +420,7 @@
             <SettingsRow
               icon={CloudDownload}
               label="Offline maps & storage"
+              supporting={campusSynced}
               chevron
               onclick={() => void pushScreen("storage")}
             />
@@ -542,6 +554,7 @@
             <SettingsRow
               icon={FileText}
               label="What's new"
+              value={syncToastStore.needRefresh ? "Update ready" : undefined}
               onclick={then(() => modalStore.openModal("changelog"))}
             />
             <SettingsRow

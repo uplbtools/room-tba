@@ -91,6 +91,29 @@ export class TermStore {
     }
   };
 
+  /**
+   * Refetch the term list in an open tab, so a new term shows up. `version`
+   * goes in the URL to skip the edge cache.
+   */
+  refresh = async (version: string) => {
+    if (!this.loaded) return;
+    try {
+      const terms = await getJSONFetch<TermWithCount[]>(
+        `/api/terms?v=${encodeURIComponent(version)}`,
+      );
+      if (!Array.isArray(terms)) return;
+      this.terms = terms;
+      if (
+        this.pickedTermId !== null &&
+        !terms.some((term) => term.id === this.pickedTermId)
+      ) {
+        this.pickedTermId = null;
+      }
+    } catch (e) {
+      console.error("Failed to refresh terms:", e);
+    }
+  };
+
   applyFromUrl = () => {
     if (typeof window === "undefined" || !this.loaded) return;
     const fromUrl = parseTermIdFromSearch(window.location.search);
