@@ -213,6 +213,13 @@ export class SyncToastStore {
     return null;
   });
 
+  /** When campus data last matched the server (epoch ms), or null. */
+  campusSyncedAt = $state<number | null>(null);
+
+  markCampusSynced(at: number | null) {
+    this.campusSyncedAt = at;
+  }
+
   needRefresh = $state<boolean>(false);
   private _refresh: (() => void) | null = null;
   private _syncRetry: (() => void) | null = null;

@@ -13,6 +13,7 @@
     appBootstrapStore,
     toastStore,
     transitStore,
+    termStore,
   } from "@lib/store.svelte";
   import type {
     BuildingData,
@@ -58,6 +59,13 @@
     syncClasses,
     getSyncKeysFromLs,
   } from "@lib/local/data/sync";
+  import { fetchSyncKeys } from "@lib/local/data/sync-keys";
+  import {
+    readCampusSyncedAt,
+    staleCampusTables,
+    watchForStaleData,
+    writeCampusSyncedAt,
+  } from "@lib/local/data/stale-check";
   import { getDB } from "@lib/local/data/pgliteDB";
   import { CAMPUS_DATA_REFRESH_EVENT } from "@lib/local/data/invalidate-sync-key";
   import {
@@ -199,7 +207,16 @@
   /** Set once network rows are on screen, so a late cache read can't undo them. */
   let networkDataApplied = false;
 
-  async function refreshFromNetwork(hasCachedDataAtStart: boolean) {
+  function recordCampusSynced() {
+    const at = Date.now();
+    writeCampusSyncedAt(at);
+    syncToastStore.markCampusSynced(at);
+  }
+
+  /** True when the server answered and its rows are on screen and cached. */
+  async function refreshFromNetwork(
+    hasCachedDataAtStart: boolean,
+  ): Promise<boolean> {
     if (hasCachedDataAtStart) {
       appBootstrapStore.markBackgroundRefresh();
     } else if (appBootstrapStore.phase !== "remote") {
@@ -228,6 +245,16 @@
         localTableSyncCheck("organizations"),
         localTableSyncCheck("places"),
       ]);
+      const reachedServer = [
+        buildingCheck,
+        collegeCheck,
+        divisionCheck,
+        dormCheck,
+        eventCheck,
+        classCheck,
+        organizationCheck,
+        placeCheck,
+      ].every((check) => check.newKey !== null);
 
       syncToastStore.beginFetchingCampus(8);
 
@@ -308,7 +335,7 @@
             },
           );
         }
-        return;
+        return false;
       }
 
       appBootstrapStore.beginSync();
@@ -361,6 +388,8 @@
       }
 
       appBootstrapStore.complete();
+      if (reachedServer) recordCampusSynced();
+      return reachedServer;
     } catch (error) {
       console.error("Network refresh failed", error);
       const hasUsableData = hasUsableCampusData({
@@ -390,9 +419,64 @@
       } else {
         appBootstrapStore.complete();
       }
+      return false;
     } finally {
       syncToastStore.endSync(didSync);
     }
+  }
+
+  /** Terms key the term list was last fetched for. Terms aren't in PGlite. */
+  let seenTermsKey: string | null = null;
+
+  /**
+   * Resume and interval check: one /api/check probe, and a refresh only when
+   * a key moved, so an unchanged campus costs nothing visible.
+   */
+  async function checkForNewerData() {
+    if (!navigator.onLine || syncToastStore.isSyncing) return;
+    const remote = await fetchSyncKeys();
+    if (!remote) return;
+    const stale = staleCampusTables(remote, getSyncKeysFromLs());
+    // A class import adds terms without touching the terms key.
+    const { terms, classes } = remote;
+    const termsVersion = `${terms ?? ""}.${classes ?? ""}`;
+    if (termsVersion !== seenTermsKey) {
+      seenTermsKey = termsVersion;
+      void termStore.refresh(termsVersion);
+    }
+    if (stale.length === 0) {
+      recordCampusSynced();
+      return;
+    }
+    void transitStore.refresh();
+    const updated = await refreshFromNetwork(appBootstrapStore.hasCachedData);
+    // Don't push out a toast that offers an action (Retry, Reload).
+    if (updated && toastStore.action === null) {
+      toastStore.show("Campus data updated.", "success");
+    }
+  }
+
+  /**
+   * src/pwa.ts registers the worker outside this island and signals a waiting
+   * update with an event, plus a flag on <html> for one that came first.
+   */
+  function listenForAppUpdate() {
+    const onNeedRefresh = () => {
+      if (syncToastStore.needRefresh) return;
+      syncToastStore.markNeedRefresh();
+      toastStore.show("A new version of Room TBA is ready.", "info", {
+        label: "Reload",
+        run: () => syncToastStore.reload(),
+      });
+    };
+    syncToastStore.setRefreshHandler(() => {
+      window.dispatchEvent(new Event("pwa:apply-update"));
+    });
+    if (document.documentElement.dataset.pwaNeedRefresh === "true") {
+      onNeedRefresh();
+    }
+    window.addEventListener("pwa:need-refresh", onNeedRefresh);
+    return () => window.removeEventListener("pwa:need-refresh", onNeedRefresh);
   }
 
   onMount(() => {
@@ -417,6 +501,9 @@
       void transitStore.refresh();
     };
     window.addEventListener(CAMPUS_DATA_REFRESH_EVENT, onCampusRefresh);
+    syncToastStore.markCampusSynced(readCampusSyncedAt());
+    const stopStaleWatch = watchForStaleData({ check: checkForNewerData });
+    const stopAppUpdate = listenForAppUpdate();
 
     void (async () => {
       try {
@@ -489,6 +576,8 @@
     return () => {
       window.removeEventListener("online", onOnline);
       window.removeEventListener(CAMPUS_DATA_REFRESH_EVENT, onCampusRefresh);
+      stopStaleWatch();
+      stopAppUpdate();
     };
   });
 

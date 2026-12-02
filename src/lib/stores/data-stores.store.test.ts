@@ -85,6 +85,44 @@ describe("TermStore", () => {
   });
 });
 
+describe("TermStore refresh", () => {
+  test("refetches past the edge cache and keeps a pick that still exists", async () => {
+    getJSONFetch.mockReset();
+    getJSONFetch.mockResolvedValueOnce([{ id: 1261, classCount: 10 }]);
+    const store = new TermStore();
+    await store.init();
+    store.activeTermId = 1261;
+
+    getJSONFetch.mockResolvedValueOnce([
+      { id: 1261, classCount: 10 },
+      { id: 1262, classCount: 4 },
+    ]);
+    await store.refresh("t2.c2");
+
+    expect(getJSONFetch).toHaveBeenLastCalledWith("/api/terms?v=t2.c2");
+    expect(store.terms.map((t) => t.id)).toEqual([1261, 1262]);
+    expect(store.pickedTermId).toBe(1261);
+  });
+
+  test("drops a pick the server no longer lists", async () => {
+    getJSONFetch.mockReset();
+    getJSONFetch.mockResolvedValueOnce([{ id: 1253, classCount: 1 }]);
+    const store = new TermStore();
+    await store.init();
+    store.activeTermId = 1253;
+
+    getJSONFetch.mockResolvedValueOnce([{ id: 1261, classCount: 10 }]);
+    await store.refresh("t3.c3");
+    expect(store.pickedTermId).toBeNull();
+  });
+
+  test("does nothing before the first load", async () => {
+    getJSONFetch.mockReset();
+    await new TermStore().refresh("t1.c1");
+    expect(getJSONFetch).not.toHaveBeenCalled();
+  });
+});
+
 describe("TermStore planner default", () => {
   const terms = [
     {

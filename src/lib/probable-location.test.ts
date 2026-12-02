@@ -1,6 +1,9 @@
 import { describe, expect, it } from "bun:test";
 import {
+  describeProbableLocation,
   findDeptEntity,
+  pickLikelyRoom,
+  type RoomHistoryRow,
   type HistoryRow,
   type OrgEntityRow,
   rankBuildingsByHistory,
@@ -157,5 +160,119 @@ describe("resolveProbableLocation fallback order (#846)", () => {
         deptHistory: [],
       }),
     ).toBeNull();
+  });
+});
+
+function rooms(
+  rows: Array<[roomCode: string, termId: number, sections: number]>,
+): RoomHistoryRow[] {
+  return rows.map(([roomCode, termId, sections]) => ({
+    roomCode,
+    buildingId: 1,
+    buildingName: "Biological Sciences",
+    termId,
+    sections,
+  }));
+}
+
+describe("pickLikelyRoom", () => {
+  it("uses the latest past term for the same course and type", () => {
+    const guess = pickLikelyRoom(
+      rooms([
+        ["BS C-125", 1252, 1],
+        ["BS C-101", 1241, 4],
+        ["PSLH A", 1261, 2],
+      ]),
+      1261,
+    );
+    expect(guess).toEqual({
+      source: "past-room",
+      roomCode: "BS C-125",
+      buildingId: 1,
+      buildingName: "Biological Sciences",
+    });
+  });
+
+  it("falls back to sibling sections this term", () => {
+    const guess = pickLikelyRoom(
+      rooms([
+        ["PSLH A", 1261, 1],
+        ["PSLH B", 1261, 3],
+      ]),
+      1261,
+    );
+    expect(guess?.source).toBe("sibling-room");
+    expect(guess?.roomCode).toBe("PSLH B");
+  });
+
+  it("ignores later terms when browsing an old term", () => {
+    expect(pickLikelyRoom(rooms([["PSLH A", 1261, 1]]), 1252)).toBeNull();
+  });
+
+  it("returns null with no history", () => {
+    expect(pickLikelyRoom([], 1261)).toBeNull();
+  });
+});
+
+describe("resolveProbableLocation with room history", () => {
+  it("prefers a room guess over the department pin", () => {
+    const location = resolveProbableLocation({
+      acadOrg: "LBICS",
+      acadGroup: "CAS",
+      orgs: [icsOrg],
+      courseHistory: [],
+      deptHistory: [],
+      roomHistory: rooms([["ICS MH", 1252, 1]]),
+      termId: 1261,
+    });
+    expect(location?.source).toBe("past-room");
+    expect(location?.roomCode).toBe("ICS MH");
+  });
+
+  it("adds the department's building when its entity has one", () => {
+    const location = resolveProbableLocation({
+      acadOrg: "LBICS",
+      acadGroup: "CAS",
+      orgs: [{ ...icsOrg, buildingId: 7, buildingName: "PhySci" }],
+      courseHistory: [],
+      deptHistory: [],
+      roomHistory: [],
+      termId: 1261,
+    });
+    expect(location?.source).toBe("department");
+    expect(location?.buildingName).toBe("PhySci");
+  });
+});
+
+describe("describeProbableLocation", () => {
+  it("words each source as a guess", () => {
+    expect(
+      describeProbableLocation({ source: "past-room", roomCode: "BS C-125" }),
+    ).toBe("Not in AMIS yet. Last held in BS C-125.");
+    expect(
+      describeProbableLocation({ source: "sibling-room", roomCode: "PSLH B" }),
+    ).toBe("Not in AMIS yet. Other sections meet in PSLH B.");
+    expect(
+      describeProbableLocation({
+        source: "department",
+        deptName: "Institute of Computer Science",
+        collegeCode: "CAS",
+        buildingName: "PhySci",
+      }),
+    ).toBe(
+      "Not in AMIS yet. Institute of Computer Science (CAS) is in PhySci.",
+    );
+    expect(
+      describeProbableLocation({
+        source: "department",
+        deptName: "Department of Humanities",
+      }),
+    ).toBe("Not in AMIS yet. Offered by Department of Humanities.");
+    expect(
+      describeProbableLocation({
+        source: "course-history",
+        buildingName: "PhySci",
+      }),
+    ).toBe("Not in AMIS yet. Usually meets around PhySci.");
   });
 });

@@ -1,7 +1,8 @@
 /**
  * Attach `probableLocation` to unassigned class sections (#846). Batched per
- * response page: one classes lookup for acad codes, one organizations read,
- * and at most two grouped history aggregates. Degrades to "no hint" on any
+ * response page: one classes lookup for acad codes, one room-history
+ * aggregate, one organizations read, and at most two grouped building
+ * history aggregates. Degrades to "no hint" on any
  * failure so /api/classes keeps working before drizzle/0042 is applied.
  * ponytail: no cache — hints ride the existing per-request query budget; add
  * one if TBA-heavy pages show up hot in logs.
@@ -13,11 +14,13 @@ import {
   organizationsTable,
   roomsTable,
 } from "@drizzle/schema";
-import { isRoomScheduledClassType } from "@lib/amis/room-scheduled-types";
+import { isNoRoomNeededClassType } from "@lib/amis/room-scheduled-types";
 import { db } from "@lib/db";
 import {
   type HistoryRow,
   type ProbableLocation,
+  pickLikelyRoom,
+  type RoomHistoryRow,
   rankBuildingsByHistory,
   resolveProbableLocation,
 } from "@lib/probable-location";
@@ -50,6 +53,68 @@ function toHistoryRows(
       sections: row.sections,
     });
     byKey.set(row.key, list);
+  }
+  return byKey;
+}
+
+function roomHistoryKey(courseCode: string, type: string) {
+  return `${courseCode}\u0000${type}`;
+}
+
+/** Same course + type rows that had a room, per term and room. */
+async function roomHistoryByCourseType(
+  rows: ClassMapValue[],
+): Promise<Map<string, RoomHistoryRow[]>> {
+  const codes = [
+    ...new Set(
+      rows
+        .map((row) => row.courseCode)
+        .filter((code): code is string => !!code),
+    ),
+  ];
+  const byKey = new Map<string, RoomHistoryRow[]>();
+  if (codes.length === 0) return byKey;
+  const found = await db
+    .select({
+      courseCode: classesTable.courseCode,
+      type: classesTable.type,
+      termId: classesTable.termId,
+      roomCode: roomsTable.roomCode,
+      buildingId: buildingsTable.id,
+      buildingName: buildingsTable.buildingName,
+      sections: sql<number>`count(*)::int`,
+    })
+    .from(classesTable)
+    .innerJoin(roomsTable, eq(roomsTable.id, classesTable.roomId))
+    .leftJoin(buildingsTable, eq(buildingsTable.id, roomsTable.buildingId))
+    .where(
+      and(
+        inArray(classesTable.courseCode, codes),
+        isNotNull(classesTable.termId),
+      ),
+    )
+    .groupBy(
+      classesTable.courseCode,
+      classesTable.type,
+      classesTable.termId,
+      roomsTable.roomCode,
+      buildingsTable.id,
+      buildingsTable.buildingName,
+    );
+  for (const row of found) {
+    if (!row.courseCode || !row.type || row.termId == null || !row.roomCode) {
+      continue;
+    }
+    const key = roomHistoryKey(row.courseCode, row.type.trim().toUpperCase());
+    const list = byKey.get(key) ?? [];
+    list.push({
+      roomCode: row.roomCode,
+      buildingId: row.buildingId,
+      buildingName: row.buildingName,
+      termId: row.termId,
+      sections: row.sections,
+    });
+    byKey.set(key, list);
   }
   return byKey;
 }
@@ -99,9 +164,11 @@ async function deptHistoryByOrg(orgCodes: string[]) {
 }
 
 /**
- * Mutates `rows`, setting `probableLocation` on unassigned room-scheduled
- * sections (LEC/LAB/RCT/CPT). Thesis-style sections are roomless by design
- * and get no hint. Assigned sections are never touched.
+ * Mutates `rows`, setting `probableLocation` on unassigned meeting sections
+ * (LEC, LAB, SEM, STO, FLD, RCT, CPT, …). THE/SPR/PRA/DSR/IND never need a
+ * room and get no hint. Assigned sections are never touched. The hint is
+ * display only: room schedules keep listing assigned classes alone, so a
+ * guess never makes a room look taken.
  */
 export async function attachProbableLocations(
   rows: ClassMapValue[],
@@ -110,11 +177,27 @@ export async function attachProbableLocations(
     (row) =>
       row.roomId == null &&
       row.roomCode == null &&
-      isRoomScheduledClassType(row.type),
+      !!row.type &&
+      !isNoRoomNeededClassType(row.type),
   );
   if (candidates.length === 0) return;
 
   try {
+    const roomHistory = await roomHistoryByCourseType(candidates);
+    const roomRowsFor = (row: ClassMapValue) =>
+      row.courseCode && row.type
+        ? (roomHistory.get(
+            roomHistoryKey(row.courseCode, row.type.trim().toUpperCase()),
+          ) ?? [])
+        : [];
+    const needsMore: ClassMapValue[] = [];
+    for (const row of candidates) {
+      const room = pickLikelyRoom(roomRowsFor(row), row.termId);
+      if (room) row.probableLocation = room;
+      else needsMore.push(row);
+    }
+    if (needsMore.length === 0) return;
+
     // Separate query so a missing acad_group/acad_org column (migration not
     // yet applied) only disables hints instead of breaking the class list.
     const acadRows = await db
@@ -127,7 +210,7 @@ export async function attachProbableLocations(
       .where(
         inArray(
           classesTable.id,
-          candidates.map((row) => row.id),
+          needsMore.map((row) => row.id),
         ),
       );
     const acadById = new Map(acadRows.map((row) => [row.id, row]));
@@ -138,13 +221,18 @@ export async function attachProbableLocations(
         lat: organizationsTable.lat,
         lon: organizationsTable.lon,
         buildingId: organizationsTable.buildingId,
+        buildingName: buildingsTable.buildingName,
       })
-      .from(organizationsTable);
+      .from(organizationsTable)
+      .leftJoin(
+        buildingsTable,
+        eq(buildingsTable.id, organizationsTable.buildingId),
+      );
 
     // First pass: department pin only (empty histories). Collect what is
     // still unresolved so history aggregates run once, batched.
     const unresolved: ClassMapValue[] = [];
-    for (const row of candidates) {
+    for (const row of needsMore) {
       const acad = acadById.get(row.id);
       const location = resolveProbableLocation({
         acadOrg: acad?.acadOrg ?? null,

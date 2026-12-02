@@ -8,6 +8,7 @@ import {
   proposalsStore,
   sidebarStore,
   sidePanelStore,
+  syncToastStore,
 } from "@lib/store.svelte";
 
 vi.mock("@lib/github-contributors", () => ({
@@ -306,5 +307,36 @@ describe("AppMenu appearance row", () => {
       within(group).getByRole("button", { name: "System" }),
     );
     expect(localStorage.getItem("room-tba:theme")).toBeNull();
+  });
+});
+
+describe("You data freshness", () => {
+  beforeEach(() => {
+    modalStore.closeModal();
+    syncToastStore.markCampusSynced(null);
+    syncToastStore.dismissRefresh();
+  });
+
+  test("the storage entry says when campus data last synced", async () => {
+    syncToastStore.markCampusSynced(Date.now() - 5 * 60_000);
+    render(AppMenu, { props: { onSignOut: () => {} } });
+    await openYou();
+    const row = screen.getByRole("button", { name: "Offline maps & storage" });
+    expect(row).toHaveAccessibleDescription("Campus data synced 5 min ago");
+
+    await fireEvent.click(row);
+    expect(
+      screen.getByText(/^Synced 5 min ago\. Fetches rooms and classes again/),
+    ).toBeVisible();
+  });
+
+  test("What's new shows a waiting app update", async () => {
+    syncToastStore.markNeedRefresh();
+    render(AppMenu, { props: { onSignOut: () => {} } });
+    const panel = await openYou();
+    const about = within(panel)
+      .getByRole("heading", { name: "About" })
+      .closest("section") as HTMLElement;
+    expect(within(about).getByText("Update ready")).toBeVisible();
   });
 });

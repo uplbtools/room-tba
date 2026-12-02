@@ -133,6 +133,17 @@ describe("matchRoomId", () => {
     expect(matchRoomId(ambiguous, "IMSP PC20")).toBeNull();
   });
 
+  test("prefix aliases for the same room stay unambiguous", () => {
+    const aliases = buildRoomLookup(
+      [{ id: 345, code: "IABE CONFR" }],
+      [{ alias: "IABE CONF RM", targetId: 345 }],
+    );
+    expect(matchRoomId(aliases, "IABE CONF")).toEqual({
+      roomId: 345,
+      kind: "fuzzy",
+    });
+  });
+
   test("slash combo falls back to the room before the slash", () => {
     const slashLookup = buildRoomLookup([{ id: 7, code: "ICROPS 134" }], []);
     expect(matchRoomId(slashLookup, "ICROPS 134/AVR")).toEqual({
@@ -280,6 +291,48 @@ describe("resolveImportRows", () => {
 });
 
 describe("summarizeImportChanges", () => {
+  test("keeps an existing room when the source still has none", () => {
+    const existingByKey = new Map([
+      [
+        "1261|CMSC 21|A|LEC",
+        {
+          id: 5,
+          courseCode: "CMSC 21",
+          section: "A",
+          type: "LEC",
+          courseTitle: "Fundamentals",
+          schedule: ["MW 8-9"],
+          roomId: 42,
+        },
+      ],
+    ]);
+    const incoming = {
+      termId: 1261,
+      courseCode: "CMSC 21",
+      section: "A",
+      type: "LEC",
+      courseTitle: "Fundamentals",
+      schedule: ["MW 8-9"],
+      roomId: null,
+    };
+    const result = summarizeImportChanges({
+      replaceTerm: false,
+      existingKeys: new Set(existingByKey.keys()),
+      incomingRows: [incoming],
+      existingByKey,
+    });
+    expect(result.summary.unchanged).toBe(1);
+    expect(result.updates).toEqual([]);
+
+    const moved = summarizeImportChanges({
+      replaceTerm: false,
+      existingKeys: new Set(existingByKey.keys()),
+      incomingRows: [{ ...incoming, schedule: ["TTh 8-9"] }],
+      existingByKey,
+    });
+    expect(moved.updates[0]?.row.roomId).toBe(42);
+  });
+
   test("detects insert, update, unchanged, and stale removal", () => {
     const existingByKey = new Map([
       [

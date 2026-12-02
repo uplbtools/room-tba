@@ -74,6 +74,28 @@ export function updateSyncKeyFromLs(tableName: string, newKey: string) {
   localStorage.setItem("sync-key", JSON.stringify(syncKeys));
 }
 
+/**
+ * Drop cached rows the server no longer has. Syncs upsert, so a merged
+ * building or a deleted pin stayed in PGlite and came back on the next boot
+ * that read the cache. Callers only pass rows that came from the network,
+ * which the screen trusts even when empty, so the cache does too.
+ */
+async function pruneMissingRows(
+  tableName: string,
+  remoteRows: { id: number }[],
+): Promise<void> {
+  try {
+    const localDB = await getDB();
+    await localDB.waitReady;
+    await localDB.query(
+      `DELETE FROM "${tableName}" WHERE NOT (id = ANY($1::int[]));`,
+      [remoteRows.map((row) => row.id)],
+    );
+  } catch (e) {
+    console.error(e);
+  }
+}
+
 export async function syncBuildings(
   checker: TableSyncInfo,
   remoteBuildings: BuildingData[],
@@ -126,6 +148,7 @@ export async function syncBuildings(
       console.error(e);
     }
   }
+  await pruneMissingRows("buildings", remoteBuildings);
   if (trustedRemote) {
     updateSyncKeyFromLs("buildings", checker.newKey ?? "");
   }
@@ -175,6 +198,7 @@ export async function syncColleges(
     }
   }
 
+  await pruneMissingRows("colleges", remoteColleges);
   if (trustedRemote) {
     updateSyncKeyFromLs("colleges", checker.newKey ?? "");
   }
@@ -225,6 +249,7 @@ export async function syncDivisions(
       console.error(e);
     }
   }
+  await pruneMissingRows("divisions", remoteDivisions);
   if (trustedRemote) {
     updateSyncKeyFromLs("divisions", checker.newKey ?? "");
   }
@@ -300,6 +325,7 @@ export async function syncDorms(
       console.error(e);
     }
   }
+  await pruneMissingRows("dorms", remoteDorms);
   if (trustedRemote) {
     updateSyncKeyFromLs("dorms", checker.newKey ?? "");
   }
@@ -366,6 +392,7 @@ export async function syncOrganizations(
       console.error(e);
     }
   }
+  await pruneMissingRows("organizations", remoteOrgs);
   if (trustedRemote) {
     updateSyncKeyFromLs("organizations", checker.newKey ?? "");
   }
@@ -420,6 +447,7 @@ export async function syncPlaces(
       console.error(e);
     }
   }
+  await pruneMissingRows("places", remotePlaces);
   if (trustedRemote) {
     updateSyncKeyFromLs("places", checker.newKey ?? "");
   }
@@ -882,6 +910,15 @@ export async function syncBuildingRooms(
     } catch (e) {
       console.error(e);
     }
+  }
+  // A merged room keeps its old row otherwise, and offline search finds it.
+  try {
+    await localDB.query(
+      "DELETE FROM rooms WHERE building_id = $1 AND NOT (id = ANY($2::int[]));",
+      [id, rooms.map((room) => room.id)],
+    );
+  } catch (e) {
+    console.error(e);
   }
   await localDB.query(
     "UPDATE buildings SET rooms_fetched = true WHERE id = $1",

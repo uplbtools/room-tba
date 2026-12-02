@@ -34,6 +34,25 @@ export async function getSyncKey(table: string): Promise<string | null> {
   }
 }
 
+/**
+ * Every remote sync key from one quick probe, or null when it fails. Used by
+ * the background stale check, so it tries once instead of retrying like boot.
+ */
+export async function fetchSyncKeys(): Promise<Record<
+  string,
+  string | null
+> | null> {
+  try {
+    const response = await fetchJsonWithRetry<SyncKeyResponse>("/api/check", {
+      attempts: 1,
+      timeoutMs: 10_000,
+    });
+    return response.success ? (response.data ?? null) : null;
+  } catch {
+    return null;
+  }
+}
+
 /** LocalStorage sync-key helpers (no PGlite imports). */
 
 /**

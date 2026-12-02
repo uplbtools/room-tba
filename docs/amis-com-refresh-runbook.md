@@ -65,7 +65,7 @@ See [amis-contingency-runbook.md](./amis-contingency-runbook.md) for 403, rate l
 
 ## TBA sections
 
-LEC/LAB/RCT/CPT rows whose facility is missing or unmatched import with `room_id NULL` (no map pin; they appear in the report under “Missing facility” / “unmatched facility”). The app shows them as “No assigned room” plus a hedged probable-location hint from the section’s department (`acad_org` decoded via `data/acad-orgs.json`) or its course/department room history (#846). Unmatched facility strings are still an alias problem: see issue #300.
+LEC/LAB/RCT/CPT rows whose facility is missing or unmatched import with `room_id NULL` (no map pin; they appear in the report under “Missing facility” / “unmatched facility”). The app shows them as “No assigned room” plus a hedged probable-location hint from the section’s department (`acad_org` decoded via `data/acad-orgs.json`) or its course/department room history (#846). The hint tries the room the same course and type used in the latest past term first ("Last held in BS C-125"), then the room sibling sections use this term, then the department's building. Hints are display only and never touch room schedules. THE, SPR, PRA, DSR and IND sections show "No room needed" instead. Meeting sections without a room offer "Know where this class is?", which files a `class` proposal (patch `{ roomCode }`) into the review queue. Approving it sets `classes.room_id`, and a later import that still has no room for that section keeps the approved room. Unmatched facility strings are still an alias problem: see issue #300.
 
 ### Backfill `acad_group` / `acad_org` (#846)
 
