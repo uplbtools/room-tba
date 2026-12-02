@@ -1,3 +1,10 @@
+## [2.53.1](https://github.com/uplbtools/room-tba/compare/v2.53.0...v2.53.1) (2026-12-02)
+
+
+### Reverts
+
+* Revert "fix(map): spread stacked pins so each one can be tapped ([#1605](https://github.com/uplbtools/room-tba/issues/1605))" ([#1616](https://github.com/uplbtools/room-tba/issues/1616)) ([00cf9fd](https://github.com/uplbtools/room-tba/commit/00cf9fd66d1612a70aa807b45f219ef60ac4bbc6))
+
 # [2.48.0](https://github.com/uplbtools/room-tba/compare/v2.47.0...v2.48.0) (2026-11-17)
 
 
