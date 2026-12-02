@@ -1,3 +1,10 @@
+# [2.53.0](https://github.com/uplbtools/room-tba/compare/v2.52.0...v2.53.0) (2026-12-02)
+
+
+### Features
+
+* **classes:** label roomless section types and guess rooms for TBA classes ([#1610](https://github.com/uplbtools/room-tba/issues/1610)) ([c1774c1](https://github.com/uplbtools/room-tba/commit/c1774c19affbbe76e81a07150e2598211c3263e8))
+
 # [2.48.0](https://github.com/uplbtools/room-tba/compare/v2.47.0...v2.48.0) (2026-11-17)
 
 
