@@ -26,4 +26,14 @@ describe("spreadOverlappingPins", () => {
     const offsets = spreadOverlappingPins([pin(100, 100, 1), pin(110, 106, 4)]);
     expect(offsets.get(1)).toEqual({ x: 22, y: -6 });
   });
+
+  test("leaves a zoomed-out row of edge-touching pins where they are", () => {
+    const row = Array.from({ length: 12 }, (_, i) => pin(i * 20, i * 3));
+    expect(spreadOverlappingPins(row).size).toBe(0);
+  });
+
+  test("leaves a stack too big to fit beside its anchor alone", () => {
+    const stack = Array.from({ length: 8 }, () => pin(100, 100));
+    expect(spreadOverlappingPins(stack).size).toBe(0);
+  });
 });
