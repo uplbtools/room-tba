@@ -1,3 +1,10 @@
+## [2.53.4](https://github.com/uplbtools/room-tba/compare/v2.53.3...v2.53.4) (2026-12-03)
+
+
+### Bug Fixes
+
+* **photos:** hide Street View captured before 2022 ([#1622](https://github.com/uplbtools/room-tba/issues/1622)) ([ced5ebe](https://github.com/uplbtools/room-tba/commit/ced5ebe5398f772d11d87571e3e0c53af872500f))
+
 # [2.48.0](https://github.com/uplbtools/room-tba/compare/v2.47.0...v2.48.0) (2026-11-17)
 
 
