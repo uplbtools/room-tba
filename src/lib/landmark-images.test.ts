@@ -89,6 +89,18 @@ describe("landmarkImages", () => {
     expect(new URL(images[0]!.src).searchParams.get("heading")).toBeNull();
   });
 
+  test("street view captured before 2022 is left out", () => {
+    const base = {
+      name: "Not In The Manifest Hall",
+      lat: 14.16,
+      lon: 121.24,
+      panoId: "pano",
+      googleKey: "test-google-key",
+    };
+    expect(landmarkImages({ ...base, captured: "2015-06" })).toEqual([]);
+    expect(landmarkImages({ ...base, captured: "2024-03" })).toHaveLength(1);
+  });
+
   test("a pano somebody uploaded comes last, credited to its uploader", () => {
     const images = landmarkImages({
       ...FREEDOM_PARK,
