@@ -2,6 +2,7 @@
 	import { getPlannerBlockColor } from '#lib/utils/schedule-renderer.js';
 	import { sectionBlocks } from '#lib/utils/planner/conflicts.js';
 	import { alternativeOfferings } from '#lib/utils/planner/alternatives.js';
+	import { blockShape } from '#lib/utils/planner/block-shape.js';
 	import { formatMinutesRange, formatSectionType } from '#lib/utils/planner/format.js';
 	import type { Conflict, ScheduleBlock } from '#lib/utils/planner/conflicts.js';
 	import type { PlannedSection } from '#lib/utils/planner/types.js';
@@ -72,6 +73,9 @@
 		conflicted: boolean;
 		col: number;
 		colCount: number;
+		boxTop: number;
+		boxBottom: number;
+		clip: string;
 	};
 
 	function layoutLanes(items: GridBlock[]) {
@@ -118,7 +122,8 @@
 					roomCode: section.roomCode,
 					conflicted: conflictedKeys.has(blockKey(block)),
 					col: 0,
-					colCount: 1
+					colCount: 1,
+					...blockShape(block.startMin, block.endMin)
 				});
 			}
 		}
@@ -392,15 +397,18 @@
 								class:planner-block--lane={block.colCount > 1}
 								class:planner-block--selected={selectedKey === block.key}
 								class:planner-block--dragging={drag?.fromKey === block.key}
-								style:top="{topPct(block.startMin)}%"
-								style:height="{heightPct(block.startMin, block.endMin)}%"
+								style:top="{topPct(block.boxTop)}%"
+								style:height="{heightPct(block.boxTop, block.boxBottom)}%"
 								style:left="calc({(block.col / block.colCount) * 100}% + 1px)"
 								style:width="calc({100 / block.colCount}% - 2px)"
-								style:background-color={getPlannerBlockColor(block.type)}
 							>
 								<button
 									type="button"
 									class="planner-block__label"
+									style:background-color={getPlannerBlockColor(block.type)}
+									style:clip-path={block.clip}
+									style:--pt={(block.startMin - block.boxTop) / 60}
+									style:--pb={(block.boxBottom - block.endMin) / 60}
 									aria-label="{block.courseCode} {formatSectionType(block.type)} {block.section}"
 									title="{block.courseCode} {block.type} {block.section}{block.roomCode
 										? ` in ${block.roomCode}`
@@ -546,6 +554,7 @@
 
 	.planner-grid {
 		display: grid;
+		--row: 2.5rem;
 		grid-template-columns: 3rem repeat(var(--days, 6), minmax(4.5rem, 1fr));
 		border: 1px solid var(--theme-border, hsl(0, 0%, 88%));
 		border-radius: 0.5rem;
@@ -596,21 +605,27 @@
 
 	.planner-grid__day-body {
 		position: relative;
-		height: calc(var(--hours, 13) * 2.5rem);
-		background-image: repeating-linear-gradient(
-			to bottom,
-			transparent,
-			transparent calc(2.5rem - 1px),
-			var(--theme-border, hsl(0, 0%, 93%)) calc(2.5rem - 1px),
-			var(--theme-border, hsl(0, 0%, 93%)) 2.5rem
-		);
+		height: calc(var(--hours, 13) * var(--row));
+		background-image:
+			repeating-linear-gradient(
+				to bottom,
+				transparent,
+				transparent calc(var(--row) - 1px),
+				var(--theme-border, hsl(0, 0%, 93%)) calc(var(--row) - 1px),
+				var(--theme-border, hsl(0, 0%, 93%)) var(--row)
+			),
+			repeating-linear-gradient(
+				to bottom,
+				transparent,
+				transparent calc(var(--row) / 4 - 1px),
+				var(--theme-border, hsl(0, 0%, 96%)) calc(var(--row) / 4 - 1px),
+				var(--theme-border, hsl(0, 0%, 96%)) calc(var(--row) / 4)
+			);
 	}
 
 	.planner-block {
 		position: absolute;
 		box-sizing: border-box;
-		border-radius: 0.25rem;
-		overflow: hidden;
 		display: flex;
 		flex-direction: column;
 		touch-action: pan-x pan-y;
@@ -629,14 +644,16 @@
 		opacity: 0.4;
 	}
 
-	.planner-block--conflict {
-		outline: 2px solid var(--theme-accent-text, hsl(0, 85%, 45%));
-		outline-offset: -2px;
+	.planner-block--conflict .planner-block__label {
+		background-image: repeating-linear-gradient(
+			135deg,
+			rgb(0 0 0 / 0.3) 0 0.25rem,
+			transparent 0.25rem 0.5rem
+		);
 	}
 
 	.planner-block--selected {
 		z-index: 2;
-		overflow: visible;
 	}
 
 	.planner-block--lane .planner-block__label {
@@ -654,11 +671,14 @@
 	.planner-block__label {
 		all: unset;
 		box-sizing: border-box;
-		display: block;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
 		flex: 1;
 		min-height: 0;
 		width: 100%;
-		padding: 0.125rem 0.25rem;
+		padding: calc(var(--pt) * var(--row) + 0.125rem) 0.25rem calc(var(--pb) * var(--row) + 0.125rem);
+		text-align: center;
 		color: white;
 		cursor: grab;
 		overflow: hidden;
@@ -821,20 +841,9 @@
 		}
 
 		.planner-grid {
+			/* 3rem (48px) rows give a 1-hour block a height above the 44px tap-target minimum. */
+			--row: 3rem;
 			grid-template-columns: 2.75rem repeat(var(--days, 6), minmax(3.75rem, 1fr));
-		}
-
-		/* Taller rows use the phone's vertical space and give a 1-hour block a
-       3rem (48px) height — above the 44px tap-target minimum. */
-		.planner-grid__day-body {
-			height: calc(var(--hours, 13) * 3rem);
-			background-image: repeating-linear-gradient(
-				to bottom,
-				transparent,
-				transparent calc(3rem - 1px),
-				var(--theme-border, hsl(0, 0%, 93%)) calc(3rem - 1px),
-				var(--theme-border, hsl(0, 0%, 93%)) 3rem
-			);
 		}
 
 		.planner-grid__day-label {
@@ -846,7 +855,7 @@
 		}
 
 		.planner-block__label {
-			padding: 0.25rem 0.375rem;
+			padding-inline: 0.375rem;
 		}
 
 		.planner-block__course {
