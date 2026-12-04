@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { getPlannerBlockColor } from '#lib/utils/schedule-renderer.js';
 	import { sectionBlocks } from '#lib/utils/planner/conflicts.js';
 	import { alternativeOfferings } from '#lib/utils/planner/alternatives.js';
+	import { blockShape } from '#lib/utils/planner/block-shape.js';
 	import { formatMinutesRange, formatSectionType } from '#lib/utils/planner/format.js';
 	import type { Conflict, ScheduleBlock } from '#lib/utils/planner/conflicts.js';
 	import type { PlannedSection } from '#lib/utils/planner/types.js';
@@ -32,6 +32,28 @@
 
 	const DAYS = ['M', 'T', 'W', 'Th', 'F', 'S'];
 	const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+	const COURSE_COLORS = [
+		'#1565C0',
+		'#C2185B',
+		'#2E7D32',
+		'#E65100',
+		'#6A1B9A',
+		'#00838F',
+		'#455A64',
+		'#4E342E',
+		'#558B2F',
+		'#283593',
+		'#EF6C00',
+		'#00695C'
+	];
+	const courseColors = $derived(
+		new Map(
+			[...new Set(sections.map((s) => s.courseCode))].map((code, i) => [
+				code,
+				COURSE_COLORS[i % COURSE_COLORS.length]
+			])
+		)
+	);
 
 	const allBlocks = $derived([
 		...sections.flatMap((s) => sectionBlocks(s)),
@@ -72,6 +94,11 @@
 		conflicted: boolean;
 		col: number;
 		colCount: number;
+		boxTop: number;
+		boxBottom: number;
+		textTop: number;
+		textBottom: number;
+		clip: string;
 	};
 
 	function layoutLanes(items: GridBlock[]) {
@@ -118,7 +145,8 @@
 					roomCode: section.roomCode,
 					conflicted: conflictedKeys.has(blockKey(block)),
 					col: 0,
-					colCount: 1
+					colCount: 1,
+					...blockShape(block.startMin, block.endMin)
 				});
 			}
 		}
@@ -336,28 +364,14 @@
 		selectedKey = selectedKey === block.key ? null : block.key;
 	}
 
-	const hourLabel = (hour: number) => `${hour > 12 ? hour - 12 : hour}${hour >= 12 ? 'PM' : 'AM'}`;
+	const hour12 = (hour: number) => ((hour + 11) % 12) + 1;
+	const hourLabel = (hour: number) => `${hour12(hour)}-${hour12(hour + 1)}`;
 
 	const topPct = (min: number) => ((min - START_HOUR * 60) / TOTAL_MIN) * 100;
 	const heightPct = (startMin: number, endMin: number) => ((endMin - startMin) / TOTAL_MIN) * 100;
 </script>
 
 <div>
-	<div class="planner-legend" aria-label="Block colors">
-		<span class="planner-legend__item">
-			<span class="planner-legend__dot" style:background-color={getPlannerBlockColor('LEC')}></span>
-			Lecture
-		</span>
-		<span class="planner-legend__item">
-			<span class="planner-legend__dot" style:background-color={getPlannerBlockColor('LAB')}></span>
-			Lab
-		</span>
-		<span class="planner-legend__item">
-			<span class="planner-legend__dot" style:background-color={getPlannerBlockColor('RCT')}></span>
-			Recitation
-		</span>
-	</div>
-
 	{#if overflows}
 		<p class="planner-grid__scroll-hint" aria-hidden="true">Swipe for more days →</p>
 	{/if}
@@ -383,7 +397,7 @@
 			</div>
 			{#each DAYS.slice(0, dayCount) as day, dayIndex (day)}
 				<div class="planner-grid__day">
-					<div class="planner-grid__day-label">{day}</div>
+					<div class="planner-grid__day-label">{DAY_NAMES[dayIndex]}</div>
 					<div class="planner-grid__day-body">
 						{#each blocksByDay[dayIndex] as block (block.key)}
 							<div
@@ -392,15 +406,18 @@
 								class:planner-block--lane={block.colCount > 1}
 								class:planner-block--selected={selectedKey === block.key}
 								class:planner-block--dragging={drag?.fromKey === block.key}
-								style:top="{topPct(block.startMin)}%"
-								style:height="{heightPct(block.startMin, block.endMin)}%"
+								style:top="{topPct(block.boxTop)}%"
+								style:height="{heightPct(block.boxTop, block.boxBottom)}%"
 								style:left="calc({(block.col / block.colCount) * 100}% + 1px)"
 								style:width="calc({100 / block.colCount}% - 2px)"
-								style:background-color={getPlannerBlockColor(block.type)}
 							>
 								<button
 									type="button"
 									class="planner-block__label"
+									style:background-color={courseColors.get(block.courseCode)}
+									style:clip-path={block.clip}
+									style:--pt={(block.textTop - block.boxTop) / 60}
+									style:--pb={(block.boxBottom - block.textBottom) / 60}
 									aria-label="{block.courseCode} {formatSectionType(block.type)} {block.section}"
 									title="{block.courseCode} {block.type} {block.section}{block.roomCode
 										? ` in ${block.roomCode}`
@@ -411,11 +428,13 @@
 									onpointerup={onBlockPointerUp}
 									onpointercancel={() => cleanup()}
 								>
-									<span class="planner-block__course">{block.courseCode}</span>
-									<span class="planner-block__section">
-										{formatSectionType(block.type)}
-										{block.section}
+									<span class="planner-block__title">
+										<span class="planner-block__course">{block.courseCode}</span>
+										<span class="planner-block__section">{block.section}</span>
 									</span>
+									{#if block.roomCode}
+										<span class="planner-block__room">{block.roomCode}</span>
+									{/if}
 								</button>
 								{#if selectedKey === block.key}
 									<div
@@ -496,15 +515,6 @@
 {/if}
 
 <style>
-	.planner-legend {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.25rem 1rem;
-		padding: 0.375rem 0.125rem;
-		font-size: 0.75rem;
-		color: var(--theme-text-2, hsl(0, 0%, 35%));
-	}
-
 	/* Mobile-only affordance that the week grid scrolls sideways (hidden on
      desktop, where all six days already fit). */
 	.planner-grid__scroll-hint {
@@ -525,20 +535,6 @@
 		font-size: 0.75rem;
 	}
 
-	.planner-legend__item {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.375rem;
-		font-weight: 600;
-	}
-
-	.planner-legend__dot {
-		width: 0.75rem;
-		height: 0.75rem;
-		border-radius: 0.1875rem;
-		flex: 0 0 auto;
-	}
-
 	.planner-grid-scroll--overflow {
 		overflow-x: auto;
 		-webkit-overflow-scrolling: touch;
@@ -546,6 +542,7 @@
 
 	.planner-grid {
 		display: grid;
+		--row: 3rem;
 		grid-template-columns: 3rem repeat(var(--days, 6), minmax(4.5rem, 1fr));
 		border: 1px solid var(--theme-border, hsl(0, 0%, 88%));
 		border-radius: 0.5rem;
@@ -569,8 +566,9 @@
 		align-items: flex-start;
 		justify-content: center;
 		color: white;
-		font-size: 0.625rem;
-		padding-top: 0.125rem;
+		font-size: 0.6875rem;
+		font-weight: 600;
+		padding-top: 0.25rem;
 	}
 
 	.planner-grid__day {
@@ -596,21 +594,27 @@
 
 	.planner-grid__day-body {
 		position: relative;
-		height: calc(var(--hours, 13) * 2.5rem);
-		background-image: repeating-linear-gradient(
-			to bottom,
-			transparent,
-			transparent calc(2.5rem - 1px),
-			var(--theme-border, hsl(0, 0%, 93%)) calc(2.5rem - 1px),
-			var(--theme-border, hsl(0, 0%, 93%)) 2.5rem
-		);
+		height: calc(var(--hours, 13) * var(--row));
+		background-image:
+			repeating-linear-gradient(
+				to bottom,
+				transparent,
+				transparent calc(var(--row) - 1px),
+				var(--theme-border-strong, hsl(0, 0%, 82%)) calc(var(--row) - 1px),
+				var(--theme-border-strong, hsl(0, 0%, 82%)) var(--row)
+			),
+			repeating-linear-gradient(
+				to bottom,
+				transparent,
+				transparent calc(var(--row) / 2 - 1px),
+				var(--theme-border, hsl(0, 0%, 94%)) calc(var(--row) / 2 - 1px),
+				var(--theme-border, hsl(0, 0%, 94%)) calc(var(--row) / 2)
+			);
 	}
 
 	.planner-block {
 		position: absolute;
 		box-sizing: border-box;
-		border-radius: 0.25rem;
-		overflow: hidden;
 		display: flex;
 		flex-direction: column;
 		touch-action: pan-x pan-y;
@@ -629,36 +633,42 @@
 		opacity: 0.4;
 	}
 
-	.planner-block--conflict {
-		outline: 2px solid var(--theme-accent-text, hsl(0, 85%, 45%));
-		outline-offset: -2px;
+	.planner-block--conflict .planner-block__label {
+		background-image: repeating-linear-gradient(
+			135deg,
+			rgb(0 0 0 / 0.3) 0 0.25rem,
+			transparent 0.25rem 0.5rem
+		);
 	}
 
 	.planner-block--selected {
 		z-index: 2;
-		overflow: visible;
 	}
 
 	.planner-block--lane .planner-block__label {
 		padding-inline: 0.125rem;
 	}
 
-	.planner-block--lane .planner-block__section {
+	.planner-block--lane .planner-block__section,
+	.planner-block--lane .planner-block__room {
 		display: none;
 	}
 
-	.planner-block--lane .planner-block__course {
+	.planner-block--lane .planner-block__title {
 		overflow-wrap: anywhere;
 	}
 
 	.planner-block__label {
 		all: unset;
 		box-sizing: border-box;
-		display: block;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
 		flex: 1;
 		min-height: 0;
 		width: 100%;
-		padding: 0.125rem 0.25rem;
+		padding: calc(var(--pt) * var(--row) + 0.125rem) 0.25rem calc(var(--pb) * var(--row) + 0.125rem);
+		text-align: center;
 		color: white;
 		cursor: grab;
 		overflow: hidden;
@@ -673,21 +683,19 @@
 		outline-offset: -2px;
 	}
 
-	.planner-block__course {
+	.planner-block__title {
 		display: block;
-		font-size: 0.6875rem;
+		font-size: 0.8125rem;
 		font-weight: 700;
 		line-height: 1.15;
 		overflow-wrap: break-word;
 	}
 
-	.planner-block__section {
+	.planner-block__room {
 		display: block;
-		margin-top: 0.0625rem;
-		font-size: 0.5625rem;
+		font-size: 0.75rem;
 		line-height: 1.15;
 		overflow-wrap: anywhere;
-		opacity: 0.9;
 	}
 
 	.planner-block__actions {
@@ -806,35 +814,14 @@
 	/* --- Mobile (phones): bigger text, taller rows, wider day columns, and a
      horizontally-scrollable week grid instead of a squeezed six-up view. --- */
 	@media (max-width: 640px) {
-		.planner-legend {
-			gap: 0.375rem 1.25rem;
-			font-size: 0.8125rem;
-		}
-
-		.planner-legend__dot {
-			width: 0.875rem;
-			height: 0.875rem;
-		}
-
 		.planner-grid__scroll-hint {
 			display: flex;
 		}
 
 		.planner-grid {
-			grid-template-columns: 2.75rem repeat(var(--days, 6), minmax(3.75rem, 1fr));
-		}
-
-		/* Taller rows use the phone's vertical space and give a 1-hour block a
-       3rem (48px) height — above the 44px tap-target minimum. */
-		.planner-grid__day-body {
-			height: calc(var(--hours, 13) * 3rem);
-			background-image: repeating-linear-gradient(
-				to bottom,
-				transparent,
-				transparent calc(3rem - 1px),
-				var(--theme-border, hsl(0, 0%, 93%)) calc(3rem - 1px),
-				var(--theme-border, hsl(0, 0%, 93%)) 3rem
-			);
+			/* 3.5rem rows fit a three-line label in a 1-hour block. */
+			--row: 3.5rem;
+			grid-template-columns: 2.75rem repeat(var(--days, 6), minmax(3.5rem, 1fr));
 		}
 
 		.planner-grid__day-label {
@@ -846,15 +833,11 @@
 		}
 
 		.planner-block__label {
-			padding: 0.25rem 0.375rem;
+			padding-inline: 0.125rem;
 		}
 
-		.planner-block__course {
+		.planner-block__room {
 			font-size: 0.8125rem;
-		}
-
-		.planner-block__section {
-			font-size: 0.75rem;
 		}
 
 		.planner-block__actions {
