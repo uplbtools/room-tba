@@ -30,7 +30,7 @@ function edge(min: number): Point[] {
 	return points.map(([x, y]) => [x, base + y]);
 }
 
-/** Box (in minutes) and clip-path of a timetable block, cut at :15, :30 and :45 like AMIS. */
+/** Box, clip-path and the span clear of the cuts (all in minutes) of a block, cut at :15, :30 and :45 like AMIS. */
 export function blockShape(startMin: number, endMin: number) {
 	const top = edge(startMin);
 	const bottom = edge(endMin).reverse();
@@ -39,5 +39,11 @@ export function blockShape(startMin: number, endMin: number) {
 	const clip = [...top, ...bottom]
 		.map(([x, y]) => `${x * 100}% ${+(((y - boxTop) / (boxBottom - boxTop)) * 100).toFixed(2)}%`)
 		.join(', ');
-	return { boxTop, boxBottom, clip: `polygon(${clip})` };
+	let textTop = Math.max(...top.map(([, y]) => y));
+	let textBottom = Math.min(...bottom.map(([, y]) => y));
+	if (textBottom - textTop < 30) {
+		const mid = (textTop + textBottom) / 2;
+		[textTop, textBottom] = [mid - 15, mid + 15];
+	}
+	return { boxTop, boxBottom, textTop, textBottom, clip: `polygon(${clip})` };
 }
