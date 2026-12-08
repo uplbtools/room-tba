@@ -1,5 +1,6 @@
 <script lang="ts">
   import Search from "@lucide/svelte/icons/search";
+  import AmisInstructor from "./AmisInstructor.svelte";
   import { onMount } from "svelte";
   import { SvelteSet } from "svelte/reactivity";
   import { fetchClassPage, fetchAllClasses } from "@lib/classes-api";
@@ -357,6 +358,9 @@
                   <li class="section-row">
                     <div class="section-row__main">
                       <span class="section-row__name">{offering.section}</span>
+                      {#each offering.sections as row (row.id)}
+                        <AmisInstructor term={termId} course={offering.courseCode} section={row.section ?? ""} type={row.type ?? ""} />
+                      {/each}
                       {#each offeringParts(offering) as part, i (i)}
                         <span class="section-row__schedule">{part}</span>
                       {/each}

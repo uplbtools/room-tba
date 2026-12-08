@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import vercelConfig from "../../vercel.json";
 import {
+  AMIS_PLANNER_HEADERS,
   NO_REFERRER_PATHS,
   NO_STORE_API_PREFIXES,
   NO_STORE_CACHE_CONTROL,
@@ -19,12 +20,34 @@ const rules = (vercelConfig as { headers?: HeaderRule[] }).headers ?? [];
 
 describe("vercel.json security headers", () => {
   test("every response gets the same headers the middleware applies", () => {
-    const global = rules.find((rule) => rule.source === "/(.*)");
+    const global = rules.find(
+      (rule) => rule.source === "/((?!amis-planner/?$).*)",
+    );
     expect(global).toBeDefined();
     const fromVercel = Object.fromEntries(
       (global?.headers ?? []).map(({ key, value }) => [key, value]),
     );
     expect(fromVercel).toEqual({ ...SECURITY_HEADERS });
+  });
+
+  test("only the AMIS planner permits AMIS framing", () => {
+    const rule = rules.find((r) => r.source === "/amis-planner{/}?");
+    expect(
+      Object.fromEntries(
+        (rule?.headers ?? []).map(({ key, value }) => [key, value]),
+      ),
+    ).toEqual(AMIS_PLANNER_HEADERS);
+    const embed = new Headers();
+    applySecurityHeaders(embed, "/amis-planner");
+    expect(embed.get("X-Frame-Options")).toBeNull();
+    expect(embed.get("Content-Security-Policy")).toContain(
+      "frame-ancestors https://amis.uplb.edu.ph",
+    );
+    for (const path of ["/planner", "/", "/amis-planner/evil"]) {
+      const normal = new Headers();
+      applySecurityHeaders(normal, path);
+      expect(normal.get("X-Frame-Options")).toBe("DENY");
+    }
   });
 
   test("token pages send no referrer", () => {
