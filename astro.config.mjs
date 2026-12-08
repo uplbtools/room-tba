@@ -83,6 +83,7 @@ export default defineConfig({
         ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^dpl$/],
         navigateFallback: "/",
         navigateFallbackDenylist: [
+          /^\/amis-planner(\/|\?|$)/,
           /^\/api\//,
           /^\/privacy(\/|\?|$)/,
           /^\/terms(\/|\?|$)/,

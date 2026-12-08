@@ -19,6 +19,8 @@
     toastStore,
   } from "@lib/store.svelte";
   import { fetchAllClasses } from "@lib/classes-api";
+  import { getRoomCanonicalPath } from "@lib/entity-urls";
+  import { withTermQuery } from "@lib/term-url";
   import {
     COURSE_CHANGE_DISCLAIMER,
     isNoRoomNeededClassType,
@@ -43,11 +45,13 @@
   import GoogleCalendarIcon from "@ui/icons/GoogleCalendarIcon.svelte";
   import PlannerCourseSearch from "./PlannerCourseSearch.svelte";
   import PlannerGrid from "./PlannerGrid.svelte";
+  import AmisInstructor from "./AmisInstructor.svelte";
   import type { ClassMapValue, FinalExamRow } from "@lib/types";
   import { tick } from "svelte";
   import { MediaQuery } from "svelte/reactivity";
 
   const reducedMotion = new MediaQuery("(prefers-reduced-motion: reduce)");
+  let { embedded = false } = $props<{ embedded?: boolean }>();
 
   let screenEl = $state<HTMLDivElement | null>(null);
   let finals = $state<FinalExamRow[]>([]);
@@ -173,11 +177,24 @@
   // The store's open/close was removed (babff7b) - the screen now mounts only
   // while the sidebar's planner panel is active, so closing = back to the map.
   function close() {
+    if (embedded) {
+      if (window.parent !== window) window.parent.postMessage({ type: "ROOM_TBA_PLANNER_CLOSE" }, "https://amis.uplb.edu.ph");
+      else window.location.assign("/planner");
+      return;
+    }
     sidebarStore.changeOpened("map");
   }
 
   function openRoom(roomCode: string) {
     if (!roomCode) return;
+    if (embedded) {
+      const room = courseRows.find(row => row.roomCode === roomCode && row.roomId);
+      const path = room?.roomId
+        ? getRoomCanonicalPath({ id: room.roomId, code: roomCode })
+        : `/?q=${encodeURIComponent(roomCode)}`;
+      window.open(withTermQuery(path, termStore.activeTermId), "_blank", "noopener,noreferrer");
+      return;
+    }
     queryStore.updateQuery({
       type: "result",
       category: "room",
@@ -419,11 +436,11 @@
       type="button"
       class="planner-back"
       onclick={close}
-      aria-label="Back to map"
-      title="Back to map"
+      aria-label={embedded ? "Close planner" : "Back to map"}
+      title={embedded ? "Close planner" : "Back to map"}
     >
       <ChevronLeft size={18} aria-hidden="true" />
-      <span>Back to map</span>
+      <span>{embedded ? "Close planner" : "Back to map"}</span>
     </button>
     <h1 class="planner-title" id="planner-screen-title">Class Planner</h1>
     {#if termStore.terms.length > 0}
@@ -522,6 +539,11 @@
       {ROOM_SCHEDULE_SCOPE_NOTE}
     </p>
   </details>
+
+  <div class="planner-extension" data-amis-connect data-term={plan?.termId ?? termStore.activeTermId}>
+    <a href="https://gradesim.uplb.tools" target="_blank" rel="noopener">Install GradeSim to see professors from your AMIS session.</a>
+    <span>Imported names stay on this device.</span>
+  </div>
 
   <div class="planner-tabs" role="tablist" aria-label="Plans">
     {#each plannerStore.plansForTerm as tabPlan (tabPlan.id)}
@@ -641,8 +663,8 @@
           </ul>
         {/if}
         <p class="planner-side__hint" role="note">
-          AMIS doesn't list instructors here. Jot each section's professor
-          below. Notes stay private and sync to your account when you're signed in.
+          Imported professors stay on this device. Notes you type below sync
+          to your account when you're signed in.
         </p>
         <ul class="planner-offerings">
           {#each courseGroups as group (group.courseCode)}
@@ -688,6 +710,7 @@
                             : " (room TBA)"}
                       </span>
                     </div>
+                    <AmisInstructor term={plan?.termId ?? null} course={s.courseCode} section={s.section} type={s.type} />
                     <input
                       type="text"
                       class="planner-offering__part-note"
@@ -747,6 +770,8 @@
 </div>
 
 <style>
+  .planner-extension { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.5rem 0.75rem; font-size: 0.8125rem; }
+  .planner-extension a { color: inherit; text-underline-offset: 0.15em; }
   .planner-screen {
     /* Shrinkable (flex 1 1) + min-width 0: the .ui-layer parent is a row flex
        pinned to the viewport, so a shrink-0 child inherits its widest row's
