@@ -48,12 +48,16 @@ describe("PlannerScreen", () => {
   test("AMIS names have separate display slots and never prefill synced notes", () => {
     plannerStore.addOffering([row({})]);
     render(PlannerScreen);
-    const slot = document.querySelector("[data-amis-instructor]") as HTMLElement;
+    const slot = document.querySelector(
+      "[data-amis-instructor]",
+    ) as HTMLElement;
     expect(slot.dataset.term).toBe("1252");
     expect(slot.dataset.course).toBe("CMSC 128");
     expect(slot.dataset.section).toBe("AB-1L");
     expect(slot.dataset.type).toBe("LEC");
-    expect(screen.getByRole("textbox", { name: "Professor for CMSC 128 LEC AB-1L" })).toHaveValue("");
+    expect(
+      screen.getByRole("textbox", { name: "Professor for CMSC 128 LEC AB-1L" }),
+    ).toHaveValue("");
   });
 
   test("renders as a dialog with course search and an empty grid", () => {
@@ -70,8 +74,14 @@ describe("PlannerScreen", () => {
     const open = vi.spyOn(window, "open").mockImplementation(() => null);
     try {
       await fireEvent.click(document.querySelector(".planner-block__label")!);
-      await fireEvent.click(await screen.findByRole("button", { name: "Open room" }));
-      expect(open).toHaveBeenCalledWith("/?q=ICS+MH1&term=1252", "_blank", "noopener,noreferrer");
+      await fireEvent.click(
+        await screen.findByRole("button", { name: "Open room" }),
+      );
+      expect(open).toHaveBeenCalledWith(
+        "/?q=ICS+MH1&term=1252",
+        "_blank",
+        "noopener,noreferrer",
+      );
     } finally {
       open.mockRestore();
     }
