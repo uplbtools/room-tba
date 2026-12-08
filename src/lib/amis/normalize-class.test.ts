@@ -100,6 +100,22 @@ describe("amis normalize", () => {
     expect(rows).toHaveLength(2);
   });
 
+  it("keeps the child but excludes its parent from another term", () => {
+    const child = {
+      id: 2,
+      course_code: "AGRI 32",
+      section: "E2L",
+      type: "LAB",
+      term_id: 1262,
+      parent: { id: 1, section: "E", type: "LEC", term_id: 1261 },
+    };
+    expect(extractClassRows({ term_id: 1262, classes: [child] })).toEqual([
+      child,
+    ]);
+    const sameTerm = { ...child, parent: { ...child.parent, term_id: 1262 } };
+    expect(extractClassRows([sameTerm])).toHaveLength(2);
+  });
+
   it("maps legacy AMIS export rows", () => {
     const normalized = normalizeAmisClass(
       {
