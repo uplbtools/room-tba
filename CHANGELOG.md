@@ -1,3 +1,10 @@
+# [2.54.0](https://github.com/uplbtools/room-tba/compare/v2.53.4...v2.54.0) (2026-12-08)
+
+
+### Features
+
+* **planner:** embed the class planner in AMIS ([#1627](https://github.com/uplbtools/room-tba/issues/1627)) ([75aaf47](https://github.com/uplbtools/room-tba/commit/75aaf47ea633888a50135de310b97f47a37c2d6b))
+
 # [2.48.0](https://github.com/uplbtools/room-tba/compare/v2.47.0...v2.48.0) (2026-11-17)
 
 
