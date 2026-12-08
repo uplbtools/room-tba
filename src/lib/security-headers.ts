@@ -57,6 +57,19 @@ export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
     "geolocation=(self), camera=(), microphone=(), usb=(), payment=()",
 };
 
+export const AMIS_PLANNER_HEADERS: Readonly<Record<string, string>> =
+  Object.fromEntries(
+    Object.entries(SECURITY_HEADERS)
+      .filter(([name]) => name !== "X-Frame-Options")
+      .map(([name, value]) => [
+        name,
+        value.replace(
+          "frame-ancestors 'none'",
+          "frame-ancestors https://amis.uplb.edu.ph",
+        ),
+      ]),
+  );
+
 /** Pages whose URL carries a one-time token: never leak it in Referer. */
 export const NO_REFERRER_PATHS = ["/reset-password", "/verify-email"] as const;
 
@@ -82,7 +95,11 @@ export const NO_STORE_CACHE_CONTROL = "private, no-store";
 
 /** Apply the headers above to a server-rendered response, in place. */
 export function applySecurityHeaders(headers: Headers, pathname: string): void {
-  for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+  for (const [name, value] of Object.entries(
+    /^\/amis-planner\/?$/.test(pathname)
+      ? AMIS_PLANNER_HEADERS
+      : SECURITY_HEADERS,
+  )) {
     if (!headers.has(name)) headers.set(name, value);
   }
   if (isNoReferrerPath(pathname)) headers.set("Referrer-Policy", "no-referrer");

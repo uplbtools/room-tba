@@ -17,10 +17,26 @@ describe("buildSecurityRoutes", () => {
 
   test("the first route adds every security header to every path", () => {
     expect(routes[0]).toEqual({
-      src: "^/.*$",
+      src: "^/(?!amis-planner/?$).*$",
       headers: { ...SECURITY_HEADERS },
       continue: true,
     });
+  });
+
+  test("only the isolated planner can be framed by AMIS", () => {
+    for (const path of ["/amis-planner", "/amis-planner/"]) {
+      const headers = Object.assign(
+        {},
+        ...routes
+          .filter((r) => new RegExp(r.src).test(path))
+          .map((r) => r.headers),
+      );
+      expect(headers["X-Frame-Options"]).toBeUndefined();
+      expect(headers["Content-Security-Policy"]).toContain(
+        "frame-ancestors https://amis.uplb.edu.ph",
+      );
+    }
+    expect(new RegExp(routes[0].src).test("/amis-planner/evil")).toBe(true);
   });
 
   test("routes only add headers and fall through", () => {
@@ -35,7 +51,7 @@ describe("buildSecurityRoutes", () => {
       routes.some(
         (route) =>
           header in route.headers &&
-          route.src !== "^/.*$" &&
+          route !== routes[0] &&
           new RegExp(route.src).test(path),
       );
     expect(match("/verify-email", "Referrer-Policy")).toBe(true);
