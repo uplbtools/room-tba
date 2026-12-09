@@ -29,7 +29,8 @@
 			lat,
 			lon,
 			panoId,
-			googleKey: PUBLIC_GOOGLE_MAPS_API_KEY
+			googleKey: PUBLIC_GOOGLE_MAPS_API_KEY,
+			captured
 		})
 	);
 
