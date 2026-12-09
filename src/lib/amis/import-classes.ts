@@ -70,9 +70,9 @@ function expandFacilityAbbreviations(key: string) {
 	return expanded;
 }
 
-/** Alphanumerics only — collapses every spacing/punctuation variant. */
-function squashFacilityKey(key: string) {
-	return key.replace(/[^A-Z0-9]/g, '');
+/** Alphanumerics only, collapsing spacing, punctuation and zero padding. */
+export function squashFacilityKey(key: string) {
+	return key.replace(/[^A-Z0-9]/g, '').replace(/(?<!\d)0+(?=\d)/g, '');
 }
 
 function stripParenthetical(code: string) {
@@ -184,7 +184,7 @@ export function matchRoomId(
 		let completion: number | null | undefined;
 		for (const [key, roomId] of lookup.squashedRoomIdByKey) {
 			if (!key.startsWith(truncated)) continue;
-			if (completion !== undefined) {
+			if (completion !== undefined && completion !== roomId) {
 				completion = undefined; // second hit: ambiguous
 				break;
 			}
