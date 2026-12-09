@@ -1,16 +1,21 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
-import { beforeEach, describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import AnnouncementBar from "./AnnouncementBar.svelte";
-import { announcementsStore } from "@lib/store.svelte";
+import { announcementsStore, modalStore } from "@lib/store.svelte";
 import type { AnnouncementData } from "@lib/types";
 
-const row = (id: number, severity: string, title: string): AnnouncementData =>
+const row = (
+  id: number,
+  severity: string,
+  title: string,
+  startsOn = "2024-05-01 08:00:00",
+): AnnouncementData =>
   ({
     id,
     title,
     body: "Details in the panel.",
     severity,
-    startsOn: "2024-05-01 08:00:00",
+    startsOn,
     endsOn: null,
     linkUrl: null,
     author: null,
@@ -45,5 +50,51 @@ describe("AnnouncementBar", () => {
       screen.getByRole("button", { name: /dismiss announcement/i }),
     );
     expect(screen.queryByRole("alert")).toBe(null);
+  });
+
+  test("an update shows once per browser and a newer one shows again", async () => {
+    announcementsStore.items = [
+      row(4, "update", "2nd semester schedules are in"),
+    ];
+    const first = render(AnnouncementBar);
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "2nd semester schedules are in",
+    );
+    await fireEvent.click(
+      screen.getByRole("button", { name: /dismiss announcement/i }),
+    );
+    expect(screen.queryByRole("status")).toBe(null);
+    first.unmount();
+
+    announcementsStore.hydrate();
+    render(AnnouncementBar);
+    expect(screen.queryByRole("status")).toBe(null);
+
+    announcementsStore.items = [
+      row(5, "update", "Midyear schedules are in", "2024-06-01 08:00:00"),
+      row(4, "update", "2nd semester schedules are in"),
+    ];
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Midyear schedules are in",
+    );
+  });
+
+  test("critical wins over an update", () => {
+    announcementsStore.items = [
+      row(6, "update", "New schedules", "2024-06-01 08:00:00"),
+      row(7, "critical", "Search is down"),
+    ];
+    render(AnnouncementBar);
+    expect(screen.getByRole("alert")).toHaveTextContent("Search is down");
+    expect(screen.queryByRole("status")).toBe(null);
+  });
+
+  test("Details opens the announcements panel", async () => {
+    const open = vi.spyOn(modalStore, "openModal");
+    announcementsStore.items = [row(8, "update", "New schedules")];
+    render(AnnouncementBar);
+    await fireEvent.click(screen.getByRole("button", { name: "Details" }));
+    expect(open).toHaveBeenCalledWith("announcements");
+    open.mockRestore();
   });
 });

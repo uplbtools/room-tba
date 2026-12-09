@@ -63,6 +63,7 @@
       panoId,
       googleKey,
       lookedUpPano,
+      captured,
     }),
   );
 

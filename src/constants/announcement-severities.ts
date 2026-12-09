@@ -1,5 +1,10 @@
 /** Announcement severities (#777). varchar + allowlist, like place categories. */
-export const ANNOUNCEMENT_SEVERITIES = ["info", "warning", "critical"] as const;
+export const ANNOUNCEMENT_SEVERITIES = [
+  "info",
+  "update",
+  "warning",
+  "critical",
+] as const;
 
 export type AnnouncementSeverity = (typeof ANNOUNCEMENT_SEVERITIES)[number];
 
@@ -10,6 +15,7 @@ export const ANNOUNCEMENT_SEVERITY_LABELS: Record<
   string
 > = {
   info: "Info",
+  update: "Update",
   warning: "Heads up",
   critical: "Critical",
 };

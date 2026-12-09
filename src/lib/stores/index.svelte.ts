@@ -1339,7 +1339,9 @@ class ScheduleRouteStore {
 }
 
 export const queryStore = new QueryStore();
-export const termStore = new TermStore();
+export const termStore = new TermStore(
+  () => sidebarStore.panelOpen === "planner",
+);
 export const roomClassesStore = new RoomClassesStore();
 export const classVenuesStore = new ClassVenuesStore();
 export const plannerBuildingsStore = new PlannerBuildingsStore();

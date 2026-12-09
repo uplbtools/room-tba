@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import {
   buildEntitySuggestions,
+  closeMatchQuery,
   enterAction,
   groupSuggestions,
   MATCH,
@@ -263,6 +264,10 @@ describe("rankSuggestions", () => {
       });
       expect(ranked[1]?.value).toBe("CMSC 12 U-2L");
       expect(ranked[1]?.secondary).toContain("No room listed");
+      const thesis = scoreClasses(query, [
+        { ...section("CMSC 12", "T", null), type: "THE", schedule: [] },
+      ]);
+      expect(thesis[0]?.secondary).toBe("No room needed (thesis)");
       // CMSC 123 is dropped once exact sections exist.
       expect(ranked.some((s) => s.value.startsWith("CMSC 123"))).toBe(false);
       expect(enterAction(ranked)).toEqual({
@@ -396,5 +401,19 @@ describe("trail rows", () => {
       kind: "select",
       suggestion: ranked[0],
     });
+  });
+});
+
+describe("closeMatchQuery", () => {
+  it("drops the trailing room number", () => {
+    expect(closeMatchQuery("PSLH 1")).toBe("PSLH");
+    expect(closeMatchQuery("pslh1")).toBe("pslh");
+    expect(closeMatchQuery("ICS MH9")).toBe("ICS MH");
+  });
+
+  it("is null when there is no number or no stem left", () => {
+    expect(closeMatchQuery("PSLH")).toBeNull();
+    expect(closeMatchQuery("1")).toBeNull();
+    expect(closeMatchQuery("P1")).toBeNull();
   });
 });

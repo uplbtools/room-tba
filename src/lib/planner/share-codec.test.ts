@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 import {
   decodeSharePlan,
   encodeSharePlan,
+  gradesimTakePayload,
   gradesimTakeUrl,
 } from "./share-codec.js";
 import type { PlannerPlan } from "./types.js";
@@ -85,5 +86,10 @@ describe("gradesimTakeUrl", () => {
       sections: plan.sections.map((s) => ({ ...s, stale: true })),
     };
     expect(gradesimTakeUrl(stale)).toBeNull();
+    expect(gradesimTakePayload(plan)).toEqual({
+      term: 1252,
+      codes: ["CMSC 128"],
+    });
+    expect(gradesimTakePayload(stale)).toBeNull();
   });
 });

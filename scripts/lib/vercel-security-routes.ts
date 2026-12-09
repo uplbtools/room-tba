@@ -1,3 +1,4 @@
+import { AMIS_PLANNER_HEADERS } from "../../src/lib/security-headers";
 /** Build Output API routes that only add headers and fall through. */
 export type HeaderRoute = {
   src: string;
@@ -16,7 +17,16 @@ export function buildSecurityRoutes(input: {
   noStoreValue: string;
 }): HeaderRoute[] {
   return [
-    { src: "^/.*$", headers: { ...input.headers }, continue: true },
+    {
+      src: "^/(?!amis-planner/?$).*$",
+      headers: { ...input.headers },
+      continue: true,
+    },
+    {
+      src: "^/amis-planner/?$",
+      headers: { ...AMIS_PLANNER_HEADERS },
+      continue: true,
+    },
     ...input.noReferrerPaths.map((path) => ({
       src: `^${escapeRegex(path)}(?:/.*)?$`,
       headers: { "Referrer-Policy": "no-referrer" },

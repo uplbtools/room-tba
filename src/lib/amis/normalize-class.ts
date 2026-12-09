@@ -85,6 +85,9 @@ function withEmbeddedParents(rows: AmisClassRow[]): AmisClassRow[] {
   for (const row of rows) {
     const parent = asRecord(row.parent);
     if (!parent) continue;
+    const parentTerm = asString(parent.term_id ?? parent.termId);
+    const childTerm = asString(row.term_id ?? row.termId);
+    if (parentTerm && childTerm && parentTerm !== childTerm) continue;
     const pid = parent.id;
     if (pid == null || existingIds.has(pid) || parents.has(pid)) continue;
     parents.set(pid, {

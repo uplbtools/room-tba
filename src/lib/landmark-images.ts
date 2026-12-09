@@ -55,6 +55,8 @@ export type LandmarkImagesManifest = Record<string, LandmarkImagesEntry>;
 /** Total images per landmark the UI may show, all sources combined. */
 export const MAX_IMAGES_PER_LANDMARK = 10;
 export const MAX_COMMONS_IMAGES = 7;
+/** Older Street View shows buildings that have since changed. */
+export const MIN_STREET_VIEW_YEAR = 2022;
 
 export type LandmarkImage = {
   src: string;
@@ -85,6 +87,8 @@ export type LandmarkImagesInput = {
    * manifest entry and no cached pano: pinned pano, aimed at the place.
    */
   lookedUpPano?: StreetViewPano | null;
+  /** Capture month of the pano, "2026-02". */
+  captured?: string | null;
 };
 
 /**
@@ -130,8 +134,16 @@ export function landmarkImages(input: LandmarkImagesInput): LandmarkImage[] {
   // records one after the free metadata check found it.
   const panoId = entry?.streetViewPanoId ?? input.panoId;
   const streetView: LandmarkImage[] = [];
+  const capturedYear = Number((input.captured ?? lookedUp?.date)?.slice(0, 4));
+  const stale = capturedYear > 0 && capturedYear < MIN_STREET_VIEW_YEAR;
 
-  if (hasStreetViewKey(googleKey) && panoId && lat != null && lon != null) {
+  if (
+    hasStreetViewKey(googleKey) &&
+    panoId &&
+    !stale &&
+    lat != null &&
+    lon != null
+  ) {
     // No manifest entry still gets the pre-gallery single shot: Google points
     // the camera at the subject when no heading is given.
     const headings = entry?.streetViewHeadings ?? [undefined];

@@ -2,10 +2,12 @@ import { describe, expect, it } from "bun:test";
 import { buildPlanIcs } from "./ics.js";
 import type { PlannerPlan } from "./types.js";
 
+// AY 2023-2024 midyear has no registrar calendar, so the passed term window
+// applies.
 const plan: PlannerPlan = {
   id: "p1",
   label: "A",
-  termId: 1252,
+  termId: 1233,
   sections: [
     {
       courseCode: "CMSC 128",
@@ -98,7 +100,8 @@ describe("buildPlanIcs", () => {
   });
 
   it("adds no EXDATE when no holiday falls on a class day", () => {
-    expect(buildPlanIcs(plan, term, { now })).not.toContain("EXDATE");
+    const holidayFree = { startsOn: "2026-01-19", endsOn: "2026-02-13" };
+    expect(buildPlanIcs(plan, holidayFree, { now })).not.toContain("EXDATE");
   });
 
   it("emits final exams as one-off events", () => {

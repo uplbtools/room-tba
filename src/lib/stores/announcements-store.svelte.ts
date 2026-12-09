@@ -52,13 +52,19 @@ export class AnnouncementsStore {
 
   unread = $derived(unreadCount(this.items, this.lastSeenAt));
 
-  /** Newest live critical notice the user has not dismissed, for the chrome bar. */
-  criticalNotice = $derived(
-    this.items.find(
-      (item) =>
-        item.severity === "critical" && !this.dismissedIds.includes(item.id),
-    ) ?? null,
+  /** Newest live notice for the chrome bar. Critical wins over an update. */
+  barNotice = $derived(
+    this.newestUndismissed("critical") ?? this.newestUndismissed("update"),
   );
+
+  private newestUndismissed(severity: string) {
+    return (
+      this.items.find(
+        (item) =>
+          item.severity === severity && !this.dismissedIds.includes(item.id),
+      ) ?? null
+    );
+  }
 
   /** Re-read persisted badge/dismissal state. Idempotent. */
   hydrate = () => {
@@ -98,7 +104,7 @@ export class AnnouncementsStore {
     write(LAST_SEEN_KEY, this.lastSeenAt);
   };
 
-  dismissCritical = (id: number) => {
+  dismiss = (id: number) => {
     if (this.dismissedIds.includes(id)) return;
     this.dismissedIds = [...this.dismissedIds, id];
     write(DISMISSED_KEY, this.dismissedIds);

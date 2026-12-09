@@ -19,18 +19,39 @@ const APPLY_UPDATE_EVENT = "pwa:apply-update";
 // registered worker is left alone, since those visitors have used the app.
 const isAppPage = document.documentElement.dataset.appPage === "true";
 
+// The browser looks for a new worker on navigation, and a resumed tab or
+// installed app doesn't navigate. Look again when it comes back into view.
+const UPDATE_CHECK_GAP_MS = 10 * 60_000;
+
+function checkForUpdateOnResume(registration: ServiceWorkerRegistration) {
+  let lastCheckAt = Date.now();
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible") return;
+    if (!navigator.onLine || Date.now() - lastCheckAt < UPDATE_CHECK_GAP_MS) {
+      return;
+    }
+    lastCheckAt = Date.now();
+    registration.update().catch(() => {});
+  });
+}
+
 const updateSW = isAppPage
   ? registerSW({
       immediate: true,
+      onRegisteredSW(_swUrl, registration) {
+        if (registration) checkForUpdateOnResume(registration);
+      },
       onNeedRefresh() {
         // The island usually mounts after this fires, so latch it on the
-        // document as well: StatusBar reads the flag on mount and would
+        // document as well. AppRoot reads the flag on mount and would
         // otherwise miss the event entirely.
         document.documentElement.dataset.pwaNeedRefresh = "true";
         window.dispatchEvent(new Event(NEED_REFRESH_EVENT));
       },
     })
   : null;
+
+if (isAppPage) void navigator.storage?.persist?.();
 
 // The refresh button lives in the app UI, which cannot reach this module
 // directly.
