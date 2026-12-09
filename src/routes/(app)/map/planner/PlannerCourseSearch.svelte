@@ -294,7 +294,7 @@
 		all: unset;
 		flex: 1;
 		min-width: 0;
-		font-size: 0.8125rem;
+		font-size: 0.875rem;
 		color: hsl(0, 0%, 15%);
 	}
 
@@ -308,7 +308,7 @@
 
 	.course-search__hint {
 		margin: 0;
-		font-size: 0.8125rem;
+		font-size: 0.875rem;
 		line-height: 1.4;
 		color: hsl(0, 0%, 35%);
 	}
@@ -318,7 +318,7 @@
 		flex-direction: column;
 		gap: 0.25rem;
 		width: 100%;
-		font-size: 0.75rem;
+		font-size: 0.8125rem;
 		font-weight: 600;
 		color: hsl(0, 0%, 35%);
 	}
@@ -331,7 +331,7 @@
 		background: white;
 		color: hsl(0, 0%, 15%);
 		font: inherit;
-		font-size: 0.8125rem;
+		font-size: 0.875rem;
 		font-weight: 400;
 	}
 
@@ -348,7 +348,7 @@
 		border-radius: 999px;
 		background: hsl(5, 53%, 95%);
 		color: hsl(5, 53%, 28%);
-		font-size: 0.75rem;
+		font-size: 0.8125rem;
 		font-weight: 600;
 		cursor: pointer;
 	}
@@ -363,7 +363,7 @@
 		bottom: 0;
 		margin: 0;
 		padding: 0.5rem 0.375rem;
-		font-size: 0.8125rem;
+		font-size: 0.875rem;
 		font-weight: 600;
 		color: hsl(0, 0%, 28%);
 		background: hsl(0, 0%, 100%);
@@ -406,14 +406,14 @@
 	}
 
 	.course-item__code {
-		font-size: 0.8125rem;
+		font-size: 0.875rem;
 		font-weight: 700;
 		color: hsl(0, 0%, 12%);
 	}
 
 	.course-item__meta {
 		float: right;
-		font-size: 0.6875rem;
+		font-size: 0.75rem;
 		color: hsl(0, 0%, 50%);
 		display: inline-flex;
 		align-items: center;
@@ -431,7 +431,7 @@
 	.course-item__title {
 		display: block;
 		margin-top: 0.125rem;
-		font-size: 0.75rem;
+		font-size: 0.8125rem;
 		color: hsl(0, 0%, 40%);
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -462,13 +462,13 @@
 	}
 
 	.section-row__name {
-		font-size: 0.75rem;
+		font-size: 0.8125rem;
 		font-weight: 600;
 		color: hsl(0, 0%, 20%);
 	}
 
 	.section-row__schedule {
-		font-size: 0.6875rem;
+		font-size: 0.75rem;
 		color: hsl(0, 0%, 45%);
 	}
 
@@ -481,7 +481,7 @@
 		border: 1px solid hsl(5, 53%, 82%);
 		border-radius: 999px;
 		text-align: center;
-		font-size: 0.6875rem;
+		font-size: 0.75rem;
 		font-weight: 600;
 		color: hsl(5, 53%, 32%);
 		cursor: pointer;
@@ -513,7 +513,7 @@
 		}
 
 		.course-search__note {
-			font-size: 0.875rem;
+			font-size: 0.9375rem;
 		}
 
 		.course-item__header {
@@ -526,11 +526,11 @@
 		}
 
 		.course-item__meta {
-			font-size: 0.75rem;
+			font-size: 0.8125rem;
 		}
 
 		.course-item__title {
-			font-size: 0.8125rem;
+			font-size: 0.875rem;
 		}
 
 		.course-item__sections {
@@ -543,11 +543,11 @@
 		}
 
 		.section-row__name {
-			font-size: 0.875rem;
+			font-size: 0.9375rem;
 		}
 
 		.section-row__schedule {
-			font-size: 0.8125rem;
+			font-size: 0.875rem;
 		}
 
 		.section-row__toggle {
@@ -557,18 +557,18 @@
 			min-width: 3.5rem;
 			min-height: 2.5rem;
 			padding: 0 0.875rem;
-			font-size: 0.8125rem;
+			font-size: 0.875rem;
 		}
 
 		.course-search__hint {
-			font-size: 0.875rem;
+			font-size: 0.9375rem;
 		}
 
 		.course-search__chip {
 			min-height: 2.25rem;
 			display: inline-flex;
 			align-items: center;
-			font-size: 0.875rem;
+			font-size: 0.9375rem;
 		}
 	}
 
