@@ -20,6 +20,7 @@
 		ROOM_SCHEDULE_SCOPE_NOTE
 	} from '#lib/amis/room-scheduled-types.js';
 	import { changeOfMatriculationLabel } from '#lib/utils/term/term-calendar.js';
+	import { withTermQuery } from '#lib/utils/term/term-url.js';
 	import { FINALS_SCOPE_NOTE } from '#lib/utils/final-exams/final-exams.js';
 	import { isUnscheduled } from '#lib/utils/planner/conflicts.js';
 	import {
@@ -33,6 +34,7 @@
 	import FinalExamsList from '#lib/components/room/FinalExamsList.svelte';
 	import TermSelector from '#lib/components/TermSelector.svelte';
 	import GoogleCalendarIcon from '#lib/components/icons/GoogleCalendarIcon.svelte';
+	import AmisInstructor from './AmisInstructor.svelte';
 	import PlannerCourseSearch from './PlannerCourseSearch.svelte';
 	import PlannerFindSchedule from './PlannerFindSchedule.svelte';
 	import PlannerFriends from './PlannerFriends.svelte';
@@ -41,6 +43,8 @@
 	import type { ClassMapValue, FinalExamRow } from '#lib/utils/types.js';
 	import { onMount, tick } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
+
+	const { embedded = false }: { embedded?: boolean } = $props();
 
 	const reducedMotion = new MediaQuery('(prefers-reduced-motion: reduce)');
 
@@ -188,11 +192,29 @@
 	}
 
 	function close() {
-		goto(resolve('map'));
+		if (!embedded) {
+			goto(resolve('map'));
+		} else if (window.parent !== window) {
+			window.parent.postMessage({ type: 'ROOM_TBA_PLANNER_CLOSE' }, 'https://amis.uplb.edu.ph');
+		} else {
+			goto(resolve('map/planner'));
+		}
 	}
 
-	function openRoom(roomCode: string) {
+	async function openRoom(roomCode: string) {
 		if (!roomCode) return;
+		if (embedded) {
+			const { rows } = await courseClasses;
+			const roomId = rows.find((row) => row.roomCode === roomCode && row.roomId)?.roomId;
+			if (roomId) {
+				window.open(
+					withTermQuery(`/map/rooms/${roomId}`, termStore.activeTermId),
+					'_blank',
+					'noopener,noreferrer'
+				);
+			}
+			return;
+		}
 		searchInfo.updateQuery({
 			type: 'result',
 			category: 'room',
@@ -359,11 +381,11 @@
 			type="button"
 			class="planner-back"
 			onclick={close}
-			aria-label="Back to map"
-			title="Back to map"
+			aria-label={embedded ? 'Close planner' : 'Back to map'}
+			title={embedded ? 'Close planner' : 'Back to map'}
 		>
 			<ChevronLeft size={18} aria-hidden="true" />
-			<span>Back to map</span>
+			<span>{embedded ? 'Close planner' : 'Back to map'}</span>
 		</button>
 		<h1 class="planner-title" id="planner-screen-title">Class Planner</h1>
 		{#if termStore.terms.length > 0}
@@ -446,6 +468,22 @@
 			{ROOM_SCHEDULE_SCOPE_NOTE}
 		</p>
 	</details>
+
+	<div
+		class="flex flex-wrap gap-2 px-3 py-2 text-[0.8125rem]"
+		data-amis-connect
+		data-term={plan?.termId ?? termStore.activeTermId}
+	>
+		<a
+			class="underline underline-offset-[0.15em]"
+			href="https://gradesim.uplb.tools"
+			target="_blank"
+			rel="noopener"
+		>
+			Install GradeSim to see professors from your AMIS session.
+		</a>
+		<span>Imported names stay on this device.</span>
+	</div>
 
 	<div class="planner-tabs" role="tablist" aria-label="Plans">
 		{#each plannerStore.plansForTerm as tabPlan (tabPlan.id)}
@@ -578,8 +616,8 @@
 					</ul>
 				{/if}
 				<p class="planner-side__hint" role="note">
-					AMIS doesn't list instructors here. Jot each section's professor below. Notes stay private
-					and sync to your account when you're signed in.
+					Imported professors stay on this device. Notes you type below sync to your account when
+					you're signed in.
 				</p>
 				<ul class="planner-offerings">
 					{#each courseGroups as group (group.courseCode)}
@@ -618,6 +656,12 @@
 													: ''}
 											</span>
 										</div>
+										<AmisInstructor
+											term={plan?.termId ?? null}
+											course={s.courseCode}
+											section={s.section}
+											type={s.type}
+										/>
 										<input
 											type="text"
 											class="planner-offering__part-note"
