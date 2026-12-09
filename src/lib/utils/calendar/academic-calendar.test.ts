@@ -38,7 +38,7 @@ describe('resolveTermWindow', () => {
 	it('falls back to TERM_CALENDAR_WINDOWS when DB dates are missing (#335)', () => {
 		expect(resolveTermWindow(term(1253))).toEqual({
 			startsOn: '2026-06-08',
-			endsOn: '2026-07-26'
+			endsOn: '2026-07-17'
 		});
 	});
 
