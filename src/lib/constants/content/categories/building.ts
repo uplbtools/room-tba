@@ -32,6 +32,15 @@ export function getBuildingTypeFilterLabel(filter: BuildingTypeFilter) {
 	return BUILDING_TYPE_LABELS[filter];
 }
 
+export function isClassBuilding(
+	building: Pick<Building, 'id' | 'buildingType'>,
+	buildingIdsWithClasses?: Set<number>
+) {
+	return (
+		building.buildingType === 'non-admin' || (buildingIdsWithClasses?.has(building.id) ?? false)
+	);
+}
+
 /**
  * A building can hold two roles at once: `buildingType === "admin"` is the
  * stored administrative flag, and hosting classes (derived — it has rooms with
@@ -49,9 +58,7 @@ export function buildingMatchesTypeFilter(
 		return building.buildingType === 'admin';
 	}
 	if (filter === 'class-building') {
-		return (
-			building.buildingType === 'non-admin' || (buildingIdsWithClasses?.has(building.id) ?? false)
-		);
+		return isClassBuilding(building, buildingIdsWithClasses);
 	}
 	return false;
 }
@@ -75,12 +82,7 @@ export function getBuildingTypeFilterOptions(
 	// building (admin + class venue) increments both.
 	for (const building of buildings ?? []) {
 		if (building.buildingType === 'admin') bump('administrative-building');
-		if (
-			building.buildingType === 'non-admin' ||
-			(buildingIdsWithClasses?.has(building.id) ?? false)
-		) {
-			bump('class-building');
-		}
+		if (isClassBuilding(building, buildingIdsWithClasses)) bump('class-building');
 	}
 
 	for (const dorm of dorms ?? []) {
