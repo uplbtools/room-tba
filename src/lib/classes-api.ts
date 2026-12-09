@@ -1,5 +1,6 @@
 import { getJSONFetch } from "@lib/local/data/utils";
 import type { ClassMapValue } from "@lib/types";
+import { hasLiveClasses, overlayLive } from "@lib/amis/live-classes";
 
 export type ClassQueryPage = {
   rows: ClassMapValue[];
@@ -43,6 +44,20 @@ const PAGE_SIZE = 100;
 const MAX_PAGES = 20;
 
 export async function fetchAllClasses(options: {
+  termId?: number | null;
+  courseCodePrefix?: string;
+}): Promise<ClassQueryPage> {
+  if (options.termId != null && hasLiveClasses(options.termId)) {
+    const db = await walkClasses(options).catch(() => ({ rows: [] }));
+    const rows =
+      overlayLive(options.termId, options.courseCodePrefix ?? "", db.rows) ??
+      [];
+    return { rows, nextCursor: null, hasMore: false };
+  }
+  return walkClasses(options);
+}
+
+async function walkClasses(options: {
   termId?: number | null;
   courseCodePrefix?: string;
 }): Promise<ClassQueryPage> {
