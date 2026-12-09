@@ -1,3 +1,10 @@
+# [2.55.0](https://github.com/uplbtools/room-tba/compare/v2.54.0...v2.55.0) (2026-12-09)
+
+
+### Features
+
+* **planner:** link embedded AMIS planner with GradeSim ([#1630](https://github.com/uplbtools/room-tba/issues/1630)) ([40d1e67](https://github.com/uplbtools/room-tba/commit/40d1e67a70e8b21da568d2a065b72350b1972c3b))
+
 # [2.54.0](https://github.com/uplbtools/room-tba/compare/v2.53.4...v2.54.0) (2026-12-08)
 
 
