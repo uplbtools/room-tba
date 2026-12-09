@@ -222,4 +222,19 @@ describe("PlannerScreen", () => {
     expect(confirm).not.toHaveBeenCalled();
     window.confirm = originalConfirm;
   });
+
+  test("embedded Open in GradeSim calls onOpenGradeSim and prevents navigation", async () => {
+    plannerStore.addOffering([row({})]);
+    const onOpenGradeSim = vi.fn();
+    render(PlannerScreen, { embedded: true, onOpenGradeSim });
+
+    const link = screen.getByRole("link", { name: /Open in GradeSim/i });
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+    link.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(true);
+    expect(onOpenGradeSim).toHaveBeenCalledWith({
+      term: 1252,
+      codes: ["CMSC 128"],
+    });
+  });
 });
