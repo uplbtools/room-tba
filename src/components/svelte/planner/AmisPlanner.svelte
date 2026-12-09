@@ -6,6 +6,7 @@
   import { PLANNER_PROGRAM_KEY } from "@lib/planner/program-courses";
   import { writeLocalJson } from "@lib/locStorage";
   import PlannerScreen from "./PlannerScreen.svelte";
+  import { setLiveClasses } from "@lib/amis/live-classes";
 
   const AMIS_ORIGIN = "https://amis.uplb.edu.ph";
   const PROGRAM_CODE_RE = /^[A-Z0-9-]{2,20}$/;
@@ -13,6 +14,7 @@
   let ready = $state(false);
   let error = $state("");
   let externalProgram = $state("");
+  let liveLoads = $state(0);
 
   function applyProgram(raw: string | null | undefined) {
     const upper = (raw ?? "").trim().toUpperCase();
@@ -68,6 +70,13 @@
         plan?: unknown;
         program?: unknown;
       } | null;
+      if (data?.type === "ROOM_TBA_LIVE_CLASSES") {
+        const classes = (data as { classes?: unknown }).classes;
+        if (typeof data.term === "number" && Array.isArray(classes) && classes.length <= 20000) {
+          if (setLiveClasses(data.term, classes) > 0) liveLoads += 1;
+        }
+        return;
+      }
       if (data?.type !== "ROOM_TBA_IMPORT_PLAN") return;
       void (async () => {
         applyProgram(typeof data.program === "string" ? data.program : null);
@@ -119,7 +128,9 @@
   {#if error}
     <p role="alert">{error}</p>
   {:else if ready}
-    <PlannerScreen embedded={true} {externalProgram} onOpenGradeSim={openGradeSim} />
+    {#key liveLoads}
+      <PlannerScreen embedded={true} {externalProgram} onOpenGradeSim={openGradeSim} />
+    {/key}
     {#if toastStore.message}<p role="status" class="toast">{toastStore.message}</p>{/if}
   {:else}
     <p role="status">Loading your class planner…</p>
