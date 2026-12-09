@@ -20,6 +20,8 @@
     type Program,
   } from "@lib/planner/program-courses";
 
+  let { externalProgram = "" } = $props<{ externalProgram?: string }>();
+
   const termId = $derived(
     plannerStore.activePlan?.termId ?? termStore.activeTermId,
   );
@@ -49,6 +51,13 @@
   );
   onMount(() => {
     void fetchPrograms().then((list) => (programs = list));
+  });
+
+  $effect(() => {
+    if (externalProgram && externalProgram !== programCode) {
+      programCode = externalProgram;
+      writeLocalJson(PLANNER_PROGRAM_KEY, externalProgram);
+    }
   });
 
   function pickProgram(code: string) {
