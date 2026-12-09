@@ -66,14 +66,23 @@ export function decodeSharePlan(raw: string | null): DecodedSharePlan | null {
   }
 }
 
-/** GradeSim pins these courses to the term in the student's own plan. */
-export function gradesimTakeUrl(plan: PlannerPlan): string | null {
+/** Courses and term for GradeSim to pin to the student's plan. */
+export function gradesimTakePayload(
+  plan: PlannerPlan,
+): { term: number; codes: string[] } | null {
   const codes = [
     ...new Set(plan.sections.filter((s) => !s.stale).map((s) => s.courseCode)),
   ];
   if (codes.length === 0) return null;
-  const take = codes.map(encodeURIComponent).join(",");
-  return `https://gradesim.uplb.tools/?take=${take}&term=${plan.termId}#planner`;
+  return { term: plan.termId, codes };
+}
+
+/** GradeSim pins these courses to the term in the student's own plan. */
+export function gradesimTakeUrl(plan: PlannerPlan): string | null {
+  const payload = gradesimTakePayload(plan);
+  if (!payload) return null;
+  const take = payload.codes.map(encodeURIComponent).join(",");
+  return `https://gradesim.uplb.tools/?take=${take}&term=${payload.term}#planner`;
 }
 
 /**

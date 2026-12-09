@@ -38,6 +38,7 @@
   import { renderPlanToPng } from "@lib/planner/plan-image";
   import {
     encodeSharePlan,
+    gradesimTakePayload,
     gradesimTakeUrl,
   } from "@lib/planner/share-codec";
   import FinalExamsList from "@ui/room/FinalExamsList.svelte";
@@ -51,7 +52,15 @@
   import { MediaQuery } from "svelte/reactivity";
 
   const reducedMotion = new MediaQuery("(prefers-reduced-motion: reduce)");
-  let { embedded = false } = $props<{ embedded?: boolean }>();
+  let {
+    embedded = false,
+    externalProgram = "",
+    onOpenGradeSim,
+  } = $props<{
+    embedded?: boolean;
+    externalProgram?: string;
+    onOpenGradeSim?: (payload: { term: number; codes: string[] }) => void;
+  }>();
 
   let screenEl = $state<HTMLDivElement | null>(null);
   let finals = $state<FinalExamRow[]>([]);
@@ -500,6 +509,13 @@
             target="_blank"
             rel="noopener"
             title="Add these courses to this term in your GradeSim plan"
+            onclick={(event) => {
+              if (!embedded || !onOpenGradeSim || !plan) return;
+              const payload = gradesimTakePayload(plan);
+              if (!payload) return;
+              event.preventDefault();
+              onOpenGradeSim(payload);
+            }}
           >
             <GraduationCap size={15} aria-hidden="true" />
             <span class="planner-action__label">Open in GradeSim</span>
@@ -620,7 +636,7 @@
     class="planner-body"
     class:planner-body--no-side={!plan || plan.sections.length === 0}
   >
-    <PlannerCourseSearch />
+    <PlannerCourseSearch {externalProgram} />
 
     <PlannerGrid
       sections={plan?.sections ?? []}
