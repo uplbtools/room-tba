@@ -16,6 +16,8 @@
 		"test:unit": "vitest",
 		"test": "npm run test:unit -- --run && npm run test:e2e",
 		"test:e2e": "playwright install && playwright test",
+		"e2e": "playwright test",
+		"e2e:reset-db": "bun run scripts/e2e-reset-db.ts",
 		"apply:migrations": "bun run scripts/apply-migrations.ts",
 		"apply:migrations:prod": "bun run scripts/apply-migrations.ts --prod",
 		"check:migrations": "bun run scripts/check-migrations.ts",

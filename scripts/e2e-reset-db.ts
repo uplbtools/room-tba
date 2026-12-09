@@ -17,6 +17,7 @@ import { campusTestFixtures } from '../src/lib/campus.config';
 loadEnv();
 
 const E2E_PROJECT_REF = 'yhzinxlakcewqjaqbbaj';
+const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\])$/;
 const DEFAULT_E2E_PASSWORD = 'e2e-test-password-change-me';
 
 export const E2E_FIXTURES = {
@@ -44,96 +45,42 @@ export const E2E_FIXTURES = {
 
 /** Guard the target: E2E project, and an `e2e_*` schema when one is requested. */
 function assertE2eDatabase(url: string): string | null {
-	if (!url.includes(E2E_PROJECT_REF)) {
-		throw new Error(`Refusing to reset DB: host must include E2E project ref ${E2E_PROJECT_REF}.`);
+	if (!url.includes(E2E_PROJECT_REF) && !LOCAL_HOST.test(new URL(url).hostname)) {
+		throw new Error(
+			`Refusing to reset DB: host must be local or include E2E project ref ${E2E_PROJECT_REF}.`
+		);
 	}
 	return e2eSchema();
 }
-
-/** Idempotent migrations needed before truncate/seed on the shared E2E project. */
-const E2E_MIGRATION_FILES = [
-	'0017_add_withdrawn_proposal_status.sql',
-	'0018_contributions_ledger.sql',
-	'0019_add_entity_image_url.sql',
-	'0020_add_admin_user_email.sql',
-	'0021_account_management.sql',
-	'0022_history_summary_index.sql',
-	'0023_add_room_category.sql',
-	'0024_add_places.sql',
-	'0025_add_organizations.sql',
-	'0026_add_planner_plans.sql',
-	'0027_add_directory_sync_keys.sql',
-	'0028_add_org_about_fields.sql',
-	'0029_add_college_division_websites.sql',
-	'0030_directory_data_fixes.sql',
-	'0031_directory_data_fixes_2.sql',
-	'0032_add_jeepney_transit.sql',
-	'0033_ay_2026_2027_term_dates.sql',
-	'0034_historical_term_dates.sql',
-	'0035_add_term_classes_imported_at.sql',
-	'0036_add_building_cr_facilities.sql',
-	'0037_editor_credits_profiles.sql',
-	'0038_sponsor_impressions.sql',
-	'0039_classes_keyset_index.sql',
-	'0040_pre_drizzle_schema_backfill.sql',
-	'0041_add_announcements.sql',
-	'0042_add_class_acad_org.sql',
-	'0043_add_presence.sql',
-	'0044_add_room_full_name.sql',
-	'0045_add_proposal_submitter_note.sql',
-	'0048_add_flora.sql',
-	'0049_add_feedback.sql',
-	'0050_dorm_gender_nullable.sql',
-	'0051_room_position_source.sql',
-	'0052_building_street_view.sql'
-] as const;
 
 /**
  * `import.meta.dir` is Bun-only and Playwright specs import `E2E_FIXTURES` from
  * this file under Node, so keep it lazy or every spec dies on import.
  */
-function drizzleDir(): string {
-	return join(import.meta.dir, '..', 'drizzle');
+function migrationsDir(): string {
+	return join(import.meta.dir, '..', 'src', 'lib', 'server', 'db');
 }
 
-/**
- * `update` predates drizzle: 0003 inserts into it, but only 0016 creates it.
- * 0016 is idempotent, so a fresh schema just applies it up front as well.
- */
-const LEGACY_BOOTSTRAP = '0016_ensure_update_sync_table.sql';
-
-/**
- * A fresh run schema is empty, so replay the full chain (filename order = apply
- * order, so no list to keep in sync when a migration lands). The shared `public`
- * schema already has 0000–0016, so it only needs the incremental list.
- */
-function e2eMigrationFiles(schema: string | null): string[] {
-	if (!schema) return [...E2E_MIGRATION_FILES];
-	const all = readdirSync(drizzleDir())
-		.filter((file) => file.endsWith('.sql'))
+/** drizzle-kit writes one `<timestamp>_<name>/migration.sql` per migration. */
+function e2eMigrationFiles(): string[] {
+	return readdirSync(migrationsDir(), { withFileTypes: true })
+		.filter((entry) => entry.isDirectory() && entry.name !== 'meta')
+		.map((entry) => join(entry.name, 'migration.sql'))
 		.sort();
-	return [LEGACY_BOOTSTRAP, ...all];
 }
 
-/**
- * Two drizzle quirks stand between the chain and an empty schema: 0000 is an
- * introspection snapshot whose DDL sits inside a block comment, and a few files
- * hard-qualify our own tables/enums as `"public"."x"`. Both only matter when
- * replaying into a run schema.
- */
-function readMigration(file: string, schema: string | null): string {
-	const sql = readFileSync(join(drizzleDir(), file), 'utf8');
-	if (!schema) return sql;
-	const uncommented = file.startsWith('0000_')
-		? sql.replaceAll('/*', '').replaceAll('*/', '')
-		: sql;
-	return uncommented.replaceAll('"public".', `"${schema}".`);
+function readMigration(file: string): string {
+	return readFileSync(join(migrationsDir(), file), 'utf8');
 }
 
-async function applyE2eMigrations(client: pg.Client, files: string[], schema: string | null) {
-	for (const file of files) {
+async function applyE2eMigrations(client: pg.Client) {
+	const { rows } = await client.query<{ reg: string | null }>(
+		`SELECT to_regclass('colleges') AS reg`
+	);
+	if (rows[0]?.reg) return;
+	for (const file of e2eMigrationFiles()) {
 		try {
-			await client.query(readMigration(file, schema));
+			await client.query(readMigration(file));
 		} catch (error) {
 			throw new Error(`Migration ${file} failed: ${(error as Error).message}`, {
 				cause: error
@@ -227,7 +174,7 @@ async function main() {
 			await client.query('SELECT pg_advisory_lock($1)', [E2E_RESET_LOCK]);
 		}
 
-		await applyE2eMigrations(client, e2eMigrationFiles(schema), schema);
+		await applyE2eMigrations(client);
 
 		await client.query(`
       TRUNCATE TABLE
