@@ -7,9 +7,8 @@
  * this script is only pdftotext in, JSON out.
  *
  * Source PDFs live in data/registrar/ (academic-calendar-{AY}.pdf). The
- * AY 2025-2026 PDF has no text layer (image-only scan) and cannot be
- * extracted — that year has no milestones until someone supplies a
- * text-layer PDF or a verified transcription. Do not hand-type it.
+ * AY 2025-2026 PDF has no text layer (image-only scan), so its JSON is a
+ * hand transcription checked against the PDF. Don't re-run this on it.
  *
  * Usage:
  *   bun run scripts/extract-academic-calendar-pdf.ts data/registrar/academic-calendar-2026-2027.pdf

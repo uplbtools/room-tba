@@ -50,8 +50,10 @@ describe('milestonesForTerms', () => {
 		expect([...dates].sort()).toEqual(dates);
 	});
 
-	it('has nothing for AY 2025-2026, whose PDF has no text layer', () => {
-		expect(milestonesForTerms([1251, 1252, 1253])).toEqual([]);
+	it('has AY 2025-2026, transcribed from its image-only PDF', () => {
+		const labels = milestonesForTerms([1251]).map((m) => m.label);
+		expect(labels).toContain('Start of classes');
+		expect(labels).toContain('Final examinations');
 	});
 });
 

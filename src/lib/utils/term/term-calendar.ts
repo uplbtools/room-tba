@@ -1,11 +1,11 @@
 import academicCalendar2024 from '#lib/data/academic-calendar-2024-2025.json';
+import academicCalendar2025 from '#lib/data/academic-calendar-2025-2026.json';
 import academicCalendar2026 from '#lib/data/academic-calendar-2026-2027.json';
 import type { Term } from '#lib/utils/types.js';
 
-/** Hand-kept instructional windows (date-only, Asia/Manila) for AYs whose
- *  registrar calendar PDF has no text layer (2025-2026) or only OCR garbage
- *  (2023-2024). Finals windows verified against the finals-schedule PDFs in
- *  data/registrar/. */
+/** Hand-kept instructional windows (date-only, Asia/Manila) for AY 2023-2024,
+ *  whose registrar calendar PDF has only OCR garbage. Finals windows verified
+ *  against the finals-schedule PDFs in data/registrar/. */
 export const TERM_CALENDAR_WINDOWS: Record<
 	number,
 	{
@@ -28,30 +28,15 @@ export const TERM_CALENDAR_WINDOWS: Record<
 		endsOn: '2024-06-10',
 		finalsStartsOn: '2024-06-03',
 		finalsEndsOn: '2024-06-10'
-	},
-	// CRS 1252 — 2nd semester (Jan–May)
-	1252: {
-		startsOn: '2026-01-19',
-		endsOn: '2026-05-31',
-		finalsStartsOn: '2026-05-15',
-		finalsEndsOn: '2026-05-22'
-	},
-	// CRS 1253 — midyear (Jun–Jul)
-	1253: {
-		startsOn: '2026-06-08',
-		endsOn: '2026-07-26',
-		finalsStartsOn: '2026-07-21',
-		finalsEndsOn: '2026-07-25'
 	}
 };
 
 export const CHANGE_OF_MATRICULATION_ENDS: Record<number, string> = {};
 
-// AYs with a machine-readable registrar calendar PDF come straight from
-// scripts/extract-academic-calendar-pdf.ts output. AY 2025-2026 is missing
-// here on purpose: its PDF is an image-only scan with no text layer, so its
-// windows stay in the hand-kept constants above and it has no milestones.
-for (const calendar of [academicCalendar2024, academicCalendar2026]) {
+// Registrar calendars from scripts/extract-academic-calendar-pdf.ts. AY
+// 2025-2026's PDF is an image-only scan, so its JSON was transcribed by hand
+// and checked against the PDF's printed weekdays.
+for (const calendar of [academicCalendar2024, academicCalendar2025, academicCalendar2026]) {
 	for (const [termId, window] of Object.entries(calendar.terms)) {
 		TERM_CALENDAR_WINDOWS[Number(termId)] = {
 			startsOn: window.startsOn,
@@ -83,7 +68,7 @@ export function changeOfMatriculationPeriod(
 	termId: number | null | undefined
 ): ChangeOfMatriculationPeriod | null {
 	if (termId == null) return null;
-	for (const calendar of [academicCalendar2024, academicCalendar2026]) {
+	for (const calendar of [academicCalendar2024, academicCalendar2025, academicCalendar2026]) {
 		const milestone = (
 			calendar.milestones as {
 				termId: number;

@@ -1,4 +1,5 @@
 import academicCalendar2024 from '#lib/data/academic-calendar-2024-2025.json';
+import academicCalendar2025 from '#lib/data/academic-calendar-2025-2026.json';
 import academicCalendar2026 from '#lib/data/academic-calendar-2026-2027.json';
 import type { Milestone, MilestoneKind } from './academic-calendar-pdf';
 
@@ -63,7 +64,7 @@ const SURFACED: { pattern: RegExp; display: string }[] = [
 	{ pattern: /^loyalty day/i, display: 'Loyalty Day' }
 ];
 
-const CALENDARS = [academicCalendar2024, academicCalendar2026];
+const CALENDARS = [academicCalendar2024, academicCalendar2025, academicCalendar2026];
 
 /** A dateless milestone is never guessed onto the strip; the PDF had no date. */
 function isDated(
