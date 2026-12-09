@@ -47,9 +47,10 @@ const DAY_HEADER =
 // Trailing meridiem appears from AY 2023-2024 midyear onward: "7:00 - 9:00 AM",
 // "10:00 - 12:00 NOON", "2:00 - 4:00 pm", "7:00-9:00 a.m".
 const SLOT = /(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})\s*(A\.?M\.?|P\.?M\.?|NOON|NN)?\s*$/i;
-// "AAE 151", "APHY 10.1", "ChE 32", "SCIENCE 10". A trailing letter after the
-// number ("RINR 271A") marks a wrapped room line, not a course.
-const COURSE_ROW = /^([A-Z][A-Za-z]{1,7}\s+\d+(?:\.\d+)?)(?:\s{2,}(.*))?$/;
+// "AAE 151", "APHY 10.1", "ChE 32", "SCIENCE 10", "SF1 104", "ENSC 14a".
+// Some PDFs put only one space between the course and its room.
+const COURSE_ROW = /^([A-Z][A-Za-z0-9]{1,7}\s+\d+(?:\.\d+)?[A-Za-z]?)(?:\s+(.*))?$/;
+const COLUMN_GAP = /^\S+\s+\S+\s{2,}\S/;
 const NOISE =
 	/^(Subject\b|All section\b|NO FINAL EXAMINATION|EXAMINATION BY ARRANGEMENT|Department of Human Kinetics|UNIVERSITY OF|OFFICE OF)/i;
 
@@ -187,7 +188,8 @@ for (const rawLine of lines) {
 
 	if (!body) continue;
 
-	const row = body.match(COURSE_ROW);
+	const prevRooms = block[block.length - 1]?.rooms.trimEnd() ?? '';
+	const row = prevRooms.endsWith(',') && !COLUMN_GAP.test(body) ? null : body.match(COURSE_ROW);
 	if (row) {
 		block.push({
 			courseCode: row[1].replace(/\s+/g, ' '),
