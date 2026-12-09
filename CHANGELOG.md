@@ -1,3 +1,10 @@
+# [2.56.0](https://github.com/uplbtools/room-tba/compare/v2.55.0...v2.56.0) (2026-12-09)
+
+
+### Features
+
+* **planner:** find me a schedule ([#1538](https://github.com/uplbtools/room-tba/issues/1538)) ([d755027](https://github.com/uplbtools/room-tba/commit/d755027f8e8a0425febf43585629868dc95434df))
+
 # [2.54.0](https://github.com/uplbtools/room-tba/compare/v2.53.4...v2.54.0) (2026-12-08)
 
 
