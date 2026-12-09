@@ -1,3 +1,10 @@
+# [2.57.0](https://github.com/uplbtools/room-tba/compare/v2.56.0...v2.57.0) (2026-12-09)
+
+
+### Features
+
+* **amis-planner:** plan with live AMIS classes sent by GradeSim ([#1635](https://github.com/uplbtools/room-tba/issues/1635)) ([50b9823](https://github.com/uplbtools/room-tba/commit/50b98235e229f21ed8e98d8e2b37bd35a76e3cfb))
+
 # [2.54.0](https://github.com/uplbtools/room-tba/compare/v2.53.4...v2.54.0) (2026-12-08)
 
 
