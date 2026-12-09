@@ -3,9 +3,10 @@
 	import { resolve } from '$app/paths';
 	import MapEntityPin from '#lib/components/map/MapEntityPin.svelte';
 	import PinGlyph from '#lib/components/map/PinGlyph.svelte';
-	// import { buildingMatchesTypeFilter } from '#lib/constants/content/categories/building.js';
+	import { isClassBuilding } from '#lib/constants/content/categories/building.js';
+	import { getBuildingIdsWithClasses } from '#lib/functions/classes.remote.js';
 	import { getMapBuildingsData } from '#lib/functions/buildings.remote.js';
-	import { getMapStore, getSearchInfo } from '#lib/utils/context.js';
+	import { getMapStore, getSearchInfo, getTermStore } from '#lib/utils/context.js';
 	import { hasLocation } from '#lib/utils/map/marker.js';
 
 	interface Props {
@@ -16,7 +17,13 @@
 	const { showBuildingPins, zoomLevel }: Props = $props();
 	const map = getMapStore();
 	const searchInfo = getSearchInfo();
+	const termStore = getTermStore();
 	const buildings = await getMapBuildingsData();
+	const classVenueIds = $derived(
+		new Set(
+			termStore.activeTermId === null ? [] : await getBuildingIdsWithClasses(termStore.activeTermId)
+		)
+	);
 
 	const filteredBuildings = $derived.by(() => {
 		return buildings;
@@ -61,7 +68,7 @@
 			labelVisible={map.withinZoom(18)}
 		>
 			<PinGlyph
-				name="building"
+				name={isClassBuilding(building, classVenueIds) ? 'school' : 'building'}
 				size={// // editable={canDragPin(editKey)}
 				// editing={selectedEditKey === editKey}
 				// dimmed={hasActiveMarker()}

@@ -7,14 +7,15 @@ import { updateBuilding } from '#lib/services/admin/actions.js';
 import { saveEntityEdit } from '#lib/services/contribution/entity-edit.js';
 import { BuildingProposalSchema, ListQuerySchema, TableIdSchema } from '#lib/schema/functions.js';
 
-/** Id, name and coordinates of every building, for the map pins. */
+/** Id, name, type and coordinates of every building, for the map pins. */
 export const getMapBuildingsData = query(async () => {
 	const rows = await db
 		.select({
 			id: buildingsTable.id,
 			lon: buildingsTable.lon,
 			lat: buildingsTable.lat,
-			buildingName: buildingsTable.buildingName
+			buildingName: buildingsTable.buildingName,
+			buildingType: buildingsTable.buildingType
 		})
 		.from(buildingsTable);
 	return rows;

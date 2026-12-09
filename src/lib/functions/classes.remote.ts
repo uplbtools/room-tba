@@ -2,7 +2,7 @@ import { query } from '$app/server';
 import { classesTable, roomsTable } from '#lib/server/db/schema.js';
 import { db } from '#lib/utils/db.js';
 import { escapeLikePattern } from '#lib/utils/like-escape.js';
-import { and, eq, ilike } from 'drizzle-orm';
+import { and, eq, ilike, isNotNull } from 'drizzle-orm';
 import * as v from 'valibot';
 
 const classFields = {
@@ -56,3 +56,13 @@ export const getClassesByRoomId = query(
 			.orderBy(classesTable.courseCode, classesTable.section);
 	}
 );
+
+/** Ids of the buildings that host classes in a term. */
+export const getBuildingIdsWithClasses = query(v.pipe(v.number(), v.integer()), async (termId) => {
+	const rows = await db
+		.selectDistinct({ buildingId: roomsTable.buildingId })
+		.from(classesTable)
+		.innerJoin(roomsTable, eq(roomsTable.id, classesTable.roomId))
+		.where(and(eq(classesTable.termId, termId), isNotNull(roomsTable.buildingId)));
+	return rows.map((row) => row.buildingId as number);
+});
