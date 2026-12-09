@@ -81,6 +81,7 @@
   import MobileBottomNav from "./map-chrome/MobileBottomNav.svelte";
   import { MediaQuery } from "svelte/reactivity";
   import type { RecentSearch } from "@lib/types";
+  import { setLiveClasses } from "@lib/amis/live-classes";
 
   type Props = {
     initialSearch?: InitialSearchState;
@@ -127,6 +128,19 @@
     typeof window !== "undefined" ? window.location.search : "";
 
   const appData = getAppData();
+
+  let liveLoads = $state(0);
+  onMount(() => {
+    const onLive = (event: MessageEvent) => {
+      if (event.source !== window || event.origin !== location.origin) return;
+      const data = event.data as { type?: unknown; term?: unknown; classes?: unknown } | null;
+      if (data?.type !== "ROOM_TBA_LIVE_CLASSES" || typeof data.term !== "number") return;
+      if (!Array.isArray(data.classes) || data.classes.length > 20000) return;
+      if (setLiveClasses(data.term, data.classes) > 0) liveLoads += 1;
+    };
+    window.addEventListener("message", onLive);
+    return () => window.removeEventListener("message", onLive);
+  });
 
   onMount(() => {
     installMapOverlays();
@@ -579,7 +593,7 @@
     {:else if sidebarStore.panelOpen === "today"}
       <TodayScreen />
     {:else if sidebarStore.panelOpen === "planner"}
-      <PlannerScreen />
+      {#key liveLoads}<PlannerScreen />{/key}
     {:else if sidebarStore.panelOpen === "finals"}
       <FinalExamsScreen />
     {:else if sidebarStore.panelOpen === "calendar"}
