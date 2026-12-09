@@ -5,12 +5,150 @@
 
 * **amis-planner:** plan with live AMIS classes sent by GradeSim ([#1635](https://github.com/uplbtools/room-tba/issues/1635)) ([50b9823](https://github.com/uplbtools/room-tba/commit/50b98235e229f21ed8e98d8e2b37bd35a76e3cfb))
 
+# [2.56.0](https://github.com/uplbtools/room-tba/compare/v2.55.0...v2.56.0) (2026-12-09)
+
+
+### Features
+
+* **planner:** find me a schedule ([#1538](https://github.com/uplbtools/room-tba/issues/1538)) ([d755027](https://github.com/uplbtools/room-tba/commit/d755027f8e8a0425febf43585629868dc95434df))
+
+# [2.55.0](https://github.com/uplbtools/room-tba/compare/v2.54.0...v2.55.0) (2026-12-09)
+
+
+### Features
+
+* **planner:** link embedded AMIS planner with GradeSim ([#1630](https://github.com/uplbtools/room-tba/issues/1630)) ([40d1e67](https://github.com/uplbtools/room-tba/commit/40d1e67a70e8b21da568d2a065b72350b1972c3b))
+
 # [2.54.0](https://github.com/uplbtools/room-tba/compare/v2.53.4...v2.54.0) (2026-12-08)
 
 
 ### Features
 
 * **planner:** embed the class planner in AMIS ([#1627](https://github.com/uplbtools/room-tba/issues/1627)) ([75aaf47](https://github.com/uplbtools/room-tba/commit/75aaf47ea633888a50135de310b97f47a37c2d6b))
+
+## [2.53.4](https://github.com/uplbtools/room-tba/compare/v2.53.3...v2.53.4) (2026-12-03)
+
+
+### Bug Fixes
+
+* **photos:** hide Street View captured before 2022 ([#1622](https://github.com/uplbtools/room-tba/issues/1622)) ([ced5ebe](https://github.com/uplbtools/room-tba/commit/ced5ebe5398f772d11d87571e3e0c53af872500f))
+
+## [2.53.3](https://github.com/uplbtools/room-tba/compare/v2.53.2...v2.53.3) (2026-12-02)
+
+
+### Bug Fixes
+
+* **map:** spread only pins stacked on another pin ([#1614](https://github.com/uplbtools/room-tba/issues/1614)) ([3c9f8aa](https://github.com/uplbtools/room-tba/commit/3c9f8aabe0cfe0c0aaf06b901c0c57f94609fa1c))
+
+## [2.53.2](https://github.com/uplbtools/room-tba/compare/v2.53.1...v2.53.2) (2026-12-02)
+
+
+### Bug Fixes
+
+* **amis:** prefix aliases of one room no longer count as ambiguous ([#1619](https://github.com/uplbtools/room-tba/issues/1619)) ([8e90b9f](https://github.com/uplbtools/room-tba/commit/8e90b9f5e15a4d7fb5826ecee0e12781195a261f))
+* **sync:** catch new campus data in a resumed tab ([#1618](https://github.com/uplbtools/room-tba/issues/1618)) ([c871e73](https://github.com/uplbtools/room-tba/commit/c871e734a6ad7c3c0c02e61dc2d5fed58cec0468))
+
+## [2.53.1](https://github.com/uplbtools/room-tba/compare/v2.53.0...v2.53.1) (2026-12-02)
+
+
+### Reverts
+
+* Revert "fix(map): spread stacked pins so each one can be tapped ([#1605](https://github.com/uplbtools/room-tba/issues/1605))" ([#1616](https://github.com/uplbtools/room-tba/issues/1616)) ([00cf9fd](https://github.com/uplbtools/room-tba/commit/00cf9fd66d1612a70aa807b45f219ef60ac4bbc6))
+
+# [2.53.0](https://github.com/uplbtools/room-tba/compare/v2.52.0...v2.53.0) (2026-12-02)
+
+
+### Features
+
+* **classes:** label roomless section types and guess rooms for TBA classes ([#1610](https://github.com/uplbtools/room-tba/issues/1610)) ([c1774c1](https://github.com/uplbtools/room-tba/commit/c1774c19affbbe76e81a07150e2598211c3263e8))
+
+# [2.52.0](https://github.com/uplbtools/room-tba/compare/v2.51.0...v2.52.0) (2026-12-02)
+
+
+### Bug Fixes
+
+* **map:** spread stacked pins so each one can be tapped ([#1605](https://github.com/uplbtools/room-tba/issues/1605)) ([e75f8ad](https://github.com/uplbtools/room-tba/commit/e75f8ad36e2e174bbe3400a35fe6f7bb333a89f0))
+* **planner:** raise the planner's small text one step ([#1607](https://github.com/uplbtools/room-tba/issues/1607)) ([168d8df](https://github.com/uplbtools/room-tba/commit/168d8df095b081aea5fc3b99efa06d17f0c0f74c))
+
+
+### Features
+
+* **announcements:** show update notices in the bar ([#1608](https://github.com/uplbtools/room-tba/issues/1608)) ([ab506a9](https://github.com/uplbtools/room-tba/commit/ab506a9a12d45b280d6ace64ecef31c6f4fd3a7c))
+* **calendar:** add the AY 2025-2026 registrar calendar ([#1612](https://github.com/uplbtools/room-tba/issues/1612)) ([3725080](https://github.com/uplbtools/room-tba/commit/3725080f12d9630b0e6fef636e3f23b4d30da894))
+* **planner:** open the planner on the upcoming term ([#1611](https://github.com/uplbtools/room-tba/issues/1611)) ([9e16c0e](https://github.com/uplbtools/room-tba/commit/9e16c0e64a698adaa42b676e0afbcb7757c562c9))
+
+# [2.51.0](https://github.com/uplbtools/room-tba/compare/v2.50.5...v2.51.0) (2026-12-01)
+
+
+### Features
+
+* **map:** show a school glyph on class building pins ([#1604](https://github.com/uplbtools/room-tba/issues/1604)) ([5b3d2d1](https://github.com/uplbtools/room-tba/commit/5b3d2d16ae40994705268ddcd8f20bd7502f3229))
+
+## [2.50.5](https://github.com/uplbtools/room-tba/compare/v2.50.4...v2.50.5) (2026-12-01)
+
+
+### Bug Fixes
+
+* **search:** match org panel layout to place and building panels ([#1603](https://github.com/uplbtools/room-tba/issues/1603)) ([cdfe6d4](https://github.com/uplbtools/room-tba/commit/cdfe6d462517e93c92a5aa425c74bbc54db31a50))
+
+## [2.50.4](https://github.com/uplbtools/room-tba/compare/v2.50.3...v2.50.4) (2026-12-01)
+
+
+### Bug Fixes
+
+* **editor:** rebuild editor tools modal as a single-column settings list ([#1601](https://github.com/uplbtools/room-tba/issues/1601)) ([e7cfe44](https://github.com/uplbtools/room-tba/commit/e7cfe446b9f67f02850f6b20a7ba11cc1959f112))
+
+## [2.50.3](https://github.com/uplbtools/room-tba/compare/v2.50.2...v2.50.3) (2026-12-01)
+
+
+### Bug Fixes
+
+* **search:** list close matches when a room number finds nothing ([#1596](https://github.com/uplbtools/room-tba/issues/1596)) ([7d6ab8d](https://github.com/uplbtools/room-tba/commit/7d6ab8d444f1bfb8bf5c4e43f4b7ac75c7d6c0e6))
+
+## [2.50.2](https://github.com/uplbtools/room-tba/compare/v2.50.1...v2.50.2) (2026-11-25)
+
+
+### Bug Fixes
+
+* **finals:** read course prefixes with digits like SF1 104 ([#1591](https://github.com/uplbtools/room-tba/issues/1591)) ([02b8947](https://github.com/uplbtools/room-tba/commit/02b8947dad28b0cc9d443bc26d3506d459a94994))
+
+## [2.50.1](https://github.com/uplbtools/room-tba/compare/v2.50.0...v2.50.1) (2026-11-25)
+
+
+### Bug Fixes
+
+* **pwa:** keep the saved copy and drop photos from the precache ([#1590](https://github.com/uplbtools/room-tba/issues/1590)) ([2337aab](https://github.com/uplbtools/room-tba/commit/2337aabc000ea8343d45ba58df785bfba0ff6319))
+
+# [2.50.0](https://github.com/uplbtools/room-tba/compare/v2.49.0...v2.50.0) (2026-11-17)
+
+
+### Bug Fixes
+
+* **amis:** import seminar, special topics and field work classes ([#1540](https://github.com/uplbtools/room-tba/issues/1540)) ([b474903](https://github.com/uplbtools/room-tba/commit/b474903c56e03da63332b2dff99688f20fd5e053))
+
+
+### Features
+
+* **planner:** calendar export with holidays, finals and Asia/Manila times ([#1539](https://github.com/uplbtools/room-tba/issues/1539)) ([14cd695](https://github.com/uplbtools/room-tba/commit/14cd6953961236079bbf3c13ca71376debdd81cf))
+
+# [2.49.0](https://github.com/uplbtools/room-tba/compare/v2.48.1...v2.49.0) (2026-11-17)
+
+
+### Bug Fixes
+
+* **directions:** drop the GPS route when the location fix is lost ([#1535](https://github.com/uplbtools/room-tba/issues/1535)) ([cc015ac](https://github.com/uplbtools/room-tba/commit/cc015acf36a60fb58fd000ba2f1dd65455dd6c48))
+
+
+### Features
+
+* **today:** show when to leave for the next class ([#1536](https://github.com/uplbtools/room-tba/issues/1536)) ([ef23b06](https://github.com/uplbtools/room-tba/commit/ef23b064d1003fd3a6d7ebaec42d390195a173f4))
+
+## [2.48.1](https://github.com/uplbtools/room-tba/compare/v2.48.0...v2.48.1) (2026-11-17)
+
+
+### Bug Fixes
+
+* **terms:** a second init waits for the terms load ([#1533](https://github.com/uplbtools/room-tba/issues/1533)) ([5c09de0](https://github.com/uplbtools/room-tba/commit/5c09de0586e2ff146618cece02f9aa3b6396450a))
 
 # [2.48.0](https://github.com/uplbtools/room-tba/compare/v2.47.0...v2.48.0) (2026-11-17)
 
