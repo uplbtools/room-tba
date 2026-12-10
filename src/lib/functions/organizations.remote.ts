@@ -13,6 +13,7 @@ export const getMapOrgsData = query(async () => {
 		.select({
 			name: organizationsTable.name,
 			id: organizationsTable.id,
+			version: organizationsTable.version,
 			lon: organizationsTable.lon,
 			lat: organizationsTable.lat,
 			category: organizationsTable.category

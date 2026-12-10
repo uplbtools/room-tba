@@ -145,6 +145,14 @@ export const DirectionsSchema = v.object({
 	to: DirectionsPointSchema
 });
 
+export const PinMoveSchema = v.object({
+	entityType: v.picklist(['building', 'dorm', 'organization', 'place']),
+	entityId: v.pipe(v.number(), v.integer()),
+	baseVersion: v.number(),
+	lat: v.pipe(v.number(), v.minValue(-90), v.maxValue(90)),
+	lon: v.pipe(v.number(), v.minValue(-180), v.maxValue(180))
+});
+
 export const JeepReportSchema = v.object({
 	routeId: v.string(),
 	stopKey: v.string(),

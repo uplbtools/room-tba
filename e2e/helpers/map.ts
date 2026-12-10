@@ -147,20 +147,16 @@ async function dragMarkerLocator(page: Page, marker: Locator) {
 }
 
 /**
- * Drag a building/dorm pin by accessible label; returns whether PATCH 200 was observed.
+ * Drag a pin by accessible label; returns whether the movePin command answered 200.
  */
-export async function dragEntityMapMarker(
-	page: Page,
-	entityLabel: string,
-	patchUrlPart: string
-): Promise<boolean> {
+export async function dragEntityMapMarker(page: Page, entityLabel: string): Promise<boolean> {
 	await revealMapForPinDrag(page);
 
 	const patchPromise = page
 		.waitForResponse(
 			(res) =>
-				res.request().method() === 'PATCH' &&
-				res.url().includes(patchUrlPart) &&
+				res.request().method() === 'POST' &&
+				res.url().endsWith('/movePin') &&
 				res.status() === 200,
 			{ timeout: 30_000 }
 		)
@@ -175,7 +171,7 @@ export async function dragEntityMapMarker(
 }
 
 /** Assert pin drag persisted; fails the test instead of skipping. */
-export async function expectPinDragSave(page: Page, entityLabel: string, patchUrlPart: string) {
-	const saved = await dragEntityMapMarker(page, entityLabel, patchUrlPart);
-	expect(saved, `Pin drag for ${entityLabel} did not trigger PATCH`).toBe(true);
+export async function expectPinDragSave(page: Page, entityLabel: string) {
+	const saved = await dragEntityMapMarker(page, entityLabel);
+	expect(saved, `Pin drag for ${entityLabel} did not save`).toBe(true);
 }
