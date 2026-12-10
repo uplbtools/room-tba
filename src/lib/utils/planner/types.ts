@@ -10,6 +10,7 @@ export type PlannedSection = {
 	schedule: string[];
 	roomCode: string | null;
 	courseTitle: string | null;
+	instructorInitials?: string | null;
 	/** Natural key no longer resolves after a term reimport. */
 	stale?: boolean;
 	/** Instructor / section reminder — synced to an account when signed in. */

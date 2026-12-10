@@ -125,8 +125,18 @@ describe('amis normalize', () => {
 			termId: 1252,
 			facilityCode: 'PSLH A',
 			acadGroup: null,
-			acadOrg: null
+			acadOrg: null,
+			instructorInitials: null
 		});
+	});
+
+	it('carries instructor initials and nothing else about the instructor', () => {
+		const normalized = normalizeAmisClass(
+			{ course_code: 'CMSC 128', section: 'A', instructor_initials: 'JPDC' },
+			1252
+		);
+		expect(normalized?.instructorInitials).toBe('JPDC');
+		expect(JSON.stringify(normalized)).not.toMatch(/faculty|name/i);
 	});
 
 	it('carries acad_group and acad_org codes (#846)', () => {

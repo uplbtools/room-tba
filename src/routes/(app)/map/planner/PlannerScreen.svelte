@@ -690,6 +690,7 @@
 											course={s.courseCode}
 											section={s.section}
 											type={s.type}
+											initials={s.instructorInitials}
 										/>
 										<input
 											type="text"

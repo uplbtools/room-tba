@@ -35,6 +35,7 @@ const rows: ClassMapValue[] = [
 		roomCode: 'EAA LH',
 		directions: null,
 		courseTitle: 'Foundations of Computer Science',
+		instructorInitials: 'JPDC',
 		roomId: 1,
 		termId: 1253
 	},
@@ -105,6 +106,7 @@ describe('PlannerCourseSearch', () => {
 		expect(added).toHaveTextContent('✓ Added');
 		expect(added).toHaveAttribute('aria-pressed', 'true');
 		expect(screen.getAllByText('Lec WF 4–5 PM · EAA LH')[0]).toBeVisible();
+		expect(screen.getAllByText('JPDC')[0]).toBeVisible();
 	});
 });
 

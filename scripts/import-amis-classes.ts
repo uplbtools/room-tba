@@ -174,7 +174,7 @@ function scrubAllExports() {
 		}
 		const termId = inferTermIdFromPayload(payload, rows);
 		saveSanitizedExport(termId, rows, path);
-		console.log(`Scrubbed instructor PII from ${path} (${rows.length} rows).`);
+		console.log(`Scrubbed instructor names from ${path} (${rows.length} rows).`);
 	}
 }
 
@@ -195,7 +195,7 @@ async function resolveRawRows(options: CliOptions) {
 		console.log(`Fetched ${fetched.length} raw rows from AMIS.`);
 		const sanitized = sanitizeAmisRows(fetched);
 		saveSanitizedExport(options.termId, sanitized, exportPath);
-		console.log(`Saved sanitized export to ${exportPath} (instructor names stripped).`);
+		console.log(`Saved sanitized export to ${exportPath} (instructor names reduced to initials).`);
 		return sanitized;
 	}
 
@@ -275,7 +275,8 @@ async function main() {
 					roomId: classesTable.roomId,
 					termId: classesTable.termId,
 					acadGroup: classesTable.acadGroup,
-					acadOrg: classesTable.acadOrg
+					acadOrg: classesTable.acadOrg,
+					instructorInitials: classesTable.instructorInitials
 				})
 				.from(classesTable)
 				.where(eq(classesTable.termId, options.termId))
@@ -325,7 +326,8 @@ async function main() {
 						roomId: row.roomId,
 						termId: row.termId,
 						acadGroup: row.acadGroup,
-						acadOrg: row.acadOrg
+						acadOrg: row.acadOrg,
+						instructorInitials: row.instructorInitials
 					})
 					.where(eq(classesTable.id, id));
 			}

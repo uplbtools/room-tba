@@ -16,7 +16,8 @@ const classFields = {
 	schedule: classesTable.schedule,
 	roomId: classesTable.roomId,
 	roomCode: roomsTable.code,
-	directions: roomsTable.directions
+	directions: roomsTable.directions,
+	instructorInitials: classesTable.instructorInitials
 };
 
 /** Classes in a term whose course code starts with the given text. */

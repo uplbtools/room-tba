@@ -219,6 +219,7 @@ export function normalizeAmisClass(row: AmisClassRow, termId: number): Normalize
 		termId: Number(row.term_id ?? row.termId ?? termId),
 		facilityCode: resolveFacilityCode(row),
 		acadGroup: asString(row.acad_group),
-		acadOrg: asString(row.acad_org)
+		acadOrg: asString(row.acad_org),
+		instructorInitials: asString(row.instructor_initials)
 	};
 }

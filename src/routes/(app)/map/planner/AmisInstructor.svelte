@@ -3,12 +3,19 @@
 		term,
 		course,
 		section,
-		type
-	}: { term: number | null; course: string; section: string; type: string } = $props();
+		type,
+		initials = null
+	}: {
+		term: number | null;
+		course: string;
+		section: string;
+		type: string;
+		initials?: string | null;
+	} = $props();
 </script>
 
 <span
-	class="block text-[0.8125rem] leading-normal"
+	class="amis-instructor block text-[0.8125rem] leading-normal"
 	data-amis-instructor
 	data-term={term}
 	data-course={course}
@@ -16,3 +23,12 @@
 	data-type={type}
 	data-dd-privacy="hidden"
 ></span>
+{#if initials}
+	<span class="amis-initials block text-[0.8125rem] leading-normal">{initials}</span>
+{/if}
+
+<style>
+	.amis-instructor:not(:empty) + .amis-initials {
+		display: none;
+	}
+</style>
