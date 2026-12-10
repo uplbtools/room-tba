@@ -184,6 +184,9 @@ export function resolvePlannerDefaultTerm<T extends TermPick>(
 	return visitorDefault;
 }
 
+export const isPlannerRoute = (routeId: string | null | undefined) =>
+	!!routeId && (routeId.startsWith('/(app)/map/planner') || routeId === '/(app)/amis-planner');
+
 type TermPick = Term & { classCount?: number };
 
 function isStoredTermUsable(term: TermPick | undefined) {
