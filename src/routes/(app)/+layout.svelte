@@ -134,7 +134,9 @@
 	const announcementsStore = initAnnouncementsStore(new AnnouncementsStore());
 	const savedPlacesStore = initSavedPlacesStore(new SavedPlacesStore());
 	const modalStore = initModalStore(new ModalStore());
-	const termStore = initTermStore(new TermStore());
+	const termStore = initTermStore(
+		new TermStore(() => ['/(app)/map/planner', '/(app)/amis-planner'].includes(page.route.id ?? ''))
+	);
 	const plannerStore = initPlannerStore(new PlannerStore(() => termStore.activeTermId));
 	const proposalsStore = initProposalsStore(new ProposalsStore(() => adminAuthStore.canReview));
 	const adminAuthStore = initAdminAuthStore(

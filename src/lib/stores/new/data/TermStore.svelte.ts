@@ -1,18 +1,38 @@
 import { getTerms } from '#lib/functions/terms.remote.js';
-import { resolveDefaultTermFromList, resolveInitialTermId } from '#lib/utils/term/term-calendar.js';
+import {
+	resolveDefaultTermFromList,
+	resolveInitialTermId,
+	resolvePlannerDefaultTerm
+} from '#lib/utils/term/term-calendar.js';
 import { parseTermIdFromSearch, syncTermQueryParam } from '#lib/utils/term/term-url.js';
 import type { TermWithCount } from '#lib/utils/types.js';
 import { ACTIVE_TERM_LS_KEY } from '../../store-types';
 
 export default class TermStore {
 	terms = $state<TermWithCount[]>([]);
-	activeTermId = $state<number | null>(null);
+	pickedTermId = $state<number | null>(null);
 	loaded = $state(false);
 	private _init: Promise<void> | null = null;
 
-	activeTerm = $derived(this.terms.find((t) => t.id === this.activeTermId) ?? null);
+	constructor(private isPlannerOpen: () => boolean = () => false) {}
 
-	defaultTermId = $derived(resolveDefaultTermFromList(this.terms)?.id ?? null);
+	visitorDefaultTermId = $derived(resolveDefaultTermFromList(this.terms)?.id ?? null);
+
+	plannerDefaultTermId = $derived(resolvePlannerDefaultTerm(this.terms)?.id ?? null);
+
+	defaultTermId = $derived.by(() =>
+		this.isPlannerOpen() ? this.plannerDefaultTermId : this.visitorDefaultTermId
+	);
+
+	get activeTermId(): number | null {
+		return this.pickedTermId ?? this.defaultTermId;
+	}
+
+	set activeTermId(id: number | null) {
+		this.pickedTermId = id;
+	}
+
+	activeTerm = $derived(this.terms.find((t) => t.id === this.activeTermId) ?? null);
 
 	init = () => (this._init ??= this.load());
 
@@ -28,19 +48,21 @@ export default class TermStore {
 			const stored = storedRaw !== null ? Number(storedRaw) : NaN;
 			const storedId = Number.isFinite(stored) ? stored : null;
 
-			const fallback = resolveDefaultTermFromList(terms);
-
-			this.activeTermId = resolveInitialTermId(terms, {
+			const resolved = resolveInitialTermId(terms, {
 				fromUrl,
 				storedId
 			});
+			const picked =
+				resolved !== null && (resolved === fromUrl || resolved === storedId) ? resolved : null;
+			this.pickedTermId = picked;
 			this.loaded = true;
 
-			syncTermQueryParam(this.activeTermId, fallback?.id ?? null);
+			syncTermQueryParam(picked, this.defaultTermId);
 
-			if (storedId !== null && this.activeTermId !== null && storedId !== this.activeTermId) {
+			if (storedId !== null && storedId !== picked) {
 				try {
-					localStorage.setItem(ACTIVE_TERM_LS_KEY, String(this.activeTermId));
+					if (picked === null) localStorage.removeItem(ACTIVE_TERM_LS_KEY);
+					else localStorage.setItem(ACTIVE_TERM_LS_KEY, String(picked));
 				} catch {
 					// ignore storage failures
 				}
@@ -54,7 +76,7 @@ export default class TermStore {
 		if (typeof window === 'undefined' || !this.loaded) return;
 		const fromUrl = parseTermIdFromSearch(window.location.search);
 		if (fromUrl !== null && this.terms.some((term) => term.id === fromUrl)) {
-			this.activeTermId = fromUrl;
+			this.pickedTermId = fromUrl;
 			try {
 				localStorage.setItem(ACTIVE_TERM_LS_KEY, String(fromUrl));
 			} catch {
@@ -64,7 +86,7 @@ export default class TermStore {
 	};
 
 	setTerm = (id: number) => {
-		this.activeTermId = id;
+		this.pickedTermId = id;
 		try {
 			localStorage.setItem(ACTIVE_TERM_LS_KEY, String(id));
 		} catch {
