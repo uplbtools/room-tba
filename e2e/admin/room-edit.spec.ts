@@ -5,26 +5,20 @@ import { fillAndSaveEditorField, openEntityEditor } from '../helpers/editor';
 import { openRoom } from '../helpers/search';
 
 test.describe('room edit', () => {
-	// waits on: map edit mode (editor shelf, pin drag, entity edit forms)
-	test.fixme('guest sees read-only room without editor form', async ({ page }) => {
+	test('guest sees read-only room without editor form', async ({ page }) => {
 		await page.goto('/');
 		await waitForAppBoot(page);
 		await openRoom(page);
-		await expect(page.locator('.entity-editor-panel')).toHaveCount(0);
+		await expect(page.getByRole('button', { name: /open editor tools/i })).toHaveCount(0);
 	});
 
-	// waits on: map edit mode (editor shelf, pin drag, entity edit forms)
-	test.fixme('admin can save room directions', async ({ page }) => {
+	test('admin can save room directions', async ({ page }) => {
 		await page.goto('/');
 		await waitForAppBoot(page);
 		await loginAsAdmin(page);
 		await openRoom(page);
-		await openEntityEditor(page, 'room');
-		await fillAndSaveEditorField(
-			page,
-			'room-directions-editor',
-			`E2E updated directions ${Date.now()}`
-		);
+		await openEntityEditor(page);
+		await fillAndSaveEditorField(page, 'room-directions', `E2E updated directions ${Date.now()}`);
 		await logout(page);
 	});
 });

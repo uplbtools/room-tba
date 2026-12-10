@@ -9,8 +9,7 @@ test.describe('admin auth', () => {
 		await waitForAppBoot(page);
 	});
 
-	// waits on: admin sign-in dialog flow
-	test.fixme('login via modal', async ({ page }) => {
+	test('login via modal', async ({ page }) => {
 		await loginAsAdminViaModal(page);
 		await expect(page.getByRole('button', { name: /editor/i })).toBeVisible();
 		await logout(page);
@@ -56,8 +55,7 @@ test.describe('admin auth', () => {
 		expect(status).toBe(401);
 	});
 
-	// waits on: admin sign-in dialog flow
-	test.fixme('sign out of all devices revokes cookies issued before', async ({ page, context }) => {
+	test('sign out of all devices revokes cookies issued before', async ({ page, context }) => {
 		await loginViaApi(page, E2E_FIXTURES.users.contributor);
 		const cookies = await context.cookies();
 		const session = cookies.find((cookie) => cookie.name === 'admin_session');

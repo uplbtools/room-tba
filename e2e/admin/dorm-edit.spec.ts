@@ -15,14 +15,9 @@ test.describe('dorm edit', () => {
 		await logout(page);
 	});
 
-	// waits on: map edit mode (editor shelf, pin drag, entity edit forms)
-	test.fixme('admin edits dorm directions', async ({ page }) => {
+	test('admin edits dorm directions', async ({ page }) => {
 		await openDorm(page);
-		await openEntityEditor(page, 'dorm');
-		await fillAndSaveEditorField(
-			page,
-			'dorm-description-editor',
-			`E2E dorm description ${Date.now()}`
-		);
+		await openEntityEditor(page);
+		await fillAndSaveEditorField(page, 'dorm-description', `E2E dorm description ${Date.now()}`);
 	});
 });
