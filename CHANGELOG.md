@@ -1,3 +1,10 @@
+## [2.58.3](https://github.com/uplbtools/room-tba/compare/v2.58.2...v2.58.3) (2026-12-10)
+
+
+### Bug Fixes
+
+* **planner:** Friends replaces the planner after a direct load ([#1720](https://github.com/uplbtools/room-tba/issues/1720)) ([af93348](https://github.com/uplbtools/room-tba/commit/af933487b12c27714716670fa929ed8df86c8cce))
+
 ## [2.38.4](https://github.com/uplbtools/room-tba/compare/v2.38.3...v2.38.4) (2026-11-12)
 
 
