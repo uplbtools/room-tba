@@ -50,4 +50,15 @@ test.describe('planner route', () => {
 		await expect(page.getByRole('dialog', { name: 'Class Planner' })).toBeVisible();
 		await expect(page).toHaveURL(/\/planner(\?|$)/);
 	});
+
+	test('Friends replaces the planner after a direct load', async ({ page }) => {
+		await suppressLandingModal(page);
+		await page.goto('/planner?term=1252');
+		await waitForPlannerBoot(page);
+
+		await page.getByRole('link', { name: /^Friends/ }).click();
+		await page.waitForURL(/\/map\/planner\/friends$/);
+		await expect(page.getByRole('region', { name: 'Start a friends group' })).toBeVisible();
+		await expect(page.getByRole('dialog', { name: 'Class Planner' })).toHaveCount(0);
+	});
 });

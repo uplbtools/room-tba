@@ -14,7 +14,7 @@
 	const plannerStore = getPlannerStore();
 	const termStore = getTermStore();
 	const toastStore = getToast();
-	const ready = browser ? termStore.init().then(plannerStore.init) : null;
+	const ready = browser ? termStore.init().then(plannerStore.init) : new Promise<void>(() => {});
 
 	const programParam = page.url.searchParams.get('program');
 	if (browser && programParam) writeLocalJson(PLANNER_PROGRAM_KEY, programParam.toUpperCase());
