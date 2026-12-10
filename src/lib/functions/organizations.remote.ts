@@ -1,10 +1,19 @@
 import { form, query } from '$app/server';
-import { ListQuerySchema, OrgProposalSchema, TableIdSchema } from '#lib/schema/functions.js';
+import {
+	ListQuerySchema,
+	OrgCreateSchema,
+	OrgProposalSchema,
+	TableIdSchema
+} from '#lib/schema/functions.js';
 import { organizationsTable } from '#lib/server/db/schema.js';
 import { db } from '#lib/utils/db.js';
 import { error } from '@sveltejs/kit';
-import { updateOrganization } from '#lib/services/admin/actions.js';
-import { saveEntityEdit } from '#lib/services/contribution/entity-edit.js';
+import {
+	createOrganization,
+	updateOrganization,
+	type OrgCreateInput
+} from '#lib/services/admin/actions.js';
+import { saveEntityCreate, saveEntityEdit } from '#lib/services/contribution/entity-edit.js';
 import { eq, isNotNull, or } from 'drizzle-orm';
 
 /** Id, name and coordinates of every organization, for the map pins. */
@@ -74,5 +83,17 @@ export const addOrgSuggestion = form(OrgProposalSchema, async ({ meta, body }) =
 		await getOrgById(String(meta.entityId)).refresh();
 		await getMapOrgsData().refresh();
 	}
+	return result;
+});
+
+/** Editors add an organization to the map. Everyone else suggests one for review. */
+export const addOrganization = form(OrgCreateSchema, async ({ meta, body }) => {
+	const result = await saveEntityCreate({
+		entityType: 'create_organization',
+		meta,
+		patch: body,
+		publish: (patch, editedBy) => createOrganization(patch as OrgCreateInput, editedBy)
+	});
+	if (result.published) await getMapOrgsData().refresh();
 	return result;
 });

@@ -1,4 +1,5 @@
 import * as v from 'valibot';
+import { ORG_CATEGORIES } from '#lib/constants/content/categories/org.js';
 import { PLACE_CATEGORIES } from '#lib/constants/content/categories/place.js';
 
 /**
@@ -104,6 +105,28 @@ export const DormCreateSchema = v.object({
 		gender: v.picklist(['Male', 'Female', 'Co-ed'], 'Pick one'),
 		...PinEntries
 	})
+});
+
+export const OrgCreateSchema = v.object({
+	meta: CreateMetaSchema,
+	body: v.pipe(
+		v.object({
+			name: v.pipe(v.string(), v.trim(), v.nonEmpty('Name is empty'), v.maxLength(100)),
+			category: v.picklist(ORG_CATEGORIES, 'Pick a category'),
+			description: v.pipe(v.string(), v.trim()),
+			buildingId: v.optional(v.number()),
+			lat: v.optional(v.number()),
+			lon: v.optional(v.number())
+		}),
+		v.forward(
+			v.check(
+				({ buildingId, lat, lon }) =>
+					buildingId !== undefined || (lat !== undefined && lon !== undefined),
+				'Pick a building or tap the map'
+			),
+			['buildingId']
+		)
+	)
 });
 
 export const BuildingCreateSchema = v.object({
