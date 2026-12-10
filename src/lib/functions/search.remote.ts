@@ -3,6 +3,7 @@ import { lower } from '#lib/server/db/index.js';
 import {
 	aliasesTable,
 	buildingsTable,
+	classesTable,
 	collegesTable,
 	divisionsTable,
 	dormsTable,
@@ -15,7 +16,7 @@ import { db } from '#lib/utils/db.js';
 import { escapeLikePattern } from '#lib/utils/like-escape.js';
 import { normalizeAlias } from '#lib/utils/site.js';
 import type { EntityType } from '#lib/utils/types.d.ts';
-import { like, sql } from 'drizzle-orm';
+import { and, eq, ilike, like, sql } from 'drizzle-orm';
 import { unionAll } from 'drizzle-orm/pg-core';
 import * as v from 'valibot';
 
@@ -126,4 +127,33 @@ export const getUnionSuggestions = query(
 			({ type, id }) => !seen.has(`${type}:${id}`) && seen.add(`${type}:${id}`)
 		);
 	}
+);
+
+/** A few sections of the courses whose code starts with the query. */
+export const getClassSuggestions = query(
+	v.object({
+		termId: v.pipe(v.number(), v.integer()),
+		course: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(16))
+	}),
+	({ termId, course }) =>
+		db
+			.select({
+				id: classesTable.id,
+				courseCode: classesTable.courseCode,
+				section: classesTable.section,
+				type: classesTable.type,
+				schedule: classesTable.schedule,
+				roomId: classesTable.roomId,
+				roomCode: roomsTable.code
+			})
+			.from(classesTable)
+			.leftJoin(roomsTable, eq(roomsTable.id, classesTable.roomId))
+			.where(
+				and(
+					eq(classesTable.termId, termId),
+					ilike(classesTable.courseCode, `${escapeLikePattern(course)}%`)
+				)
+			)
+			.orderBy(classesTable.courseCode, classesTable.section)
+			.limit(5)
 );
