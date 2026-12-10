@@ -76,7 +76,7 @@
     "@astrojs/svelte": "^9.1.6",
     "@astrojs/vercel": "^12.0.0",
     "@aws-sdk/client-s3": "^3.1164.0",
-    "@datadog/browser-rum": "^7.17.0",
+    "@datadog/browser-rum": "^7.19.0",
     "@electric-sql/pglite": "^0.5.16",
     "@esri/wayback-core": "^1.2.0",
     "@lucide/svelte": "^1.87.0",
