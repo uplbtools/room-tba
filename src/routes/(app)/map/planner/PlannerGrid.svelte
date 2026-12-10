@@ -815,7 +815,7 @@
 		pointer-events: none;
 	}
 
-	@media (max-height: 30rem) {
+	@media (max-height: 30rem), (max-width: 640px) {
 		.planner-grid__day-label {
 			top: 0;
 		}

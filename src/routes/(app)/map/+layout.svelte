@@ -527,7 +527,9 @@
 			class="flex min-h-0 grow basis-96 flex-col-reverse items-end justify-end gap-7 self-stretch sm:flex-row"
 		>
 			{@render children()}
-			<MapControlsStack />
+			<div class={['contents', page.route.id === '/(app)/map/planner' && 'max-sm:hidden']}>
+				<MapControlsStack />
+			</div>
 		</div>
 		<div class="-mx-3 -mb-3 self-stretch sm:hidden">
 			<MobileBottomNav />
