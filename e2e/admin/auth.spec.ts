@@ -53,7 +53,7 @@ test.describe('admin auth', () => {
 			});
 			return res.status;
 		});
-		expect(status).toBe(400);
+		expect(status).toBe(401);
 	});
 
 	// waits on: admin sign-in dialog flow
