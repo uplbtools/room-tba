@@ -8,12 +8,16 @@
 	interface Props {
 		children: Snippet;
 		className?: string;
+		label?: string;
 	}
 
-	const { children, className }: Props = $props();
+	const { children, className, label }: Props = $props();
 </script>
 
 <div
+	role={label ? 'dialog' : undefined}
+	aria-modal={label ? 'true' : undefined}
+	aria-label={label}
 	class={cn(
 		'pointer-events-auto max-h-[90%] min-h-96 shrink grow-0 basis-xl overflow-hidden rounded-xl bg-elevated',
 		className
