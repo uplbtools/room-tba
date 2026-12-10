@@ -27,6 +27,7 @@ export const getRoomById = query(TableIdSchema, async (id) => {
 		.select({
 			id: roomsTable.id,
 			code: roomsTable.code,
+			description: roomsTable.description,
 			directions: roomsTable.directions,
 			version: roomsTable.version,
 			buildingId: roomsTable.buildingId,

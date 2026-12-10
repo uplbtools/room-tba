@@ -50,7 +50,16 @@ export async function getEntityHistory(
 // (id, version, updatedAt, joined labels) must never be written back.
 const REVERTABLE_FIELDS: Record<string, string[]> = {
 	building: ['buildingName', 'lat', 'lon', 'buildingType', 'directions', 'imageUrl', 'photos'],
-	room: ['roomCode', 'directions', 'buildingId', 'collegeId', 'divisionId', 'imageUrl', 'photos'],
+	room: [
+		'roomCode',
+		'description',
+		'directions',
+		'buildingId',
+		'collegeId',
+		'divisionId',
+		'imageUrl',
+		'photos'
+	],
 	college: ['collegeName'],
 	division: ['divisionName', 'collegeId'],
 	dorm: [

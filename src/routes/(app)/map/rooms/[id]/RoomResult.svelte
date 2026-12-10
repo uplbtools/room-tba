@@ -31,10 +31,18 @@
 	</header>
 	<ResultActions data={room} name={room.buildingName ?? room.code} label={room.code} />
 	<SuggestEditButton
-		data={{ id: room.id, version: room.version, directions: room.directions ?? '' }}
+		data={{
+			id: room.id,
+			version: room.version,
+			description: room.description ?? '',
+			directions: room.directions ?? ''
+		}}
 	/>
 
 	<EntityLastUpdated entityType="room" entityId={room.id} entityName={room.code} />
+	{#if room.description}
+		<p class="text-sm text-neutral-800">{room.description}</p>
+	{/if}
 	{#if room.directions}
 		<p class="text-sm text-neutral-800">{room.directions}</p>
 	{/if}

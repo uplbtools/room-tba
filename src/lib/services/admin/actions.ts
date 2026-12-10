@@ -217,6 +217,7 @@ export async function getRoomById(id: number): Promise<Room | null> {
 		.select({
 			id: roomsTable.id,
 			code: roomsTable.code,
+			description: roomsTable.description,
 			directions: roomsTable.directions,
 			building: {
 				name: buildingsTable.buildingName,
@@ -272,6 +273,7 @@ export async function getAllRoomsAdmin(): Promise<RoomWithRelations[]> {
 
 export type RoomUpdateInput = {
 	roomCode?: string;
+	description?: string | null;
 	directions?: string | null;
 	buildingId?: number | null;
 	collegeId?: number | null;
@@ -400,6 +402,7 @@ export async function updateRoom(
 ): Promise<Room | null> {
 	const updates: Record<string, unknown> = {};
 	if (input.roomCode !== undefined) updates.roomCode = input.roomCode;
+	if (input.description !== undefined) updates.description = input.description || null;
 	if (input.directions !== undefined) updates.directions = input.directions || null;
 	if (input.buildingId !== undefined) updates.buildingId = input.buildingId ?? null;
 	if (input.collegeId !== undefined) updates.collegeId = input.collegeId ?? null;
