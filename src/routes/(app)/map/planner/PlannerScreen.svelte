@@ -795,6 +795,7 @@
        min-content width and pushes the page sideways on phones. Inner rows
        (tabs, week grid) own their horizontal scrolling; the root never does. */
 		flex: 1 1 auto;
+		align-self: stretch;
 		min-width: 0;
 		min-height: 0;
 		max-width: 100%;
