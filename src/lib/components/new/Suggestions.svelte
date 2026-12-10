@@ -14,12 +14,15 @@
 	import { getSearchInfo } from '#lib/utils/context.js';
 	import { getUnionSuggestions } from '#lib/functions/search.remote.js';
 	import { searchTrail } from '#lib/utils/makiling-trail.js';
+	import { closeMatchQuery } from '#lib/utils/search-suggestions.js';
 
 	const searchInfo = getSearchInfo();
 
-	const suggestionsPromise = $derived.by(() => {
+	const suggestionsPromise = $derived.by(async () => {
 		if (!searchInfo.hasQuery()) return [];
-		return getUnionSuggestions(searchInfo.queryValue);
+		const found = await getUnionSuggestions(searchInfo.queryValue);
+		const stem = closeMatchQuery(searchInfo.queryValue);
+		return found.length === 0 && stem ? getUnionSuggestions(stem) : found;
 	});
 </script>
 

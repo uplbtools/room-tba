@@ -27,6 +27,12 @@ function takeMatches<T>(
 	return out;
 }
 
+/** "PSLH 1" gives "PSLH". Null when the query has no trailing number or nothing would be left. */
+export function closeMatchQuery(query: string): string | null {
+	const stem = query.trim().replace(/[\s-]*\d+[a-z]?$/i, '');
+	return stem.length >= 2 && stem !== query.trim() ? stem : null;
+}
+
 export function buildEntitySuggestions(
 	searchString: string,
 	data: {
