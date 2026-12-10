@@ -48,6 +48,7 @@
 		initOfflineStore,
 		initAnnouncementsStore,
 		initSavedPlacesStore,
+		initMapEditStore,
 		getToast,
 		initEscapeActions,
 		initToast
@@ -60,6 +61,7 @@
 	import PlannerStore from '#lib/stores/new/data/PlannerStore.svelte.js';
 	import AdminAuthStore from '#lib/stores/new/data/AdminAuthStore.svelte.js';
 	import ProposalsStore from '#lib/stores/new/data/ProposalsStore.svelte.js';
+	import MapEditStore from '#lib/stores/new/editor/MapEditStore.svelte.js';
 	import Modal from '#lib/components/new/Modal.svelte';
 	import AdminLoginModal from '#lib/components/AdminLoginModal.svelte';
 	import AccountSettingsModal from '#lib/components/AccountSettingsModal.svelte';
@@ -142,6 +144,7 @@
 	const adminAuthStore = initAdminAuthStore(
 		new AdminAuthStore({ modalStore, plannerStore, proposalsStore })
 	);
+	initMapEditStore(new MapEditStore(() => adminAuthStore.canPublish));
 	const toastStore = getToast();
 
 	const ACCOUNT_ERRORS: Record<string, string> = {

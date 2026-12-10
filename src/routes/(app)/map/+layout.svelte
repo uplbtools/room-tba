@@ -7,6 +7,7 @@
 	import UILayer from './UILayer.svelte';
 	import MapControlsStack from '#lib/components/map-chrome/MapControlsStack.svelte';
 	import ContributionReward from './ContributionReward.svelte';
+	import MapEditBar from './MapEditBar.svelte';
 	import MobileBottomNav from '#lib/components/map-chrome/MobileBottomNav.svelte';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
@@ -536,5 +537,6 @@
 		</div>
 	</UILayer>
 	<UIMap />
+	<MapEditBar />
 	<ContributionReward />
 </main>
