@@ -16,19 +16,16 @@
 	import { dropdownFadeIn, dropdownFadeOut } from '#lib/utils/motion.js';
 	import { registerEphemeralOverlayDismisser } from '#lib/utils/overlay-stack.js';
 	import { registerSearchFocus } from '#lib/utils/search-focus.js';
-	import { getSearchInfo } from '#lib/utils/context.js';
+	import {
+		getAdminAuthStore,
+		getMapEditStore,
+		getModalStore,
+		getProposalsStore,
+		getSearchInfo
+	} from '#lib/utils/context.js';
 	import Suggestions from './Suggestions.svelte';
 	import { getUnionSuggestions } from '#lib/functions/search.remote.js';
 	import { X } from '@lucide/svelte';
-	// import {
-	// 	adminAuthStore,
-	// 	editorChromeStore,
-	// 	mapEditStore,
-	// 	modalStore,
-	// 	proposalsStore,
-	// 	searchInfo,
-	// 	sidePanelStore,
-	// } from "#lib/stores.svelte.js";
 	// import Suggestions from './Suggestions.svelte';
 
 	let searchElement = $state<HTMLInputElement | null>(null);
@@ -113,23 +110,23 @@
 		searchInfo.type === 'result' && searchInfo.category !== null ? 'Close details' : 'Clear search'
 	);
 
-	// function openEditorTools() {
-	// 	searchFocused = false;
-	// 	searchElement?.blur();
-	// 	modalStore.openModal("editor-tools");
-	// }
+	const modalStore = getModalStore();
+	const adminAuthStore = getAdminAuthStore();
+	const proposalsStore = getProposalsStore();
+	const mapEdit = getMapEditStore();
 
-	// const showEditorChrome = $derived(
-	// 	chrome.showEditorShelf &&
-	// 		(adminAuthStore.canPublish || adminAuthStore.canReview),
-	// );
+	const showEditorChrome = $derived(adminAuthStore.canPublish || adminAuthStore.canReview);
+	const editorOpenLabel = $derived(
+		proposalsStore.pendingCount > 0
+			? `Open editor tools, ${proposalsStore.pendingCount} pending`
+			: 'Open editor tools'
+	);
 
-	// const editorChipLabel = $derived(mapEditStore.enabled ? "Editing" : "Editor");
-	// const editorOpenLabel = $derived(
-	// 	proposalsStore.pendingCount > 0
-	// 		? `Open editor tools, ${proposalsStore.pendingCount} pending`
-	// 		: "Open editor tools",
-	// );
+	function openEditorTools() {
+		searchFocused = false;
+		searchElement?.blur();
+		modalStore.openModal('editor-tools');
+	}
 
 	// const showSearchDropdown = $derived(chrome.showSearchSuggestions && searchFocused);
 
@@ -197,31 +194,25 @@
 			<MapPinPlus size={14} aria-hidden="true" />
 			<span>Add</span>
 		</a>
+		{#if showEditorChrome}
+			<button
+				type="button"
+				class="relative flex shrink-0 items-center rounded-full px-2 py-1 {mapEdit.enabled
+					? 'bg-red-900 text-white'
+					: 'bg-neutral-100'}"
+				aria-haspopup="dialog"
+				aria-label={editorOpenLabel}
+				title={mapEdit.enabled ? 'Editing' : 'Editor'}
+				onclick={openEditorTools}
+			>
+				<ShieldCheck size={16} aria-hidden="true" />
+				{#if proposalsStore.pendingCount > 0}
+					<span class="ml-1 text-xs" aria-hidden="true">{proposalsStore.pendingCount}</span>
+				{/if}
+			</button>
+		{/if}
 		<Suggestions />
 	</label>
-
-	<!-- {#if showEditorChrome}
-						<button
-							type="button"
-							class="map-search-chrome__editor-btn"
-							class:map-search-chrome__editor-btn--editing={mapEditStore.enabled}
-							aria-haspopup="dialog"
-							aria-label={editorOpenLabel}
-							title={editorChipLabel}
-							onclick={(event) => {
-								event.preventDefault();
-								event.stopPropagation();
-								openEditorTools();
-							}}
-						>
-							<ShieldCheck size={18} aria-hidden="true" />
-							{#if proposalsStore.pendingCount > 0}
-								<span class="map-search-chrome__editor-badge" aria-hidden="true"
-									>{proposalsStore.pendingCount}</span
-								>
-							{/if}
-						</button>
-					{/if} -->
 
 	<!-- {#if showSearchDropdown}
 				svelte-ignore a11y_interactive_supports_focus

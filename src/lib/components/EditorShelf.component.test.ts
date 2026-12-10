@@ -5,6 +5,7 @@ import AdminAuthStore from '#lib/stores/new/data/AdminAuthStore.svelte.js';
 import PlannerStore from '#lib/stores/new/data/PlannerStore.svelte.js';
 import ProposalsStore from '#lib/stores/new/data/ProposalsStore.svelte.js';
 import type ModalStore from '#lib/stores/new/ui/ModalStore.svelte.js';
+import MapEditStore from '#lib/stores/new/editor/MapEditStore.svelte.js';
 import ToastStore from '#lib/stores/new/ui/ToastStore.svelte.js';
 import { mountAtWidth } from '@test/layout-assertions';
 
@@ -12,6 +13,7 @@ vi.mock('$env/dynamic/public', () => ({ env: {} }));
 vi.mock('#lib/utils/context.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('#lib/utils/context.js')>()),
 	getAdminAuthStore: () => adminAuthStore,
+	getMapEditStore: () => mapEdit,
 	getProposalsStore: () => proposalsStore,
 	getToast: () => toastStore
 }));
@@ -24,6 +26,7 @@ const adminAuthStore: AdminAuthStore = new AdminAuthStore({
 	proposalsStore
 });
 const toastStore = new ToastStore();
+const mapEdit = new MapEditStore(() => adminAuthStore.canPublish);
 
 describe('EditorShelf', () => {
 	beforeEach(() => {
@@ -64,5 +67,22 @@ describe('EditorShelf', () => {
 		adminAuthStore.role = 'editor';
 		render(EditorShelf);
 		expect(screen.queryByRole('button', { name: /manage users/i })).toBeNull();
+	});
+
+	test('map edit toggle flips the store and closes the dialog', async () => {
+		const onclose = vi.fn();
+		mapEdit.close();
+		render(EditorShelf, { props: { onclose } });
+		await fireEvent.click(screen.getByRole('button', { name: /turn on map edit/i }));
+		expect(mapEdit.enabled).toBe(true);
+		expect(onclose).toHaveBeenCalled();
+		await fireEvent.click(screen.getByRole('button', { name: /turn off map edit/i }));
+		expect(mapEdit.enabled).toBe(false);
+	});
+
+	test('contributors who cannot publish get no map edit toggle', () => {
+		adminAuthStore.canPublish = false;
+		render(EditorShelf);
+		expect(screen.queryByRole('button', { name: /map edit/i })).toBeNull();
 	});
 });

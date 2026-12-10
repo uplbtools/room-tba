@@ -1,10 +1,16 @@
 <script lang="ts">
 	import ClipboardCheck from '@lucide/svelte/icons/clipboard-check';
 	import LogOut from '@lucide/svelte/icons/log-out';
+	import Pencil from '@lucide/svelte/icons/pencil';
 	import ShieldCheck from '@lucide/svelte/icons/shield-check';
 	import Settings from '@lucide/svelte/icons/settings';
 	import Users from '@lucide/svelte/icons/users';
-	import { getAdminAuthStore, getProposalsStore, getToast } from '#lib/utils/context.js';
+	import {
+		getAdminAuthStore,
+		getMapEditStore,
+		getProposalsStore,
+		getToast
+	} from '#lib/utils/context.js';
 
 	type Props = {
 		onclose?: () => void;
@@ -15,6 +21,7 @@
 	const adminAuthStore = getAdminAuthStore();
 	const proposalsStore = getProposalsStore();
 	const toastStore = getToast();
+	const mapEdit = getMapEditStore();
 
 	const adminLabel = $derived(adminAuthStore.displayName ?? adminAuthStore.username ?? 'editor');
 	const roleLabel = $derived(
@@ -25,7 +32,13 @@
 				: 'Contributor'
 	);
 
+	function toggleMapEdit() {
+		mapEdit.toggle();
+		onclose?.();
+	}
+
 	async function handleLogout() {
+		mapEdit.close();
 		onclose?.();
 		await adminAuthStore.logout();
 		toastStore.show("You're signed out.", 'info');
@@ -53,6 +66,18 @@
 			<span class="editor-shelf-badge">{proposalsStore.pendingCount} pending</span>
 		{/if}
 	</div>
+
+	{#if adminAuthStore.canPublish}
+		<button
+			type="button"
+			class="editor-shelf-action"
+			aria-pressed={mapEdit.enabled}
+			onclick={toggleMapEdit}
+		>
+			<Pencil size={16} aria-hidden="true" />
+			{mapEdit.enabled ? 'Turn off map edit' : 'Turn on map edit'}
+		</button>
+	{/if}
 
 	{#if adminAuthStore.canReview}
 		<a class="editor-shelf-action" href="/map/admin/suggestions" onclick={onclose}>
