@@ -1,6 +1,11 @@
 import * as v from 'valibot';
 import { describe, expect, test } from 'vitest';
-import { BuildingCreateSchema, DormCreateSchema, RoomProposalSchema } from './functions';
+import {
+	BuildingCreateSchema,
+	DormCreateSchema,
+	OrgCreateSchema,
+	RoomProposalSchema
+} from './functions';
 
 const meta = { entityId: 1, baseVersion: 1, submitterName: 'Test' };
 
@@ -59,5 +64,24 @@ describe('DormCreateSchema', () => {
 		]) {
 			expect(v.safeParse(DormCreateSchema, { meta, body }).success).toBe(false);
 		}
+	});
+});
+
+describe('OrgCreateSchema', () => {
+	const meta = { submitterName: 'Test' };
+	const base = { name: 'ACSS', category: 'student-org', description: '' };
+
+	test('needs a building or a pin', () => {
+		expect(v.safeParse(OrgCreateSchema, { meta, body: { ...base, buildingId: 4 } }).success).toBe(
+			true
+		);
+		expect(
+			v.safeParse(OrgCreateSchema, { meta, body: { ...base, lat: 14.16, lon: 121.24 } }).success
+		).toBe(true);
+		expect(v.safeParse(OrgCreateSchema, { meta, body: base }).success).toBe(false);
+		expect(
+			v.safeParse(OrgCreateSchema, { meta, body: { ...base, category: 'club', buildingId: 4 } })
+				.success
+		).toBe(false);
 	});
 });

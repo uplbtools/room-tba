@@ -113,8 +113,11 @@ export function validateCreateProposalPatch(
 			if (!ORG_CATEGORIES.includes(category as OrgCategory)) {
 				throw new ProposalValidationError('Pick a valid organization category.');
 			}
-			if (typeof patch.lat !== 'number' || typeof patch.lon !== 'number') {
-				throw new ProposalValidationError('Pick a map location for the new organization.');
+			const hasPin = typeof patch.lat === 'number' && typeof patch.lon === 'number';
+			if (!hasPin && !Number.isInteger(patch.buildingId)) {
+				throw new ProposalValidationError(
+					'Pick a building or a map location for the new organization.'
+				);
 			}
 			return;
 		}
