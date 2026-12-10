@@ -1,6 +1,6 @@
 import * as v from 'valibot';
 import { describe, expect, test } from 'vitest';
-import { BuildingCreateSchema, RoomProposalSchema } from './functions';
+import { BuildingCreateSchema, DormCreateSchema, RoomProposalSchema } from './functions';
 
 const meta = { entityId: 1, baseVersion: 1, submitterName: 'Test' };
 
@@ -38,5 +38,26 @@ describe('BuildingCreateSchema', () => {
 			body: { buildingName: ' ', directions: '', lat: 14.16, lon: 121.24 }
 		});
 		expect(noName.success).toBe(false);
+	});
+});
+
+describe('DormCreateSchema', () => {
+	const meta = { submitterName: 'Test' };
+	const pin = { lat: 14.16, lon: 121.24 };
+
+	test('needs a name, a gender and a pin', () => {
+		const ok = v.safeParse(DormCreateSchema, {
+			meta,
+			body: { dormName: 'Kamia', gender: 'Co-ed', ...pin }
+		});
+		expect(ok.success).toBe(true);
+
+		for (const body of [
+			{ dormName: 'Kamia', gender: 'Other', ...pin },
+			{ dormName: 'Kamia', gender: 'Male' },
+			{ dormName: '', gender: 'Male', ...pin }
+		]) {
+			expect(v.safeParse(DormCreateSchema, { meta, body }).success).toBe(false);
+		}
 	});
 });

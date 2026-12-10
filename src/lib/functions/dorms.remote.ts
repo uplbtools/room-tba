@@ -1,22 +1,30 @@
 import { form, query } from '$app/server';
-import { DormProposalSchema, ListQuerySchema, TableIdSchema } from '#lib/schema/functions.js';
+import {
+	DormCreateSchema,
+	DormProposalSchema,
+	ListQuerySchema,
+	TableIdSchema
+} from '#lib/schema/functions.js';
 import { dormsTable } from '#lib/server/db/schema.js';
 import { db } from '#lib/utils/db.js';
 import { error } from '@sveltejs/kit';
-import { updateDorm } from '#lib/services/admin/actions.js';
-import { saveEntityEdit } from '#lib/services/contribution/entity-edit.js';
+import { createDorm, updateDorm, type DormCreateInput } from '#lib/services/admin/actions.js';
+import { saveEntityCreate, saveEntityEdit } from '#lib/services/contribution/entity-edit.js';
 import { eq, isNotNull, or } from 'drizzle-orm';
 
 /** Id, name and coordinates of every dorm, for the map pins. */
 export const getMapDormsData = query(async () => {
-	const rows = await db.select({
-        id: dormsTable.id,
-        version: dormsTable.version,
-        name: dormsTable.dormName,
-        lon: dormsTable.lon,
-        lat: dormsTable.lat,
-        isUpManaged: dormsTable.isUpManaged
-    }).from(dormsTable).where(or(isNotNull(dormsTable.lon), isNotNull(dormsTable.lat)));
+	const rows = await db
+		.select({
+			id: dormsTable.id,
+			version: dormsTable.version,
+			name: dormsTable.dormName,
+			lon: dormsTable.lon,
+			lat: dormsTable.lat,
+			isUpManaged: dormsTable.isUpManaged
+		})
+		.from(dormsTable)
+		.where(or(isNotNull(dormsTable.lon), isNotNull(dormsTable.lat)));
 
 	return rows;
 });
@@ -31,7 +39,7 @@ export const getDormById = query(TableIdSchema, async (id) => {
 });
 
 /** One page of dorms by name, 8 per page. */
-export const getDormsList = query(ListQuerySchema, async(offset = 0) => {
+export const getDormsList = query(ListQuerySchema, async (offset = 0) => {
 	const rows = await db
 		.select()
 		.from(dormsTable)
@@ -39,7 +47,7 @@ export const getDormsList = query(ListQuerySchema, async(offset = 0) => {
 		.limit(8)
 		.offset(8 * offset);
 	return rows;
-})
+});
 
 /** Editors publish a dorm edit. Everyone else files it as a proposal for review. */
 export const addDormSuggestion = form(DormProposalSchema, async ({ meta, body }) => {
@@ -56,5 +64,17 @@ export const addDormSuggestion = form(DormProposalSchema, async ({ meta, body })
 		await getDormById(String(meta.entityId)).refresh();
 		await getMapDormsData().refresh();
 	}
+	return result;
+});
+
+/** Editors add a dorm to the map. Everyone else suggests one for review. */
+export const addDorm = form(DormCreateSchema, async ({ meta, body }) => {
+	const result = await saveEntityCreate({
+		entityType: 'create_dorm',
+		meta,
+		patch: body,
+		publish: (patch, editedBy) => createDorm(patch as DormCreateInput, editedBy)
+	});
+	if (result.published) await getMapDormsData().refresh();
 	return result;
 });

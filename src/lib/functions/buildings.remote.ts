@@ -33,7 +33,6 @@ export const getMapBuildingsData = query(async () => {
 
 /** One building by id. Responds 404 when it doesn't exist. */
 export const getBuildingById = query(TableIdSchema, async (id) => {
-
 	const [buildingData] = await db
 		.select({
 			...getTableColumns(buildingsTable),
@@ -42,7 +41,7 @@ export const getBuildingById = query(TableIdSchema, async (id) => {
 		})
 		.from(buildingsTable)
 		.leftJoin(
-			editorHistoryTable, 
+			editorHistoryTable,
 			and(
 				eq(editorHistoryTable.entityId, buildingsTable.id),
 				eq(editorHistoryTable.entityType, sql`'building'`)
@@ -51,11 +50,11 @@ export const getBuildingById = query(TableIdSchema, async (id) => {
 		.where(eq(buildingsTable.id, id))
 		.orderBy(desc(editorHistoryTable.createdAt));
 	if (!buildingData) error(404, 'Not found');
-	return { ...buildingData};
+	return { ...buildingData };
 });
 
 /** One page of buildings by name, 8 per page. */
-export const getBuildingsList = query(ListQuerySchema, async(offset = 0) => {
+export const getBuildingsList = query(ListQuerySchema, async (offset = 0) => {
 	const rows = await db
 		.select()
 		.from(buildingsTable)
@@ -63,7 +62,7 @@ export const getBuildingsList = query(ListQuerySchema, async(offset = 0) => {
 		.limit(8)
 		.offset(8 * offset);
 	return rows;
-})
+});
 
 /** Editors publish a building edit. Everyone else files it as a proposal for review. */
 export const addBuildingSuggestion = form(BuildingProposalSchema, async ({ meta, body }) => {

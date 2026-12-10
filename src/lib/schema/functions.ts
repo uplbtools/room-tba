@@ -97,6 +97,15 @@ export const PlaceCreateSchema = v.object({
 	})
 });
 
+export const DormCreateSchema = v.object({
+	meta: CreateMetaSchema,
+	body: v.object({
+		dormName: v.pipe(v.string(), v.trim(), v.nonEmpty('Name is empty'), v.maxLength(100)),
+		gender: v.picklist(['Male', 'Female', 'Co-ed'], 'Pick one'),
+		...PinEntries
+	})
+});
+
 export const BuildingCreateSchema = v.object({
 	meta: CreateMetaSchema,
 	body: v.object({
