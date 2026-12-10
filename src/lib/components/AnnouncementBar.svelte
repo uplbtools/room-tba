@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Megaphone from '@lucide/svelte/icons/megaphone';
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 	import X from '@lucide/svelte/icons/x';
 	import { getAnnouncements } from '#lib/functions/announcements.remote.js';
@@ -10,10 +11,19 @@
 
 <svelte:boundary>
 	{#snippet failed()}{/snippet}
-	{@const notice = announcementsStore.critical(await getAnnouncements())}
+	{@const notice = announcementsStore.bar(await getAnnouncements())}
 	{#if notice}
-		<div class="announcement-bar" role="alert">
-			<TriangleAlert size={16} aria-hidden="true" />
+		{@const critical = notice.severity === 'critical'}
+		<div
+			class="announcement-bar"
+			class:announcement-bar--update={!critical}
+			role={critical ? 'alert' : 'status'}
+		>
+			{#if critical}
+				<TriangleAlert size={16} aria-hidden="true" />
+			{:else}
+				<Megaphone size={16} aria-hidden="true" />
+			{/if}
 			<div class="announcement-bar__text">
 				<span class="announcement-bar__title">{notice.title}</span>
 				<span class="announcement-bar__body">{notice.body}</span>
@@ -29,7 +39,7 @@
 				type="button"
 				class="announcement-bar__dismiss"
 				aria-label="Dismiss announcement"
-				onclick={() => announcementsStore.dismissCritical(notice.id)}
+				onclick={() => announcementsStore.dismiss(notice.id)}
 			>
 				<X size={16} aria-hidden="true" />
 			</button>
@@ -50,6 +60,24 @@
 		color: hsl(0, 55%, 22%);
 		border: 2px solid hsl(0, 60%, 45%);
 		border-radius: 0.75rem;
+	}
+
+	.announcement-bar--update {
+		background: var(--theme-blue-soft, hsl(210, 20%, 94%));
+		color: var(--theme-text, hsl(0, 0%, 15%));
+		border: 1px solid var(--theme-blue-border, hsl(210, 30%, 75%));
+	}
+
+	.announcement-bar--update .announcement-bar__body {
+		color: var(--theme-text-muted, hsl(0, 0%, 40%));
+	}
+
+	.announcement-bar--update .announcement-bar__more {
+		border-color: var(--theme-blue-border, hsl(210, 30%, 75%));
+	}
+
+	.announcement-bar > :global(svg) {
+		flex: 0 0 auto;
 	}
 
 	.announcement-bar__text {
