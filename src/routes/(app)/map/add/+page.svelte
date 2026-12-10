@@ -3,6 +3,7 @@
 	import { resolve } from '$app/paths';
 	import InfoPanel from '#lib/components/new/InfoPanel.svelte';
 	import AddBuildingForm from './AddBuildingForm.svelte';
+	import AddDormForm from './AddDormForm.svelte';
 	import AddPlaceForm from './AddPlaceForm.svelte';
 	import { ADD_LABELS, ADD_TYPES } from './types.js';
 
@@ -27,5 +28,7 @@
 		<AddPlaceForm />
 	{:else if type === 'building'}
 		<AddBuildingForm />
+	{:else if type === 'dorm'}
+		<AddDormForm />
 	{/if}
 </InfoPanel>

@@ -1,10 +1,15 @@
 import { form, query } from '$app/server';
-import { DormProposalSchema, ListQuerySchema, TableIdSchema } from '#lib/schema/functions.js';
+import {
+	DormCreateSchema,
+	DormProposalSchema,
+	ListQuerySchema,
+	TableIdSchema
+} from '#lib/schema/functions.js';
 import { dormsTable } from '#lib/server/db/schema.js';
 import { db } from '#lib/utils/db.js';
 import { error } from '@sveltejs/kit';
-import { updateDorm } from '#lib/services/admin/actions.js';
-import { saveEntityEdit } from '#lib/services/contribution/entity-edit.js';
+import { createDorm, updateDorm, type DormCreateInput } from '#lib/services/admin/actions.js';
+import { saveEntityCreate, saveEntityEdit } from '#lib/services/contribution/entity-edit.js';
 import { eq, isNotNull, or } from 'drizzle-orm';
 
 /** Id, name and coordinates of every dorm, for the map pins. */
@@ -56,5 +61,17 @@ export const addDormSuggestion = form(DormProposalSchema, async ({ meta, body })
 		await getDormById(String(meta.entityId)).refresh();
 		await getMapDormsData().refresh();
 	}
+	return result;
+});
+
+/** Editors add a dorm to the map. Everyone else suggests one for review. */
+export const addDorm = form(DormCreateSchema, async ({ meta, body }) => {
+	const result = await saveEntityCreate({
+		entityType: 'create_dorm',
+		meta,
+		patch: body,
+		publish: (patch, editedBy) => createDorm(patch as DormCreateInput, editedBy)
+	});
+	if (result.published) await getMapDormsData().refresh();
 	return result;
 });
