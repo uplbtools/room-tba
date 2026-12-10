@@ -3,7 +3,7 @@ import { campusSearchBox, waitForAppBoot } from '../helpers/app';
 import { searchSuggestions } from '../helpers/search';
 
 test.describe('final exams', () => {
-	// waits on: final exams screen
+	// waits on: final exam suggestions in search
 	test.fixme('final exam suggestion for seeded course', async ({ page }) => {
 		await page.goto('/');
 		await waitForAppBoot(page);

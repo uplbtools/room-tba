@@ -3,7 +3,7 @@ import { E2E_FIXTURES } from '../../scripts/e2e-reset-db';
 import { campusSearchBox } from './app';
 
 export function searchSuggestions(page: Page): Locator {
-	return page.getByRole('listbox', { name: /search suggestions/i });
+	return page.locator('.search-suggestions');
 }
 
 export async function searchAndSelect(page: Page, query: string, optionPattern: RegExp) {

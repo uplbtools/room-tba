@@ -6,7 +6,7 @@ import { E2E_FIXTURES } from '../../scripts/e2e-reset-db';
 // Seeded in scripts/e2e-reset-db.ts: an import row, then an approved
 // suggestion by "E2E Contributor" whose approver login is an email address.
 test.describe('public edit history', () => {
-	// waits on: entity edit history
+	// waits on: place edit history seed rows, the editor credit line and a named Edit history dialog
 	test.fixme('a place card credits its editors and opens the edit history', async ({ page }) => {
 		await page.goto('/');
 		await waitForAppBoot(page);

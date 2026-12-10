@@ -43,8 +43,7 @@ test.describe('campus directory (offices and places)', () => {
 		});
 	});
 
-	// waits on: map pin filter chips
-	test.fixme('searching an office name surfaces a suggestion that selects it', async ({ page }) => {
+	test('searching an office name surfaces a suggestion that selects it', async ({ page }) => {
 		await campusSearchBox(page).fill(E2E_FIXTURES.orgName);
 		const suggestion = searchSuggestions(page)
 			.locator('button.suggestion')
@@ -57,8 +56,7 @@ test.describe('campus directory (offices and places)', () => {
 		});
 	});
 
-	// waits on: map pin filter chips
-	test.fixme('searching a place name surfaces a suggestion that selects it', async ({ page }) => {
+	test('searching a place name surfaces a suggestion that selects it', async ({ page }) => {
 		await campusSearchBox(page).fill(E2E_FIXTURES.placeName);
 		const suggestion = searchSuggestions(page)
 			.locator('button.suggestion')
