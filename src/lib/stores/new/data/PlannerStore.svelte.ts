@@ -30,10 +30,6 @@ function rowToPlannedSection(row: ClassMapValue): PlannedSection | null {
 	};
 }
 
-export type PlannerFriend = { termId: number; name: string; sections: PlannedSection[] };
-
-const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
-
 function normalizeTitle(title: string | null | undefined): string | null {
 	const t = title?.trim().replace(/\s+/g, ' ').toLowerCase();
 	return t ? t : null;
@@ -42,7 +38,6 @@ function normalizeTitle(title: string | null | undefined): string | null {
 export default class PlannerStore {
 	plans = $state<PlannerPlan[]>([]);
 	activePlanIdByTerm = $state<Record<string, string>>({});
-	friends = $state<PlannerFriend[]>([]);
 	myName = $state('');
 	liveClasses = $state.raw<LiveClasses | null>(null);
 	private _hydrated = false;
@@ -69,8 +64,6 @@ export default class PlannerStore {
 		)
 	);
 
-	friendsForTerm = $derived(this.friends.filter((f) => f.termId === this.activeTermId));
-
 	conflicts = $derived(findConflicts(this.activePlan?.sections ?? []));
 
 	init = () => {
@@ -79,12 +72,8 @@ export default class PlannerStore {
 		const state = parsePlanner(localStorage.getItem(PLANNER_LS_KEY));
 		this.plans = state.plans;
 		this.activePlanIdByTerm = state.activePlanIdByTerm;
-		const saved = readLocalJson<{ myName?: unknown; friends?: unknown }>(
-			PLANNER_FRIENDS_LS_KEY,
-			{}
-		);
+		const saved = readLocalJson<{ myName?: unknown }>(PLANNER_FRIENDS_LS_KEY, {});
 		this.myName = typeof saved.myName === 'string' ? saved.myName : '';
-		this.friends = Array.isArray(saved.friends) ? saved.friends : [];
 	};
 
 	/** Keep the classes the AMIS page sent, or ignore a payload that isn't a term's class list. */
@@ -102,32 +91,10 @@ export default class PlannerStore {
 		return overlayLive(live, courseCode, rows);
 	};
 
-	/** Save a group link's members as friends for the term, leaving yourself out. */
-	setFriends = (termId: number, members: { name: string; sections: PlannedSection[] }[]) => {
-		const added = members.filter((m) => !this.myName || !sameName(m.name, this.myName));
-		for (const member of added) {
-			this.friends = this.friends.filter(
-				(f) => f.termId !== termId || !sameName(f.name, member.name)
-			);
-			this.friends.push({ termId, ...member });
-		}
-		this.persistFriends();
-		return added.map((m) => m.name);
-	};
-
-	removeFriend = (termId: number, name: string) => {
-		this.friends = this.friends.filter((f) => f.termId !== termId || f.name !== name);
-		this.persistFriends();
-	};
-
 	setMyName = (name: string) => {
 		this.myName = name.trim();
-		this.persistFriends();
+		writeLocalJson(PLANNER_FRIENDS_LS_KEY, { myName: this.myName });
 	};
-
-	private persistFriends() {
-		writeLocalJson(PLANNER_FRIENDS_LS_KEY, { myName: this.myName, friends: this.friends });
-	}
 
 	/** Add every LEC/LAB row of one offering group. Rows without a natural key are skipped. */
 	addOffering = (rows: ClassMapValue[]) => {

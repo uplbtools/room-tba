@@ -8,7 +8,7 @@
 	import { writeLocalJson } from '#lib/utils/locStorage.js';
 	import { resolveSharedPlan } from '#lib/utils/planner/import-shared.js';
 	import { PLANNER_PROGRAM_KEY } from '#lib/utils/planner/program-courses.js';
-	import { decodeGroup, decodeSharePlan } from '#lib/utils/planner/share-codec.js';
+	import { decodeSharePlan } from '#lib/utils/planner/share-codec.js';
 	import PlannerScreen from './PlannerScreen.svelte';
 
 	const plannerStore = getPlannerStore();
@@ -36,26 +36,6 @@
 		await goto(resolve('map/planner'), { replaceState: true });
 		return true;
 	}
-
-	// Save friends' schedules from a group link (?group=).
-	onMount(async () => {
-		const groupParam = page.url.searchParams.get('group');
-		if (!groupParam) return;
-		const decoded = decodeGroup(groupParam);
-		if (!(await openLink(decoded?.termId)) || !decoded) return;
-		const members = await Promise.all(
-			decoded.members.map(async (member) => ({
-				name: member.name,
-				sections: (await resolveSharedPlan({ termId: decoded.termId, refs: member.refs })).sections
-			}))
-		);
-		const added = plannerStore.setFriends(decoded.termId, members);
-		termStore.setTerm(decoded.termId);
-		toastStore.show(
-			added.length ? `Added ${added.join(', ')}` : "You're the only one in this link so far.",
-			'success'
-		);
-	});
 
 	// Import a plan from a share link (?plan=).
 	onMount(async () => {
