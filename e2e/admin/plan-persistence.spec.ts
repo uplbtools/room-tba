@@ -12,7 +12,13 @@ test.describe("plan persistence (#2)", () => {
     page,
   }) => {
     await page.goto("/");
+    const appSync = page.waitForResponse(
+      (res) =>
+        res.url().endsWith("/api/account/plans") &&
+        res.request().method() === "PUT",
+    );
     await loginAsEditor(page);
+    await appSync;
 
     const blob = {
       v: 1,
