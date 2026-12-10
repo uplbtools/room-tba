@@ -39,7 +39,12 @@
 </div>
 
 <section aria-labelledby="saved-places-saved">
-	<h3 id="saved-places-saved" class="text-sm font-medium text-[hsl(345_75%_31%)]">Saved places</h3>
+	<h3
+		id="saved-places-saved"
+		class="text-sm font-medium text-[var(--theme-accent-text,hsl(345_75%_31%))]"
+	>
+		Saved places
+	</h3>
 	{#if savedPlaces.saved.length === 0}
 		<p class="py-2 text-sm text-neutral-600">Tap Save on any place to keep it here.</p>
 	{:else}
@@ -53,7 +58,10 @@
 
 <section aria-labelledby="saved-places-recent">
 	<div class="flex items-center justify-between">
-		<h3 id="saved-places-recent" class="text-sm font-medium text-[hsl(345_75%_31%)]">
+		<h3
+			id="saved-places-recent"
+			class="text-sm font-medium text-[var(--theme-accent-text,hsl(345_75%_31%))]"
+		>
 			Recently viewed
 		</h3>
 		{#if savedPlaces.recent.length > 0}

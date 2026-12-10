@@ -108,7 +108,7 @@
 		padding: 1.25rem;
 		border-radius: 0.75rem;
 		border: 1px solid hsl(5 30% 88%);
-		background: hsl(5 20% 98%);
+		background: var(--theme-surface, hsl(5 20% 98%));
 	}
 
 	.status {
@@ -125,8 +125,8 @@
 	}
 
 	.status[data-kind='error'] {
-		background: hsl(0 70% 96%);
-		color: hsl(0, 72%, 35%);
+		background: var(--theme-accent-soft, hsl(0 70% 96%));
+		color: var(--theme-accent-text, hsl(0, 72%, 35%));
 	}
 
 	.status[data-kind='info'] {
@@ -145,21 +145,21 @@
 		flex: 1 1 4.5rem;
 		padding: 0.75rem 1rem;
 		border-radius: 0.625rem;
-		border: 1px solid hsl(5 30% 80%);
-		background: white;
+		border: 1px solid var(--theme-accent-border, hsl(5 30% 80%));
+		background: var(--theme-surface, white);
 		font-size: 1.0625rem;
 		font-weight: 700;
-		color: hsl(5, 53%, 32%);
+		color: var(--theme-accent-text, hsl(5, 53%, 32%));
 		cursor: pointer;
 	}
 
 	.amount:hover {
-		background: hsl(5 30% 96%);
+		background: var(--theme-accent-soft, hsl(5 30% 96%));
 	}
 
 	.amount.selected {
-		background: hsl(5, 53%, 32%);
-		border-color: hsl(5, 53%, 32%);
+		background: var(--theme-accent-fill, hsl(5, 53%, 32%));
+		border-color: var(--theme-accent-text, hsl(5, 53%, 32%));
 		color: white;
 	}
 
@@ -170,11 +170,11 @@
 		gap: 0.5rem;
 		padding: 0 0.75rem;
 		border-radius: 0.625rem;
-		border: 1px solid hsl(5 30% 80%);
-		background: white;
+		border: 1px solid var(--theme-accent-border, hsl(5 30% 80%));
+		background: var(--theme-surface, white);
 		font-size: 0.8125rem;
 		font-weight: 600;
-		color: hsl(0, 0%, 40%);
+		color: var(--theme-text-muted, hsl(0, 0%, 40%));
 	}
 
 	.custom input {
@@ -185,7 +185,7 @@
 		padding: 0.75rem 0;
 		font-size: 1.0625rem;
 		font-weight: 700;
-		color: hsl(5, 53%, 32%);
+		color: var(--theme-accent-text, hsl(5, 53%, 32%));
 		background: transparent;
 	}
 
@@ -195,13 +195,13 @@
 		gap: 0.375rem;
 		font-size: 0.8125rem;
 		font-weight: 600;
-		color: hsl(0, 0%, 40%);
+		color: var(--theme-text-muted, hsl(0, 0%, 40%));
 	}
 
 	.message input {
 		padding: 0.625rem 0.75rem;
 		border-radius: 0.625rem;
-		border: 1px solid hsl(5 30% 80%);
+		border: 1px solid var(--theme-accent-border, hsl(5 30% 80%));
 		font-size: 0.9375rem;
 	}
 
@@ -209,7 +209,7 @@
 		padding: 0.875rem 1rem;
 		border-radius: 0.625rem;
 		border: none;
-		background: hsl(5, 53%, 32%);
+		background: var(--theme-accent-fill, hsl(5, 53%, 32%));
 		color: white;
 		font-size: 1.0625rem;
 		font-weight: 700;
@@ -217,7 +217,7 @@
 	}
 
 	.submit:hover:not(:disabled) {
-		background: hsl(5, 53%, 40%);
+		background: var(--theme-accent-fill, hsl(5, 53%, 40%));
 	}
 
 	.submit:disabled {
@@ -228,7 +228,7 @@
 	.fineprint {
 		margin: 0;
 		font-size: 0.8125rem;
-		color: hsl(0, 0%, 40%);
+		color: var(--theme-text-muted, hsl(0, 0%, 40%));
 		line-height: 1.55;
 	}
 </style>

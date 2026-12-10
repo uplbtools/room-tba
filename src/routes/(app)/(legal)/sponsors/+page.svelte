@@ -130,7 +130,7 @@
 		padding: 1rem;
 		border-radius: 0.75rem;
 		border: 1px solid hsl(5 30% 88%);
-		background: hsl(5 20% 98%);
+		background: var(--theme-surface, hsl(5 20% 98%));
 		text-decoration: none;
 		color: inherit;
 	}
@@ -155,13 +155,13 @@
 
 	.card__name {
 		font-weight: 700;
-		color: hsl(5, 53%, 32%);
+		color: var(--theme-accent-text, hsl(5, 53%, 32%));
 	}
 
 	.card__tagline {
 		font-size: 0.875rem;
 		font-weight: 400;
-		color: hsl(0, 0%, 38%);
+		color: var(--theme-text-2, hsl(0, 0%, 38%));
 	}
 
 	.grid {

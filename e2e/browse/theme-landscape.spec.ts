@@ -3,10 +3,7 @@ import { suppressLandingModal, waitForAppBoot } from '../helpers/app';
 
 /** Jakob audit macros 13 (dark mode) and 14 (phone landscape). */
 test.describe('appearance and landscape', () => {
-	// waits on: dark theme
-	test.fixme('follows system dark before first paint and keeps a Settings override', async ({
-		page
-	}) => {
+	test('follows system dark before first paint and keeps a Settings override', async ({ page }) => {
 		await page.emulateMedia({ colorScheme: 'dark' });
 		await suppressLandingModal(page);
 		await page.goto('/');

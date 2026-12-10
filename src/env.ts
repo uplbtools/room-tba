@@ -12,4 +12,6 @@ export const variables = defineEnvVars({
 	PUBLIC_GOOGLE_MAPS_API_KEY: { public: true, schema: (input) => input ?? '' },
 	ADMIN_SESSION_SECRET: {schema: (input) => input ?? ""},
 	ADMIN_PASSWORD: {schema: (input) => input ?? ""},
+	TURNSTILE_SECRET_KEY: { schema: (input) => input ?? '' },
+	TURNSTILE_ALLOW_UNCONFIGURED: { schema: (input) => input ?? '' },
 });

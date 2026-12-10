@@ -207,7 +207,7 @@
 	.find__use {
 		min-height: 2rem;
 		padding: 0.375rem 0.75rem;
-		border: 1px solid hsl(5, 53%, 62%);
+		border: 1px solid var(--theme-accent-border, hsl(5, 53%, 62%));
 		border-radius: 999px;
 		background: var(--theme-accent-soft, hsl(5, 53%, 97%));
 		color: var(--theme-accent-text, hsl(5, 53%, 30%));

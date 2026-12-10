@@ -37,7 +37,7 @@
 	.coverage-modal-note {
 		margin: 0;
 		font-size: 0.875rem;
-		color: hsl(0, 0%, 40%);
+		color: var(--theme-text-muted, hsl(0, 0%, 40%));
 	}
 
 	.coverage-modal-body {

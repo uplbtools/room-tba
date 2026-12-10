@@ -898,11 +898,11 @@
 	}
 
 	.capacity-badge {
-		color: hsl(0, 0%, 30%);
+		color: var(--theme-text-2, hsl(0, 0%, 30%));
 	}
 
 	.up-badge {
-		color: hsl(5, 53%, 32%);
+		color: var(--theme-accent-text, hsl(5, 53%, 32%));
 	}
 
 	.private-badge {
@@ -923,7 +923,7 @@
 	}
 
 	.no-results {
-		color: #666;
+		color: var(--theme-text-muted, #666);
 		font-size: 0.875rem;
 		text-align: center;
 		padding: 1rem 0;

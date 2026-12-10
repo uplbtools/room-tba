@@ -149,7 +149,10 @@
 	class:search-mobile-active={mobileSearchActive}
 	class:search-query-active={searchInfo.queryValue.trim() !== ''}
 >
-	<label class="pointer-events-auto relative flex basis-96 gap-3 bg-white px-4 py-3" for="search">
+	<label
+		class="pointer-events-auto relative flex basis-96 gap-3 bg-elevated px-4 py-3"
+		for="search"
+	>
 		<SearchIcon size={20} />
 		<label class="sr-only" for="search">Search campus</label>
 		<input
@@ -466,7 +469,7 @@
 		border: none;
 		border-radius: 999px;
 		background: transparent;
-		color: #111;
+		color: var(--theme-text, #111);
 		opacity: 0;
 		pointer-events: none;
 		cursor: pointer;
@@ -496,7 +499,7 @@
 		padding: 0.75rem 1rem;
 		border: 1.5px solid transparent;
 		border-radius: 999px;
-		background: #fff;
+		background: var(--theme-surface, #fff);
 		box-shadow: var(--shadow-search, 0 1px 3.5px rgb(58 58 71 / 0.2));
 		transition:
 			border-color var(--motion-duration-micro, 200ms) ease,
@@ -509,7 +512,7 @@
 	.search-root.mobile-shell .map-search-chrome--mobile-redesign .map-search-chrome__pill input {
 		font-size: 0.875rem;
 		font-weight: 500;
-		color: #111;
+		color: var(--theme-text, #111);
 		transition: font-size var(--motion-duration-micro, 200ms) ease;
 	}
 
@@ -596,7 +599,7 @@
 	}
 
 	.search-root.mobile-shell.search-mobile-active {
-		background: #fff;
+		background: var(--theme-surface, #fff);
 		pointer-events: auto;
 	}
 
@@ -620,7 +623,7 @@
 	.search-root.mobile-shell.search-mobile-active .map-search-chrome__pill {
 		min-height: 2.75rem;
 		padding: 0.625rem 1rem;
-		border-color: #d34825;
+		border-color: var(--theme-accent-border, #d34825);
 		box-shadow: none;
 	}
 
@@ -656,9 +659,9 @@
 		width: var(--map-search-chrome-width, min(31rem, calc(100vw - 15rem)));
 		max-width: 100%;
 		min-width: min(22rem, 100%);
-		border: 1px solid var(--map-chrome-border, hsl(5 10% 68%));
+		border: 1px solid var(--map-chrome-border, var(--theme-border-strong, hsl(5 10% 68%)));
 		border-radius: var(--map-chrome-radius, 1rem);
-		background-color: var(--map-chrome-surface, hsl(5 20% 97%));
+		background-color: var(--map-chrome-surface, var(--theme-surface-2, hsl(5 20% 97%)));
 		box-shadow:
 			0 1px 3px hsla(0, 0%, 0%, 0.12),
 			0 4px 12px hsla(0, 0%, 0%, 0.16),
@@ -711,9 +714,9 @@
 		height: 2.75rem;
 		min-width: 2.75rem;
 		min-height: 2.75rem;
-		border: 1px solid var(--map-chrome-border, hsl(0, 0%, 58%));
+		border: 1px solid var(--map-chrome-border, var(--theme-border-strong, hsl(0, 0%, 58%)));
 		border-radius: 999px;
-		background-color: var(--map-chrome-surface, rgba(255, 255, 255, 0.98));
+		background-color: var(--map-chrome-surface, var(--theme-surface, rgba(255, 255, 255, 0.98)));
 		color: hsl(160, 84%, 22%);
 		cursor: pointer;
 		pointer-events: auto;
@@ -734,7 +737,7 @@
 	/* Pinned Planner chip reuses .map-chrome-chip; keep it maroon and collapse
      to icon-only on narrow screens so it always fits beside the search input. */
 	/* .map-search-chrome__planner-btn {
-		color: hsl(5, 53%, 32%);
+		color: var(--theme-accent-text, hsl(5, 53%, 32%));
 	}
 
 	@media (max-width: 30rem) {
@@ -765,7 +768,7 @@
 		height: 1rem;
 		padding: 0 0.2rem;
 		border-radius: 999px;
-		background: hsl(5, 65%, 42%);
+		background: var(--theme-accent-fill, hsl(5, 65%, 42%));
 		color: white;
 		font-size: 0.5625rem;
 		font-weight: 700;
@@ -780,19 +783,19 @@
 		min-width: 0;
 		min-height: 2rem;
 		padding: 0.25rem 0.5rem;
-		border: 1px solid hsl(0, 0%, 88%);
+		border: 1px solid var(--theme-border, hsl(0, 0%, 88%));
 		border-radius: 999px;
-		background-color: hsl(0, 0%, 97%);
+		background-color: var(--theme-surface-2, hsl(0, 0%, 97%));
 	}
 
 	.search-root.mobile-shell .map-search-chrome__pill {
 		border-color: transparent;
-		background-color: hsl(0, 0%, 96%);
+		background-color: var(--theme-surface-2, hsl(0, 0%, 96%));
 	}
 
 	.search-icon {
 		flex: 0 0 auto;
-		color: hsl(0, 0%, 28%);
+		color: var(--theme-text-2, hsl(0, 0%, 28%));
 	}
 
 	.map-search-chrome__pill input {
@@ -801,7 +804,7 @@
 		border: none;
 		outline: none;
 		font-size: 0.875rem;
-		color: #18181b;
+		color: var(--theme-text, #18181b);
 		background: transparent;
 		text-overflow: ellipsis;
 	}
@@ -811,7 +814,7 @@
 	}
 
 	.map-search-chrome__pill input::placeholder {
-		color: #6b6b6b;
+		color: var(--theme-text-muted, #6b6b6b);
 	}
 
 	.clear-btn {
@@ -826,7 +829,7 @@
 		min-width: 2.75rem;
 		min-height: 2.75rem;
 		cursor: pointer;
-		color: hsl(0, 0%, 28%);
+		color: var(--theme-text-2, hsl(0, 0%, 28%));
 		border-radius: 999px;
 		padding: 0.125rem;
 	}
@@ -837,7 +840,7 @@
 	}
 
 	.clear-btn:focus-visible {
-		outline: 2px solid #7b1113;
+		outline: 2px solid var(--theme-accent-text, #7b1113);
 		outline-offset: 1px;
 	}
 
@@ -849,7 +852,7 @@
 		width: 100%;
 		max-width: 100%;
 		overflow: hidden;
-		border-top: 1px solid var(--map-chrome-divider, hsl(5 12% 88%));
+		border-top: 1px solid var(--map-chrome-divider, var(--theme-border, hsl(5 12% 88%)));
 	}
 
 	.search-root.search-suggestions-open:not(.mobile-shell) .map-search-chrome__bar,
@@ -913,8 +916,8 @@
 		padding: 0 0.65rem;
 		border: none;
 		border-radius: 999px;
-		background: #feeaea;
-		color: #8d1437;
+		background: var(--theme-accent-soft, #feeaea);
+		color: var(--theme-accent-text, #8d1437);
 		font: inherit;
 		font-size: 0.8125rem;
 		font-weight: 600;
@@ -925,7 +928,7 @@
 	}
 
 	.search-root:not(.mobile-shell) .map-search-chrome--redesign .map-search-chrome__add:hover {
-		background: #fcdada;
+		background: var(--theme-accent-soft, #fcdada);
 	}
 
 	.search-root:not(.mobile-shell) .map-search-chrome--redesign .map-search-chrome__pill {
@@ -937,7 +940,7 @@
 		padding: 0.35rem 0.4rem 0.35rem 0.95rem;
 		border: none;
 		border-radius: 999px;
-		background: #fff;
+		background: var(--theme-surface, #fff);
 		box-shadow: var(--shadow-search, 0 1px 3.5px rgb(58 58 71 / 0.2));
 	}
 
@@ -946,7 +949,7 @@
 		.map-search-chrome__pill
 		:global(.search-icon) {
 		flex-shrink: 0;
-		color: #332529;
+		color: var(--theme-text, #332529);
 	}
 
 	.search-root:not(.mobile-shell)
@@ -962,7 +965,7 @@
 		font-size: 0.8125rem;
 		font-weight: 600;
 		line-height: 1.2;
-		color: #000;
+		color: var(--theme-text, #000);
 	}
 
 	.search-root:not(.mobile-shell)
@@ -989,7 +992,7 @@
 		margin-top: 0.5rem;
 		border: none;
 		border-radius: 1.25rem;
-		background: #fff;
+		background: var(--theme-surface, #fff);
 		box-shadow: var(--shadow-results, 0 2px 6px rgb(36 37 46 / 0.2));
 		overflow: hidden;
 	}
@@ -1038,7 +1041,7 @@
 		:global(.suggestion .text) {
 		font-size: 0.9375rem;
 		font-weight: 600;
-		color: #1a1a1a;
+		color: var(--theme-text, #1a1a1a);
 	}
 
 	.search-root:not(.mobile-shell)
@@ -1046,7 +1049,7 @@
 		.map-search-chrome__suggestions
 		:global(.suggestion-remove) {
 		width: 2.25rem;
-		color: #8a8a98;
+		color: var(--theme-text-muted, #8a8a98);
 	}
 
 	.search-root:not(.mobile-shell) .map-search-chrome--redesign :global(.map-filter-chips) {

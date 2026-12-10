@@ -17,5 +17,8 @@
 			? "That link doesn't match a place on the UPLB campus map."
 			: 'The page hit an error. Try again in a moment.'}
 	</p>
-	<a class="mt-6 inline-block font-semibold text-[hsl(5,53%,32%)]" href="/map">Back to the map</a>
+	<a
+		class="mt-6 inline-block font-semibold text-[var(--theme-accent-text,hsl(5,53%,32%))]"
+		href="/map">Back to the map</a
+	>
 </main>

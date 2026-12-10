@@ -15,7 +15,7 @@
 
 <div
 	class={cn(
-		'pointer-events-auto max-h-[90%] min-h-96 shrink grow-0 basis-xl overflow-hidden rounded-xl bg-white',
+		'pointer-events-auto max-h-[90%] min-h-96 shrink grow-0 basis-xl overflow-hidden rounded-xl bg-elevated',
 		className
 	)}
 	in:scale|global={{

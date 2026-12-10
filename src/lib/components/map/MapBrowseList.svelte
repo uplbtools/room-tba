@@ -60,7 +60,7 @@
 
 	.map-browse__empty {
 		margin: 0;
-		color: hsl(0, 0%, 45%);
+		color: var(--theme-text-muted, hsl(0, 0%, 45%));
 		font-size: 0.8125rem;
 		line-height: 1.5;
 	}
@@ -81,14 +81,14 @@
 	}
 
 	.map-browse__list a {
-		color: hsl(5, 53%, 32%);
+		color: var(--theme-accent-text, hsl(5, 53%, 32%));
 		font-size: 0.875rem;
 		font-weight: 600;
 		text-decoration: none;
 	}
 
 	.map-browse__description {
-		color: hsl(0, 0%, 45%);
+		color: var(--theme-text-muted, hsl(0, 0%, 45%));
 		font-size: 0.75rem;
 	}
 </style>
