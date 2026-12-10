@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { getPlannerBlockColor } from '#lib/utils/schedule-renderer.js';
 	import { sectionBlocks } from '#lib/utils/planner/conflicts.js';
 	import { alternativeOfferings } from '#lib/utils/planner/alternatives.js';
 	import { blockShape } from '#lib/utils/planner/block-shape.js';
@@ -32,29 +33,6 @@
 
 	const DAYS = ['M', 'T', 'W', 'Th', 'F', 'S'];
 	const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-	const COURSE_COLORS = [
-		'#1565C0',
-		'#C2185B',
-		'#2E7D32',
-		'#E65100',
-		'#6A1B9A',
-		'#00838F',
-		'#455A64',
-		'#4E342E',
-		'#558B2F',
-		'#283593',
-		'#EF6C00',
-		'#00695C'
-	];
-	const courseColors = $derived(
-		new Map(
-			[...new Set(sections.map((s) => s.courseCode))].map((code, i) => [
-				code,
-				COURSE_COLORS[i % COURSE_COLORS.length]
-			])
-		)
-	);
-
 	const allBlocks = $derived([
 		...sections.flatMap((s) => sectionBlocks(s)),
 		...alternatives.flatMap((row) =>
@@ -372,6 +350,21 @@
 </script>
 
 <div>
+	<div class="planner-legend" aria-label="Block colors">
+		<span class="planner-legend__item">
+			<span class="planner-legend__dot" style:background-color={getPlannerBlockColor('LEC')}></span>
+			Lecture
+		</span>
+		<span class="planner-legend__item">
+			<span class="planner-legend__dot" style:background-color={getPlannerBlockColor('LAB')}></span>
+			Lab
+		</span>
+		<span class="planner-legend__item">
+			<span class="planner-legend__dot" style:background-color={getPlannerBlockColor('RCT')}></span>
+			Recitation
+		</span>
+	</div>
+
 	{#if overflows}
 		<p class="planner-grid__scroll-hint" aria-hidden="true">Swipe for more days →</p>
 	{/if}
@@ -414,7 +407,7 @@
 								<button
 									type="button"
 									class="planner-block__label"
-									style:background-color={courseColors.get(block.courseCode)}
+									style:background-color={getPlannerBlockColor(block.type)}
 									style:clip-path={block.clip}
 									style:--pt={(block.textTop - block.boxTop) / 60}
 									style:--pb={(block.boxBottom - block.textBottom) / 60}
@@ -517,6 +510,29 @@
 <style>
 	/* Mobile-only affordance that the week grid scrolls sideways (hidden on
      desktop, where all six days already fit). */
+	.planner-legend {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem 1rem;
+		padding: 0.375rem 0.125rem;
+		font-size: 0.75rem;
+		color: var(--theme-text-2, hsl(0, 0%, 35%));
+	}
+
+	.planner-legend__item {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.375rem;
+		font-weight: 600;
+	}
+
+	.planner-legend__dot {
+		width: 0.75rem;
+		height: 0.75rem;
+		border-radius: 0.1875rem;
+		flex: 0 0 auto;
+	}
+
 	.planner-grid__scroll-hint {
 		display: none;
 		align-items: center;
@@ -814,6 +830,16 @@
 	/* --- Mobile (phones): bigger text, taller rows, wider day columns, and a
      horizontally-scrollable week grid instead of a squeezed six-up view. --- */
 	@media (max-width: 640px) {
+		.planner-legend {
+			gap: 0.375rem 1.25rem;
+			font-size: 0.8125rem;
+		}
+
+		.planner-legend__dot {
+			width: 0.875rem;
+			height: 0.875rem;
+		}
+
 		.planner-grid__scroll-hint {
 			display: flex;
 		}
