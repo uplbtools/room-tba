@@ -63,6 +63,8 @@ type ClassMapValue = {
 	schedule: string[] | null;
 	directions: string | null;
 	courseTitle: string | null;
+	/** Instructor initials from AMIS, e.g. "JPDC, AMB". */
+	instructorInitials?: string | null;
 	roomId: number | null;
 	termId: number | null;
 	id: number;

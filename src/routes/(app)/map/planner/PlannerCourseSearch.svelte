@@ -244,6 +244,7 @@
 														course={offering.courseCode}
 														section={row.section ?? ''}
 														type={row.type ?? ''}
+														initials={row.instructorInitials}
 													/>
 												{/each}
 												{#each offeringParts(offering) as part, i (i)}

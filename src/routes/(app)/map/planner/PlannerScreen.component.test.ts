@@ -165,6 +165,12 @@ describe('PlannerScreen', () => {
 		expect(onOpenGradeSim).toHaveBeenCalledWith({ term: 1252, codes: ['CMSC 128'] });
 	});
 
+	test('lists stored instructor initials next to a planned section', async () => {
+		plannerStore.addOffering([row({ instructorInitials: 'JPDC' })]);
+		render(PlannerScreen);
+		expect(await screen.findByText('JPDC')).toBeTruthy();
+	});
+
 	test('plan tabs switch between plans', async () => {
 		plannerStore.addOffering([row({})]);
 		plannerStore.createPlan();
