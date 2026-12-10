@@ -1,7 +1,7 @@
 <script lang="ts">
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import { isHttpError } from '@sveltejs/kit';
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import {
 		getGroup,
@@ -131,6 +131,7 @@
 	}
 
 	async function check() {
+		await tick();
 		void friends.publishAll();
 		void loadMe();
 		if (document.visibilityState !== 'visible') return;
