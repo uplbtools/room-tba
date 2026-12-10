@@ -1,4 +1,5 @@
 <script lang="ts">
+	import EntitySkeleton from '#lib/components/EntitySkeleton.svelte';
 	import { afterNavigate } from '$app/navigation';
 	import { navigating } from '$app/state';
 	import { getBuildingById } from '#lib/functions/buildings.remote.js';
@@ -39,7 +40,9 @@
 			failed to load
 		{/snippet}
 		{#snippet pending()}
-			Loading...
+			<div class="p-6">
+				<EntitySkeleton variant="detail" />
+			</div>
 		{/snippet}
 		<BuildingResult building={await building} />
 	</svelte:boundary>
