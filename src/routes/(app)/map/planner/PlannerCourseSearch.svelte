@@ -15,6 +15,8 @@
 	import type { ClassMapValue } from '#lib/utils/types.js';
 	import AmisInstructor from './AmisInstructor.svelte';
 
+	const { externalProgram = '' }: { externalProgram?: string } = $props();
+
 	const plannerStore = getPlannerStore();
 	const termStore = getTermStore();
 	const toastStore = getToast();
@@ -31,7 +33,7 @@
 		...new Set((plannerStore.activePlan?.sections ?? []).map((s) => s.courseCode))
 	]);
 
-	let programCode = $state(readLocalJson<string>(PLANNER_PROGRAM_KEY, ''));
+	let programCode = $derived(externalProgram || readLocalJson<string>(PLANNER_PROGRAM_KEY, ''));
 
 	function pickProgram(code: string) {
 		programCode = code;
