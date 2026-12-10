@@ -186,7 +186,7 @@
 
 	.suggestion-row:hover .suggestion,
 	.suggestion-row:focus-within .suggestion {
-		background-color: hsl(0, 0%, 95%);
+		background-color: var(--theme-surface-2, hsl(0, 0%, 95%));
 	}
 
 	.suggestion {
@@ -215,7 +215,7 @@
 		}
 
 		.suggestion-row:active .suggestion {
-			background-color: hsl(0, 0%, 97%);
+			background-color: var(--theme-surface-2, hsl(0, 0%, 97%));
 		}
 	}
 
@@ -229,20 +229,20 @@
 		width: 2rem;
 		cursor: pointer;
 		border-radius: 0.5rem;
-		color: #52525b;
+		color: var(--theme-text-2, #52525b);
 	}
 
 	.suggestion-remove:hover,
 	.suggestion-remove:focus-visible {
-		background-color: hsl(0, 0%, 90%);
-		color: #18181b;
+		background-color: var(--theme-surface-2, hsl(0, 0%, 90%));
+		color: var(--theme-text, #18181b);
 	}
 
 	:global(.icon) {
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		color: #18181b;
+		color: var(--theme-text, #18181b);
 		flex-shrink: 0;
 	}
 
@@ -254,14 +254,14 @@
 		flex: 1 1 auto;
 		min-width: 0;
 		font-size: 0.875rem;
-		color: #18181b;
+		color: var(--theme-text, #18181b);
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 
 	.text-secondary {
-		color: #52525b;
+		color: var(--theme-text-2, #52525b);
 	}
 
 	.text-secondary::before {
@@ -270,12 +270,12 @@
 
 	.text .match {
 		font-weight: 700;
-		color: #18181b;
+		color: var(--theme-text, #18181b);
 	}
 
 	.text .rest {
 		font-weight: 400;
-		color: #8b8b96;
+		color: var(--theme-text-muted, #8b8b96);
 	}
 
 	@media (max-width: 48rem) {

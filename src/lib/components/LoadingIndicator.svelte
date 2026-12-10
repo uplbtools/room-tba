@@ -66,7 +66,11 @@
 		width: 3rem;
 		height: 3rem;
 		border-radius: 0.875rem;
-		background: linear-gradient(160deg, hsl(5, 58%, 40%), hsl(5, 55%, 27%));
+		background: linear-gradient(
+			160deg,
+			var(--theme-accent-fill, hsl(5, 58%, 40%)),
+			hsl(5, 55%, 27%)
+		);
 		box-shadow:
 			0 1px 0 hsla(0, 0%, 100%, 0.25) inset,
 			0 6px 16px hsla(5, 60%, 25%, 0.3);

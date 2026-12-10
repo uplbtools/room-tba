@@ -14,7 +14,7 @@
 	// import { getAllBuildings } from '#lib/functions/buildings.remote.js';
 	import * as maplibre from 'maplibre-gl';
 	import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-	import { getMapStore, getSearchInfo } from '#lib/utils/context.js';
+	import { getMapStore, getSearchInfo, getThemeStore } from '#lib/utils/context.js';
 	import UserLocationMarker from './UserLocationMarker.svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -24,6 +24,7 @@
 
 	const map = getMapStore();
 	const searchInfo = getSearchInfo();
+	const theme = getThemeStore();
 </script>
 
 <div class="map-container">
@@ -33,7 +34,7 @@
 		onload={(instance) => map.setZoomLevel(instance.getZoom())}
 		onzoom={(event) => map.setZoomLevel(event.target.getZoom())}
 		onclick={(event) => map.pickPin(event.lngLat)}
-		style={'https://tiles.openfreemap.org/styles/positron'}
+		style={`https://tiles.openfreemap.org/styles/${theme.resolved === 'dark' ? 'dark' : 'positron'}`}
 		class="map"
 	>
 		<!-- Location indicator for the user -->
@@ -4495,9 +4496,9 @@ let selectedEventRouteStops = $derived.by(() => {
 		padding: 0.25rem 0.25rem 0.25rem 0.625rem;
 		border: 1px solid hsla(160, 52%, 32%, 0.35);
 		border-radius: 999px;
-		background: rgba(255, 255, 255, 0.94);
+		background: var(--theme-surface, rgba(255, 255, 255, 0.94));
 		backdrop-filter: blur(12px);
-		color: hsl(0, 0%, 12%);
+		color: var(--theme-text, hsl(0, 0%, 12%));
 		font-size: 0.8125rem;
 		box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
 		pointer-events: auto;
@@ -4527,7 +4528,7 @@ let selectedEventRouteStops = $derived.by(() => {
 		display: block;
 		min-width: 0;
 		overflow: hidden;
-		color: hsl(0, 0%, 24%);
+		color: var(--theme-text-2, hsl(0, 0%, 24%));
 		font-size: 0.75rem;
 		line-height: 1.25;
 		text-overflow: ellipsis;
@@ -4593,9 +4594,9 @@ let selectedEventRouteStops = $derived.by(() => {
 		padding: 0.25rem 0.25rem 0.25rem 0.625rem;
 		border: 1px solid hsla(5, 53%, 32%, 0.35);
 		border-radius: 999px;
-		background: rgba(255, 255, 255, 0.96);
+		background: var(--theme-surface, rgba(255, 255, 255, 0.96));
 		backdrop-filter: blur(12px);
-		color: hsl(0, 0%, 12%);
+		color: var(--theme-text, hsl(0, 0%, 12%));
 		font-size: 0.8125rem;
 		box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
 		pointer-events: auto;
@@ -4609,7 +4610,7 @@ let selectedEventRouteStops = $derived.by(() => {
 	}
 
 	.event-placement-copy strong {
-		color: #7b1113;
+		color: var(--theme-accent-text, #7b1113);
 		font-size: 0.78rem;
 		line-height: 1.15;
 	}
@@ -4618,7 +4619,7 @@ let selectedEventRouteStops = $derived.by(() => {
 		display: block;
 		min-width: 0;
 		overflow: hidden;
-		color: hsl(0, 0%, 24%);
+		color: var(--theme-text-2, hsl(0, 0%, 24%));
 		font-size: 0.75rem;
 		line-height: 1.25;
 		text-overflow: ellipsis;
@@ -4631,7 +4632,7 @@ let selectedEventRouteStops = $derived.by(() => {
 		padding: 0.3125rem 0.625rem;
 		border: none;
 		border-radius: 999px;
-		background: #7b1113;
+		background: var(--theme-accent-fill, #7b1113);
 		color: white;
 		cursor: pointer;
 		font: inherit;
@@ -4641,7 +4642,7 @@ let selectedEventRouteStops = $derived.by(() => {
 	}
 
 	.event-placement-cancel:hover:not(:disabled) {
-		background: #5f0d0f;
+		background: var(--theme-accent-fill, #5f0d0f);
 	}
 
 	.event-placement-cancel:disabled {
@@ -4668,7 +4669,7 @@ let selectedEventRouteStops = $derived.by(() => {
 		padding: 0.25rem 0.375rem 0.25rem 0.625rem;
 		border: 1px solid hsla(160, 52%, 32%, 0.35);
 		border-radius: 999px;
-		background: rgba(255, 255, 255, 0.96);
+		background: var(--theme-surface, rgba(255, 255, 255, 0.96));
 		backdrop-filter: blur(12px);
 		box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
 		pointer-events: auto;
@@ -4683,7 +4684,7 @@ let selectedEventRouteStops = $derived.by(() => {
 		min-width: 0;
 		margin: 0;
 		overflow: hidden;
-		color: hsl(0, 0%, 24%);
+		color: var(--theme-text-2, hsl(0, 0%, 24%));
 		font-size: 0.75rem;
 		font-weight: 500;
 		line-height: 1.25;
@@ -4737,11 +4738,11 @@ let selectedEventRouteStops = $derived.by(() => {
 	}
 
 	.edit-dock-action.cancel {
-		background: #7b1113;
+		background: var(--theme-accent-fill, #7b1113);
 	}
 
 	.edit-dock-action.cancel:hover:not(:disabled) {
-		background: #5f0d0f;
+		background: var(--theme-accent-fill, #5f0d0f);
 	}
 
 	.measure-waypoint {
@@ -4770,7 +4771,7 @@ let selectedEventRouteStops = $derived.by(() => {
 	.addition-draft-pin {
 		width: 1.125rem;
 		height: 1.125rem;
-		background-color: hsl(5, 53%, 42%);
+		background-color: var(--theme-accent-fill, hsl(5, 53%, 42%));
 		border: 3px solid white;
 		border-radius: 50% 50% 50% 0;
 		transform: rotate(-45deg);
@@ -4797,7 +4798,7 @@ let selectedEventRouteStops = $derived.by(() => {
 		height: 0.7rem;
 		border: 2px solid white;
 		border-radius: 999px;
-		background: #7b1113;
+		background: var(--theme-accent-fill, #7b1113);
 		box-shadow:
 			0 0 0 0.14rem rgba(123, 17, 19, 0.22),
 			0 0.15rem 0.35rem rgba(0, 0, 0, 0.24);
@@ -4857,7 +4858,7 @@ let selectedEventRouteStops = $derived.by(() => {
 		padding: 0.22rem 0.35rem 0.22rem 0.22rem;
 		border: 2px solid white;
 		border-radius: 999px;
-		background: #7b1113;
+		background: var(--theme-accent-fill, #7b1113);
 		color: white;
 		cursor: grab;
 		line-height: 1;
@@ -4969,7 +4970,7 @@ let selectedEventRouteStops = $derived.by(() => {
 		overflow: hidden;
 		border: 2px solid white;
 		border-radius: 1rem;
-		background: white;
+		background: var(--theme-surface, white);
 		box-shadow:
 			0 0 0 0.16rem rgba(123, 17, 19, 0.28),
 			0 0.55rem 1.15rem rgba(0, 0, 0, 0.34);
@@ -4981,7 +4982,7 @@ let selectedEventRouteStops = $derived.by(() => {
 		justify-content: space-between;
 		gap: 0.45rem;
 		padding: 0.42rem 0.45rem 0.42rem 0.6rem;
-		background: #7b1113;
+		background: var(--theme-accent-fill, #7b1113);
 		color: white;
 	}
 
@@ -5034,7 +5035,7 @@ let selectedEventRouteStops = $derived.by(() => {
 	.event-stack-list {
 		display: grid;
 		gap: 1px;
-		background: #eee1e1;
+		background: var(--theme-accent-soft, #eee1e1);
 	}
 
 	.event-stack-item {
@@ -5044,19 +5045,19 @@ let selectedEventRouteStops = $derived.by(() => {
 		align-items: center;
 		gap: 0.45rem;
 		padding: 0.42rem 0.5rem;
-		background: white;
-		color: #18181b;
+		background: var(--theme-surface, white);
+		color: var(--theme-text, #18181b);
 		cursor: pointer;
 	}
 
 	.event-stack-item:hover,
 	.event-stack-item:focus-visible,
 	.event-stack-item.active {
-		background: #fdf3f3;
+		background: var(--theme-accent-soft, #fdf3f3);
 	}
 
 	.event-stack-item:focus-visible {
-		outline: 2px solid #7b1113;
+		outline: 2px solid var(--theme-accent-text, #7b1113);
 		outline-offset: -2px;
 	}
 
@@ -5069,15 +5070,15 @@ let selectedEventRouteStops = $derived.by(() => {
 
 	.event-stack-thumb {
 		object-fit: contain;
-		background: hsl(0, 0%, 96%);
+		background: var(--theme-surface-2, hsl(0, 0%, 96%));
 	}
 
 	.event-stack-icon {
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		background: #fdf3f3;
-		color: #7b1113;
+		background: var(--theme-accent-soft, #fdf3f3);
+		color: var(--theme-accent-text, #7b1113);
 	}
 
 	.event-stack-copy {
@@ -5088,7 +5089,7 @@ let selectedEventRouteStops = $derived.by(() => {
 
 	.event-stack-title {
 		overflow: hidden;
-		color: #7b1113;
+		color: var(--theme-accent-text, #7b1113);
 		font-size: 0.76rem;
 		font-weight: 900;
 		line-height: 1.15;
@@ -5097,7 +5098,7 @@ let selectedEventRouteStops = $derived.by(() => {
 	}
 
 	.event-stack-meta {
-		color: #71717a;
+		color: var(--theme-text-muted, #71717a);
 		font-size: 0.62rem;
 		font-weight: 800;
 		line-height: 1;
@@ -5136,7 +5137,7 @@ let selectedEventRouteStops = $derived.by(() => {
 		justify-content: center;
 		border: 2px solid white;
 		border-radius: 50%;
-		background: #7b1113;
+		background: var(--theme-accent-fill, #7b1113);
 		color: white;
 		font-size: 0.72rem;
 		font-weight: 800;
@@ -5151,8 +5152,8 @@ let selectedEventRouteStops = $derived.by(() => {
 		width: max-content;
 		padding: 0.25rem 0.5rem;
 		border-radius: 0.5rem;
-		background: white;
-		color: #18181b;
+		background: var(--theme-surface, white);
+		color: var(--theme-text, #18181b);
 		font-size: 0.72rem;
 		font-weight: 700;
 		opacity: 0;
@@ -5189,7 +5190,7 @@ let selectedEventRouteStops = $derived.by(() => {
 	}
 
 	.schedule-route-stop-pin.routed {
-		background: #7b1113;
+		background: var(--theme-accent-fill, #7b1113);
 	}
 
 	.schedule-route-stop-pin.focused,
@@ -5202,7 +5203,7 @@ let selectedEventRouteStops = $derived.by(() => {
 	}
 
 	.schedule-route-stop-pin:focus-visible {
-		outline: 2px solid #7b1113;
+		outline: 2px solid var(--theme-accent-text, #7b1113);
 		outline-offset: 3px;
 	}
 
@@ -5215,8 +5216,8 @@ let selectedEventRouteStops = $derived.by(() => {
 		max-width: 12rem;
 		padding: 0.25rem 0.5rem;
 		border-radius: 0.5rem;
-		background: white;
-		color: #18181b;
+		background: var(--theme-surface, white);
+		color: var(--theme-text, #18181b);
 		font-size: 0.72rem;
 		font-weight: 700;
 		opacity: 0;
@@ -5280,7 +5281,7 @@ let selectedEventRouteStops = $derived.by(() => {
 	}
 
 	.jeepney-stop-pin:focus-visible {
-		outline: 2px solid hsl(5, 53%, 32%);
+		outline: 2px solid var(--theme-accent-text, hsl(5, 53%, 32%));
 		outline-offset: 2px;
 	}
 
@@ -5293,8 +5294,8 @@ let selectedEventRouteStops = $derived.by(() => {
 		bottom: calc(100% + 0.4rem);
 		left: 50%;
 		translate: -50% 0;
-		background-color: white;
-		color: hsl(0, 0%, 15%);
+		background-color: var(--theme-surface, white);
+		color: var(--theme-text, hsl(0, 0%, 15%));
 		border-radius: 0.5rem;
 		padding: 0.25rem 0.5rem;
 		font-size: 0.75rem;

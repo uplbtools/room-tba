@@ -84,7 +84,7 @@
 
 	.entity-photo-upload__label {
 		margin: 0;
-		color: #3d3437;
+		color: var(--theme-text-2, #3d3437);
 		font-size: 0.875rem;
 		font-weight: 650;
 	}
@@ -104,7 +104,7 @@
 
 	.entity-photo-upload__credit {
 		margin: -0.125rem 0 0;
-		color: #6b6265;
+		color: var(--theme-text-muted, #6b6265);
 		font-size: 0.6875rem;
 	}
 

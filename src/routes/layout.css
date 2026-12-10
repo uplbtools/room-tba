@@ -40,3 +40,91 @@
 		}
 	}
 }
+
+@media screen {
+	:root[data-theme='dark'] {
+		color-scheme: dark;
+
+		--color-page: hsl(20, 8%, 11%);
+		--color-card: hsl(20, 7%, 15%);
+		--color-elevated: hsl(20, 7%, 17%);
+		--color-border: hsl(20, 7%, 26%);
+		--color-border-input: hsl(20, 7%, 40%);
+		--color-ink: hsl(30, 12%, 91%);
+		--color-body: hsl(30, 7%, 78%);
+		--color-muted: hsl(30, 7%, 68%);
+		--color-ok: hsl(145, 50%, 60%);
+		--color-bad: hsl(0, 80%, 74%);
+		--color-warn: hsl(38, 85%, 62%);
+		--color-info: hsl(206, 80%, 72%);
+
+		--shadow-sm: 0 1px 2px hsl(0 0% 0% / 0.3);
+		--shadow-md: 0 2px 4px hsl(0 0% 0% / 0.3), 0 10px 24px hsl(0 0% 0% / 0.35);
+		--shadow-lg: 0 4px 10px hsl(0 0% 0% / 0.35), 0 20px 44px hsl(0 0% 0% / 0.45);
+
+		--color-neutral-50: #1f1b1a;
+		--color-neutral-100: #2a2625;
+		--color-neutral-200: #36312f;
+		--color-neutral-300: #47413e;
+		--color-neutral-400: #7a716d;
+		--color-neutral-500: #9a928d;
+		--color-neutral-600: #b3ada8;
+		--color-neutral-700: #cbc7c3;
+		--color-neutral-800: #e0dcd8;
+		--color-neutral-900: #ebe8e5;
+		--color-neutral-950: #f5f3f1;
+		--color-red-50: #3a2422;
+		--color-red-200: #6b3a35;
+		--color-red-600: #f28888;
+		--color-red-700: #f28888;
+		--color-red-900: #f4a0a0;
+		--color-amber-50: #3a3020;
+		--color-amber-300: #7a6233;
+		--color-amber-900: #f0b44c;
+		--color-blue-50: #1f2b3d;
+		--color-blue-700: #7ebff1;
+
+		--theme-surface: #211d1c;
+		--theme-surface-2: #2a2625;
+		--theme-surface-3: #36312f;
+		--theme-surface-translucent: rgb(33 29 28 / 0.9);
+		--theme-surface-faint: rgb(33 29 28 / 0.35);
+		--theme-text: #ebe8e5;
+		--theme-text-2: #cbc7c3;
+		--theme-text-muted: #b3ada8;
+		--theme-text-faint: #8e8580;
+		--theme-border: #47413e;
+		--theme-border-strong: #7a716d;
+		--theme-accent-text: #f2a69c;
+		--theme-accent-soft: #3a2422;
+		--theme-accent-border: #8a4a44;
+		--theme-accent-fill: #a8362b;
+		--theme-danger-text: #f28888;
+		--theme-amber-text: #f0b44c;
+		--theme-amber-soft: #3a3020;
+		--theme-amber-border: #7a6233;
+		--theme-green-text: #66cc90;
+		--theme-green-soft: #1d332b;
+		--theme-green-border: #3c6b58;
+		--theme-blue-text: #7ebff1;
+		--theme-blue-soft: #1f2b3d;
+		--theme-blue-border: #40597d;
+		--theme-purple-text: #d7b4f2;
+		--theme-purple-soft: #33263d;
+		--theme-purple-border: #634a78;
+	}
+
+	:where(:root[data-theme='dark']) {
+		background: var(--theme-surface);
+		color: var(--theme-text);
+	}
+
+	:root[data-theme='dark'] .maplibregl-ctrl-attrib {
+		background: var(--theme-surface-translucent);
+		color: var(--theme-text-2);
+	}
+
+	:root[data-theme='dark'] .maplibregl-ctrl-attrib a {
+		color: var(--theme-text);
+	}
+}

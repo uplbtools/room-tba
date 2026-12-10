@@ -94,7 +94,7 @@
 	>
 		<button
 			type="button"
-			class="absolute inset-0 -z-100 h-full w-full cursor-pointer bg-neutral-900/50 backdrop-blur-xs"
+			class="absolute inset-0 -z-100 h-full w-full cursor-pointer bg-black/50 backdrop-blur-xs"
 			aria-label="Close dialog"
 			onclick={handleOverlayClick}
 			// transition:fade={overlayFade(reducedMotion.current)}
@@ -176,11 +176,11 @@
 	:global(hr) {
 		margin: 1rem 0;
 		border-width: 2px;
-		border-color: hsl(0, 0%, 90%);
+		border-color: var(--theme-border, hsl(0, 0%, 90%));
 		border-style: solid;
 	}
 	:global(mark) {
-		background-color: hsl(5, 53%, 90%);
+		background-color: var(--theme-accent-soft, hsl(5, 53%, 90%));
 	}
 	.review-modal-scroll {
 		min-height: 0;
@@ -194,7 +194,7 @@
 		flex: 0 1 64rem;
 		max-height: 90dvh;
 		min-height: 0;
-		background-color: white;
+		background-color: var(--theme-surface, white);
 		z-index: inherit;
 		border-radius: 1rem;
 		padding: 0.5rem;
@@ -206,7 +206,7 @@
 			right: 0.25rem;
 			top: 0.25rem;
 			z-index: 1;
-			background-color: #fff;
+			background-color: var(--theme-surface, #fff);
 		}
 	}
 	/* Task-focused dialogs (review queue, changelog) take most of the screen. */

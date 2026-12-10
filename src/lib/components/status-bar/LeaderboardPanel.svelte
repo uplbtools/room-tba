@@ -103,7 +103,7 @@
 	>
 		{#each WINDOWS as option (option.value)}
 			<label
-				class="flex min-h-10 cursor-pointer items-center justify-center rounded-full px-2 text-center text-sm leading-tight text-neutral-600 has-checked:bg-white has-checked:font-semibold has-checked:text-neutral-950 has-checked:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-red-900"
+				class="flex min-h-10 cursor-pointer items-center justify-center rounded-full px-2 text-center text-sm leading-tight text-neutral-600 has-checked:bg-elevated has-checked:font-semibold has-checked:text-neutral-950 has-checked:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-red-900"
 			>
 				<input
 					type="radio"
@@ -211,7 +211,7 @@
 
 		{#if me}
 			<div
-				class="sticky bottom-0 bg-white pt-1 [@media(max-height:500px)]:static"
+				class="sticky bottom-0 bg-elevated pt-1 [@media(max-height:500px)]:static"
 				aria-label="Your rank"
 				role="group"
 			>

@@ -158,7 +158,7 @@
 	}
 
 	.map-entity-pin.building {
-		background-color: hsl(5, 53%, 32%);
+		background-color: var(--theme-accent-fill, hsl(5, 53%, 32%));
 	}
 
 	.map-entity-pin.dorm {
@@ -197,7 +197,7 @@
 		width: 100%;
 		height: 100%;
 		border-radius: 50%;
-		outline: 0.125rem solid hsl(5, 53%, 40%);
+		outline: 0.125rem solid var(--theme-accent-text, hsl(5, 53%, 40%));
 		outline-offset: 0.125rem;
 	}
 
@@ -293,7 +293,7 @@
 	}
 
 	.map-entity-pin.failed {
-		outline: 0.16rem solid hsl(0, 72%, 51%);
+		outline: 0.16rem solid var(--theme-accent-border, hsl(0, 72%, 51%));
 		outline-offset: 0.15rem;
 	}
 
@@ -348,7 +348,7 @@
 	}
 
 	.map-entity-pin:hover.building {
-		background-color: hsl(5, 53%, 40%);
+		background-color: var(--theme-accent-fill, hsl(5, 53%, 40%));
 	}
 
 	.map-entity-pin:hover.dorm {
@@ -380,8 +380,8 @@
 		z-index: 1;
 		width: max-content;
 		border-radius: 0.5rem;
-		background-color: white;
-		color: black;
+		background-color: var(--theme-surface, white);
+		color: var(--theme-text, black);
 		line-height: initial;
 		opacity: 0;
 		padding: 0.25rem 0.75rem;
@@ -391,7 +391,7 @@
 	}
 
 	.map-entity-pin.active.building .pin-label {
-		background-color: hsl(5, 53%, 32%);
+		background-color: var(--theme-accent-fill, hsl(5, 53%, 32%));
 		color: white;
 	}
 

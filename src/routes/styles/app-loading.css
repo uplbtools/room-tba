@@ -13,7 +13,7 @@
 	justify-content: center;
 	padding: 1.5rem;
 	pointer-events: auto;
-	background-color: hsl(5, 22%, 96%);
+	background-color: var(--theme-surface-2, hsl(5, 22%, 96%));
 	background-image: url("/uplb-bg.webp");
 	background-size: cover;
 	background-position: center;
@@ -50,7 +50,7 @@
 	width: 4.25rem;
 	height: 4.25rem;
 	border-radius: 1.25rem;
-	background: linear-gradient(160deg, hsl(5, 58%, 40%), hsl(5, 55%, 27%));
+	background: linear-gradient(160deg, var(--theme-accent-fill, hsl(5, 58%, 40%)), hsl(5, 55%, 27%));
 	box-shadow:
 		0 1px 0 hsla(0, 0%, 100%, 0.25) inset,
 		0 10px 24px hsla(5, 60%, 25%, 0.35),
@@ -164,9 +164,9 @@
 
 .app-boot-error__button {
 	padding: 0.6rem 1rem;
-	border: 1px solid hsl(5, 28%, 78%);
+	border: 1px solid var(--theme-accent-border, hsl(5, 28%, 78%));
 	border-radius: 0.625rem;
-	background: hsl(0, 0%, 100%);
+	background: var(--theme-surface, hsl(0, 0%, 100%));
 	color: var(--app-loading-ink);
 	font: inherit;
 	font-size: 0.875rem;

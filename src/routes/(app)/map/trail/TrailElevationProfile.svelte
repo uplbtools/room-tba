@@ -88,7 +88,7 @@
 	<path class="fill-none stroke-green-700 stroke-2" d={linePath} />
 	{#each markedStops as stop (stop.id)}
 		<circle
-			class={stop.id === selectedStopId ? 'fill-green-700' : 'fill-white stroke-green-700'}
+			class={stop.id === selectedStopId ? 'fill-green-700' : 'fill-elevated stroke-green-700'}
 			cx={x(stop.distanceMeters)}
 			cy={y(stop.elevationMeters)}
 			r={stop.id === selectedStopId ? 5 : 4}

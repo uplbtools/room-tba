@@ -717,7 +717,7 @@
 		gap: 0.25rem 0.625rem;
 		margin: 0 0 0.5rem;
 		font-size: 0.75rem;
-		color: hsl(0, 0%, 42%);
+		color: var(--theme-text-muted, hsl(0, 0%, 42%));
 	}
 
 	.entity-review-shortcut {
@@ -729,14 +729,14 @@
 
 	.entity-review-shortcuts kbd {
 		padding: 0.05rem 0.3rem;
-		border: 1px solid hsl(0, 0%, 80%);
+		border: 1px solid var(--theme-border, hsl(0, 0%, 80%));
 		border-bottom-width: 2px;
 		border-radius: 4px;
-		background: hsl(0, 0%, 98%);
+		background: var(--theme-surface, hsl(0, 0%, 98%));
 		font-family: inherit;
 		font-size: 0.6875rem;
 		font-weight: 700;
-		color: hsl(0, 0%, 28%);
+		color: var(--theme-text-2, hsl(0, 0%, 28%));
 	}
 
 	.entity-review-undo {
@@ -768,7 +768,7 @@
 		padding: 0.25rem 0.65rem;
 		border: 1px solid hsl(140, 35%, 55%);
 		border-radius: 999px;
-		background: white;
+		background: var(--theme-surface, white);
 		color: hsl(140, 60%, 20%);
 		font: inherit;
 		font-size: 0.75rem;
@@ -781,13 +781,13 @@
 	}
 
 	.entity-review-undo-actions .entity-review-undo-now {
-		border-color: hsl(0, 0%, 80%);
-		color: hsl(0, 0%, 35%);
+		border-color: var(--theme-border, hsl(0, 0%, 80%));
+		color: var(--theme-text-2, hsl(0, 0%, 35%));
 	}
 
 	.entity-review-item--focused {
 		border-radius: 6px;
-		outline: 2px solid hsl(5, 53%, 40%);
+		outline: 2px solid var(--theme-accent-text, hsl(5, 53%, 40%));
 		outline-offset: 1px;
 	}
 
@@ -797,10 +797,10 @@
 
 	.entity-review-preview-toggle {
 		padding: 0.2rem 0.55rem;
-		border: 1px solid hsl(0, 0%, 78%);
+		border: 1px solid var(--theme-border, hsl(0, 0%, 78%));
 		border-radius: 999px;
-		background: white;
-		color: hsl(0, 0%, 22%);
+		background: var(--theme-surface, white);
+		color: var(--theme-text, hsl(0, 0%, 22%));
 		font: inherit;
 		font-size: 0.75rem;
 		font-weight: 700;
@@ -808,13 +808,13 @@
 	}
 
 	.entity-review-preview-toggle:hover {
-		background: hsl(0, 0%, 96%);
+		background: var(--theme-surface-2, hsl(0, 0%, 96%));
 	}
 
 	.entity-review-preview-loading {
 		margin: 0.375rem 0 0;
 		font-size: 0.8rem;
-		color: hsl(0, 0%, 40%);
+		color: var(--theme-text-muted, hsl(0, 0%, 40%));
 	}
 
 	.entity-review-batch {
@@ -825,9 +825,9 @@
 		gap: 0.375rem;
 		margin-bottom: 0.5rem;
 		padding: 0.375rem 0.5rem;
-		border: 1px solid hsl(0, 0%, 88%);
+		border: 1px solid var(--theme-border, hsl(0, 0%, 88%));
 		border-radius: 8px;
-		background: hsl(0, 0%, 98%);
+		background: var(--theme-surface, hsl(0, 0%, 98%));
 	}
 
 	.entity-review-batch-actions {
@@ -838,10 +838,10 @@
 
 	.entity-review-batch-actions button {
 		padding: 0.3rem 0.6rem;
-		border: 1px solid hsl(0, 0%, 78%);
+		border: 1px solid var(--theme-border, hsl(0, 0%, 78%));
 		border-radius: 999px;
-		background: white;
-		color: hsl(0, 0%, 16%);
+		background: var(--theme-surface, white);
+		color: var(--theme-text, hsl(0, 0%, 16%));
 		font: inherit;
 		font-size: 0.8rem;
 		font-weight: 700;
@@ -864,8 +864,8 @@
 	}
 
 	.entity-review-batch-actions .entity-review-batch-reject {
-		border-color: hsl(0, 70%, 78%);
-		color: hsl(0, 70%, 32%);
+		border-color: var(--theme-accent-border, hsl(0, 70%, 78%));
+		color: var(--theme-accent-text, hsl(0, 70%, 32%));
 	}
 
 	.entity-review-select-all {
@@ -874,20 +874,20 @@
 		gap: 0.375rem;
 		font-size: 0.8rem;
 		font-weight: 600;
-		color: hsl(0, 0%, 30%);
+		color: var(--theme-text-2, hsl(0, 0%, 30%));
 		cursor: pointer;
 		min-width: 0;
 	}
 
 	.entity-review-selected-count {
 		font-weight: 500;
-		color: hsl(0, 0%, 42%);
+		color: var(--theme-text-muted, hsl(0, 0%, 42%));
 	}
 
 	.entity-review-bulk-note {
 		margin-bottom: 0.5rem;
 		padding: 0.5rem;
-		border: 1px solid hsl(0, 0%, 88%);
+		border: 1px solid var(--theme-border, hsl(0, 0%, 88%));
 		border-radius: 8px;
 	}
 
@@ -943,20 +943,20 @@
 	}
 
 	.entity-review-row summary:focus-visible {
-		outline: 2px solid hsl(5, 53%, 40%);
+		outline: 2px solid var(--theme-accent-text, hsl(5, 53%, 40%));
 		outline-offset: 2px;
 	}
 
 	.entity-review-summary-meta {
 		font-size: 0.75rem;
-		color: hsl(0, 0%, 40%);
+		color: var(--theme-text-muted, hsl(0, 0%, 40%));
 	}
 
 	.entity-review-badge {
 		padding: 0 0.3125rem;
 		border-radius: 999px;
-		background: hsl(0, 0%, 92%);
-		color: hsl(0, 0%, 25%);
+		background: var(--theme-surface-2, hsl(0, 0%, 92%));
+		color: var(--theme-text-2, hsl(0, 0%, 25%));
 		font-size: 0.6875rem;
 		font-weight: 700;
 	}
@@ -1017,7 +1017,7 @@
 	}
 
 	.entity-review-diff-old {
-		color: hsl(0 0% 45%);
+		color: var(--theme-text-muted, hsl(0 0% 45%));
 		overflow-wrap: anywhere;
 	}
 
@@ -1034,6 +1034,6 @@
 		margin-left: 0.25rem;
 		font-weight: 400;
 		font-size: 0.6875rem;
-		color: hsl(0, 0%, 50%);
+		color: var(--theme-text-muted, hsl(0, 0%, 50%));
 	}
 </style>
