@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, test } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { getClassesByCourseCode } from '#lib/functions/classes.remote.js';
 import PlannerStore from './new/data/PlannerStore.svelte.js';
 import { PLANNER_LS_KEY } from './store-types.js';
 import type { ClassMapValue } from '#lib/utils/types.js';
@@ -16,6 +17,8 @@ const row = (overrides: Partial<ClassMapValue>): ClassMapValue => ({
 	termId: 1252,
 	...overrides
 });
+
+vi.mock('#lib/functions/classes.remote.js', () => ({ getClassesByCourseCode: vi.fn() }));
 
 describe('PlannerStore', () => {
 	beforeEach(() => {
@@ -337,5 +340,27 @@ describe('PlannerStore', () => {
 		expect(again.myName).toBe('Ana');
 		again.removeFriend(1252, 'ben');
 		expect(again.friendsForTerm).toEqual([]);
+	});
+
+	test('AMIS classes replace the database list for their term only', async () => {
+		vi.mocked(getClassesByCourseCode).mockResolvedValue([row({ id: 9, roomId: 5 })] as never);
+		const store = makeStore();
+		const amis = {
+			course_code: 'CMSC 128',
+			course: { title: 'Software Engineering' },
+			section: 'AB-2L',
+			type: 'LEC',
+			facility_id: 'ICS MH2',
+			class_dates: [{ date: 'MW', start_time: '9:00AM', end_time: '10:00AM' }]
+		};
+		store.setLiveClasses({ term: 1252, classes: [amis] });
+		expect((await store.classesByCourseCode(1252, 'CMSC 128')).map((r) => r.section)).toEqual([
+			'AB-2L'
+		]);
+		expect((await store.classesByCourseCode(1253, 'CMSC 128')).map((r) => r.section)).toEqual([
+			'AB-1L'
+		]);
+		store.setLiveClasses({ term: 'x', classes: [amis] });
+		expect(store.liveClasses?.termId).toBe(1252);
 	});
 });

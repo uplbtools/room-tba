@@ -12,7 +12,6 @@
 	import { fullScreenDismiss, fullScreenReveal } from '#lib/utils/motion.js';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { getClassesByCourseCode } from '#lib/functions/classes.remote.js';
 	import { getFinalExams } from '#lib/functions/final-exams.remote.js';
 	import { getPlannerStore, getSearchInfo, getTermStore, getToast } from '#lib/utils/context.js';
 	import {
@@ -83,7 +82,7 @@
 			codes.map((code) =>
 				termId == null
 					? { code, rows: [] as ClassMapValue[], ok: false }
-					: getClassesByCourseCode({ termId, courseCode: code }).then(
+					: plannerStore.classesByCourseCode(termId, code).then(
 							(rows) => ({ code, rows, ok: true }),
 							() => ({ code, rows: [] as ClassMapValue[], ok: false })
 						)

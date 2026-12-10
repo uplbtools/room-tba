@@ -1,3 +1,4 @@
+import { getClassesByCourseCode } from '#lib/functions/classes.remote.js';
 import type { ClassMapValue } from '#lib/utils/types.js';
 import {
 	offeringGroupKey,
@@ -5,6 +6,11 @@ import {
 	resolveParentLecture
 } from '#lib/utils/class-offering-groups.js';
 import { findConflicts } from '#lib/utils/planner/conflicts.js';
+import {
+	overlayLive,
+	parseLiveClasses,
+	type LiveClasses
+} from '#lib/utils/planner/live-classes.js';
 import { mergePlannerState, parsePlanner, serializePlanner } from '#lib/utils/planner/persist.js';
 import type { PlannedSection, PlannerPlan } from '#lib/utils/planner/types.js';
 import { sectionNaturalKey } from '#lib/utils/planner/types.js';
@@ -37,6 +43,7 @@ export default class PlannerStore {
 	activePlanIdByTerm = $state<Record<string, string>>({});
 	friends = $state<PlannerFriend[]>([]);
 	myName = $state('');
+	liveClasses = $state.raw<LiveClasses | null>(null);
 	private _hydrated = false;
 
 	constructor(private getActiveTermId: () => number | null) {}
@@ -76,6 +83,21 @@ export default class PlannerStore {
 		);
 		this.myName = typeof saved.myName === 'string' ? saved.myName : '';
 		this.friends = Array.isArray(saved.friends) ? saved.friends : [];
+	};
+
+	/** Keep the classes the AMIS page sent, or ignore a payload that isn't a term's class list. */
+	setLiveClasses = (data: { term?: unknown; classes?: unknown } | null) => {
+		if (typeof data?.term !== 'number' || !Array.isArray(data.classes)) return;
+		if (data.classes.length > 20000) return;
+		this.liveClasses = parseLiveClasses(data.term, data.classes);
+	};
+
+	/** The database's classes for a course prefix, or AMIS's own sections once the AMIS page sent them. */
+	classesByCourseCode = async (termId: number, courseCode: string) => {
+		const live = this.liveClasses;
+		if (live?.termId !== termId) return getClassesByCourseCode({ termId, courseCode });
+		const rows = await getClassesByCourseCode({ termId, courseCode }).catch(() => []);
+		return overlayLive(live, courseCode, rows);
 	};
 
 	/** Save a group link's members as friends for the term, leaving yourself out. */
