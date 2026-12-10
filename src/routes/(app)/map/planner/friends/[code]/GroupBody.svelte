@@ -1,0 +1,177 @@
+<script lang="ts">
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import { onMount } from 'svelte';
+	import { SvelteSet } from 'svelte/reactivity';
+	import { getGroup, getGroupVersion } from '#lib/functions/planner-groups.remote.js';
+	import { getTermStore, getToast } from '#lib/utils/context.js';
+	import { formatMinutesRange } from '#lib/utils/planner/format.js';
+	import {
+		bestWindows,
+		dayCount,
+		freeCounts,
+		sameClass,
+		type BestWindow
+	} from '#lib/utils/planner/friends.js';
+	import type { GroupView } from '#lib/utils/planner/group-view.js';
+	import { timeAgo } from '#lib/utils/planner/time-ago.js';
+	import GroupGrid from './GroupGrid.svelte';
+	import GroupHeader from './GroupHeader.svelte';
+	import GroupMembers from './GroupMembers.svelte';
+	import MemberList from './MemberList.svelte';
+
+	const { view }: { view: GroupView } = $props();
+
+	const toast = getToast();
+	const termStore = getTermStore();
+	const hidden = new SvelteSet<number>();
+	const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+	let highlight = $state<BestWindow | null>(null);
+	let list = $state<MemberList>();
+	let shownAt = $state(Date.now());
+	let offline = $state(false);
+	let version: string | null = null;
+
+	const checked = $derived(view.members.filter((m) => !hidden.has(m.id)));
+	const days = $derived(dayCount(view.members.map((m) => m.blocks)));
+	const counts = $derived(
+		freeCounts(
+			checked.map((m) => m.blocks),
+			days
+		)
+	);
+	const best = $derived(bestWindows(counts, checked.length));
+	const everyone = $derived(best.length > 0 && best[0].free === checked.length);
+	const same = $derived(
+		sameClass(checked.filter((m) => m.showClasses).map((m) => ({ name: m.name, blocks: m.blocks })))
+	);
+	const term = $derived(termStore.terms.find((t) => t.id === view.termId));
+	const termName = $derived(
+		term?.semester === '1'
+			? '1st sem'
+			: term?.semester === '2'
+				? '2nd sem'
+				: term?.semester === 'midyear'
+					? 'Midyear'
+					: (term?.label ?? '')
+	);
+	const people = $derived(
+		`${view.members.length} ${view.members.length === 1 ? 'person' : 'people'}`
+	);
+	const latest = $derived(
+		view.members.map((m) => m.updatedAt ?? '').reduce((a, b) => (a > b ? a : b), '')
+	);
+	const sub = $derived(
+		offline
+			? `Offline, showing ${new Date(shownAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`
+			: [termName, people, latest && `updated ${timeAgo(latest)}`].filter(Boolean).join(', ')
+	);
+	const heading = $derived(
+		checked.length === 1 ? 'Your free time' : everyone ? "Everyone's free" : 'Most people free'
+	);
+
+	const range = (w: BestWindow) => formatMinutesRange(w.startMin, w.endMin).replace('–', ' to ');
+
+	function toggle(id: number, on: boolean) {
+		if (on) hidden.delete(id);
+		else hidden.add(id);
+		highlight = null;
+	}
+
+	async function invite() {
+		const url = `${location.origin}/map/planner/friends/${view.code}`;
+		const text = 'Add your sched to our group on Room TBA';
+		try {
+			if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+				await navigator.share({ text, url });
+			} else {
+				await navigator.clipboard.writeText(`${text}\n${url}`);
+				toast.show('Link copied. Paste it in your group chat.', 'success');
+			}
+		} catch (error) {
+			if ((error as Error).name !== 'AbortError') toast.show("Couldn't copy the link.", 'error');
+		}
+	}
+
+	async function check() {
+		if (document.visibilityState !== 'visible') return;
+		try {
+			const stamp = getGroupVersion(view.code);
+			await stamp.refresh();
+			if (version !== null && stamp.current !== version) await getGroup(view.code).refresh();
+			version = stamp.current ?? version;
+			offline = false;
+			shownAt = Date.now();
+		} catch {
+			offline = true;
+		}
+	}
+
+	onMount(() => {
+		void check();
+		const poll = setInterval(check, 60_000);
+		return () => clearInterval(poll);
+	});
+</script>
+
+<svelte:document onvisibilitychange={check} />
+<svelte:window ononline={check} onoffline={() => (offline = true)} />
+
+<GroupHeader title={view.name} {sub} />
+
+<div class="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-6">
+	<GroupMembers
+		members={view.members}
+		{hidden}
+		onToggle={toggle}
+		onInvite={invite}
+		onMore={() => list?.open()}
+		soloInvite={view.members.length === 1}
+	/>
+
+	<section class="border-t border-border px-3 py-3" aria-labelledby="group-best">
+		<h2 id="group-best" class="mb-1 text-[0.9375rem] font-semibold text-ink">{heading}</h2>
+		{#if checked.length === 0}
+			<p class="py-2 text-sm text-muted">Check at least one person.</p>
+		{:else if best.length === 0}
+			<p class="py-2 text-sm text-muted">No time works for the people checked this week.</p>
+		{:else}
+			<ul class="m-0 list-none p-0">
+				{#each best as window (`${window.dayIndex}-${window.startMin}`)}
+					<li>
+						<button
+							type="button"
+							class="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-lg px-1 text-left text-[0.9375rem] text-ink hover:bg-border/60"
+							onclick={() => (highlight = window)}
+						>
+							<span class="w-10 font-semibold">{DAYS[window.dayIndex]}</span>
+							<span class="flex-1">{range(window)}</span>
+							<span class="text-muted tabular-nums">{window.free}/{checked.length}</span>
+							<ChevronRight size={16} class="text-muted" aria-hidden="true" />
+						</button>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+	</section>
+
+	<div class="border-t border-border pt-3">
+		<GroupGrid {counts} total={checked.length} {highlight} />
+	</div>
+
+	{#if same.length > 0}
+		<section class="border-t border-border px-3 pt-3" aria-labelledby="group-same">
+			<h2 id="group-same" class="mb-1 text-[0.9375rem] font-semibold text-ink">Same class</h2>
+			<ul class="m-0 list-none p-0">
+				{#each same as entry (entry.label)}
+					<li class="flex min-h-11 items-center justify-between gap-3 text-[0.9375rem] text-ink">
+						<span class="font-semibold">{entry.label}</span>
+						<span class="text-right text-muted">{entry.names.join(', ')}</span>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
+</div>
+
+<MemberList bind:this={list} members={view.members} {hidden} onToggle={toggle} />

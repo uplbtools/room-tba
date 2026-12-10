@@ -10,7 +10,7 @@
 		{ href: resolve('map'), label: 'Map', routeId: '/(app)/map' },
 		{ href: resolve('map/planner'), label: 'Planner', routeId: '/(app)/map/planner' }
 	];
-	const onPlanner = $derived(page.route.id === '/(app)/map/planner');
+	const onPlanner = $derived(page.route.id?.startsWith('/(app)/map/planner') ?? false);
 
 	function handleSignIn() {
 		if (adminAuthStore.username) {

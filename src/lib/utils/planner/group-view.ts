@@ -29,6 +29,7 @@ export type GroupMemberRow = {
 	refs: GroupRef[];
 	changedAt: string | null;
 	changed: string | null;
+	updatedAt: string | null;
 };
 
 export type GroupMemberView = {
@@ -38,6 +39,7 @@ export type GroupMemberView = {
 	showClasses: boolean;
 	changedAt: string | null;
 	changed: string | null;
+	updatedAt: string | null;
 	blocks: GroupBlock[];
 	stale: number;
 };
@@ -104,6 +106,7 @@ export function memberView(
 		showClasses: member.showClasses,
 		changedAt: member.changedAt,
 		changed: member.showClasses ? member.changed : null,
+		updatedAt: member.updatedAt,
 		blocks,
 		stale
 	};

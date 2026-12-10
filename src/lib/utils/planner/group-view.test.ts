@@ -36,6 +36,7 @@ const member = (over: Partial<GroupMemberRow>): GroupMemberRow => ({
 	],
 	changedAt: '2026-12-10T10:00:00',
 	changed: 'MATH 27',
+	updatedAt: '2026-12-10T10:00:00.000Z',
 	...over
 });
 

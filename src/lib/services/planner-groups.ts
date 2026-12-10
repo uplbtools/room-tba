@@ -292,7 +292,8 @@ export async function readGroup(code: string): Promise<GroupView> {
 					showClasses: row.showClasses,
 					refs: row.refs,
 					changedAt: iso(row.changedAt),
-					changed: row.changed
+					changed: row.changed,
+					updatedAt: iso(row.updatedAt)
 				} satisfies GroupMemberRow,
 				classes
 			)
