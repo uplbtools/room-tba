@@ -10,14 +10,12 @@ import bcrypt from 'bcrypt';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type pg from 'pg';
-import { connectE2eClient, E2E_SCHEMA_PATTERN, e2eSchema } from './e2e-schema';
+import { connectE2eClient, E2E_SCHEMA_PATTERN, e2eSchema, isE2eDatabase } from './e2e-schema';
 import { loadEnv } from './load-env';
 import { campusTestFixtures } from '../src/lib/campus.config';
 
 loadEnv();
 
-const E2E_PROJECT_REF = 'yhzinxlakcewqjaqbbaj';
-const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\])$/;
 const DEFAULT_E2E_PASSWORD = 'e2e-test-password-change-me';
 
 export const E2E_FIXTURES = {
@@ -45,10 +43,8 @@ export const E2E_FIXTURES = {
 
 /** Guard the target: E2E project, and an `e2e_*` schema when one is requested. */
 function assertE2eDatabase(url: string): string | null {
-	if (!url.includes(E2E_PROJECT_REF) && !LOCAL_HOST.test(new URL(url).hostname)) {
-		throw new Error(
-			`Refusing to reset DB: host must be local or include E2E project ref ${E2E_PROJECT_REF}.`
-		);
+	if (!isE2eDatabase(url)) {
+		throw new Error('Refusing to reset DB: host must be local or the E2E project.');
 	}
 	return e2eSchema();
 }

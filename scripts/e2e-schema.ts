@@ -11,6 +11,14 @@
  */
 import pg from 'pg';
 
+const E2E_PROJECT_REF = 'yhzinxlakcewqjaqbbaj';
+const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\])$/;
+
+/** True for the shared E2E Supabase project or a local database, never production. */
+export function isE2eDatabase(url: string): boolean {
+	return url.includes(E2E_PROJECT_REF) || LOCAL_HOST.test(new URL(url).hostname);
+}
+
 export const E2E_SCHEMA_PATTERN = /^e2e_[a-z0-9_]+$/;
 
 export type E2eClient = pg.Client;
