@@ -1,7 +1,7 @@
 {
 	"name": "room-tba",
 	"private": true,
-	"version": "2.13.4",
+	"version": "2.58.1",
 	"type": "module",
 	"scripts": {
 		"dev": "vite dev",
