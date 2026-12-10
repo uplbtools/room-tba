@@ -35,7 +35,7 @@
 		"@vercel/og": "1.0.1",
 		"bcrypt": "^6.0.0",
 		"cn": "^0.5.0",
-		"dotenv": "^17.4.2",
+		"dotenv": "^18.0.10",
 		"es-toolkit": "^1.52.0",
 		"maplibre-gl": "^6.10.0",
 		"nanoid": "^6.0.2",
