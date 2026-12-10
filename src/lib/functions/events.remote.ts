@@ -1,7 +1,9 @@
 import { form, query } from '$app/server';
-import { EventProposalSchema, TableIdSchema } from '#lib/schema/functions.js';
-import { updateEvent } from '#lib/services/admin/actions.js';
-import { saveEntityEdit } from '#lib/services/contribution/entity-edit.js';
+import { EventCreateSchema, EventProposalSchema, TableIdSchema } from '#lib/schema/functions.js';
+import { createEvent, type EventWriteInput, updateEvent } from '#lib/services/admin/actions.js';
+import { saveEntityCreate, saveEntityEdit } from '#lib/services/contribution/entity-edit.js';
+import { slugifySegment } from '#lib/utils/site.js';
+import { campusInputToWallString } from '#lib/utils/event/event-time.js';
 import { getEventById as loadEvent } from '#lib/services/entity/event.js';
 import { error } from '@sveltejs/kit';
 
@@ -27,4 +29,28 @@ export const addEventSuggestion = form(EventProposalSchema, async ({ meta, body 
 	});
 	if (result.published) await getEventById(String(meta.entityId)).refresh();
 	return result;
+});
+
+/** Editors put an event on the map. Everyone else suggests one for review. */
+export const addEvent = form(EventCreateSchema, async ({ meta, body }) => {
+	const { lat, lon, startsAt, endsAt, description, ...rest } = body;
+	return saveEntityCreate({
+		entityType: 'create_event',
+		meta,
+		patch: {
+			...rest,
+			slug: `${slugifySegment(body.title)}-${Date.now().toString(36)}`,
+			description: description || null,
+			startsAt: campusInputToWallString(startsAt),
+			endsAt: campusInputToWallString(endsAt),
+			recurrence: 'none',
+			isActive: true,
+			includeInSeo: true,
+			locations: [
+				{ anchorType: 'custom', label: 'Event marker', lat, lon, isPrimary: true, sortOrder: 0 }
+			],
+			routes: []
+		},
+		publish: (patch, editedBy) => createEvent(patch as EventWriteInput, editedBy)
+	});
 });

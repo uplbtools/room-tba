@@ -14,7 +14,12 @@
 	// import { getAllBuildings } from '#lib/functions/buildings.remote.js';
 	import * as maplibre from 'maplibre-gl';
 	import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-	import { getMapStore, getSearchInfo, getThemeStore } from '#lib/utils/context.js';
+	import {
+		getMapEditStore,
+		getMapStore,
+		getSearchInfo,
+		getThemeStore
+	} from '#lib/utils/context.js';
 	import UserLocationMarker from './UserLocationMarker.svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -23,6 +28,7 @@
 	maplibre.setWorkerUrl(workerUrl);
 
 	const map = getMapStore();
+	const mapEdit = getMapEditStore();
 	const searchInfo = getSearchInfo();
 	const theme = getThemeStore();
 </script>
@@ -34,6 +40,11 @@
 		onload={(instance) => map.setZoomLevel(instance.getZoom())}
 		onzoom={(event) => map.setZoomLevel(event.target.getZoom())}
 		onclick={(event) => map.pickPin(event.lngLat)}
+		oncontextmenu={({ lngLat }) => {
+			if (!mapEdit.enabled) return;
+			map.draftPin = { lat: lngLat.lat, lon: lngLat.lng };
+			goto(resolve('map/add-event'));
+		}}
 		style={`https://tiles.openfreemap.org/styles/${theme.resolved === 'dark' ? 'dark' : 'positron'}`}
 		class="map"
 	>
@@ -45,7 +56,7 @@
 		{#if map.draftPin}
 			<MapEntityPin
 				active
-				label="New place"
+				label={page.url.pathname.endsWith('/add-event') ? 'New event' : 'New place'}
 				tone="landmark"
 				lngLat={[map.draftPin.lon, map.draftPin.lat]}
 			>
