@@ -8,26 +8,22 @@ test.describe('side panel parity', () => {
 		await waitForAppBoot(page);
 	});
 
-	// waits on: mobile full-screen place view
-	test.fixme('building panel header visible', async ({ page }) => {
+	test('building panel header visible', async ({ page }) => {
 		await openBuilding(page);
 		await expect(page.getByRole('heading').first()).toBeVisible();
 	});
 
-	// waits on: mobile full-screen place view
-	test.fixme('room panel header visible', async ({ page }) => {
+	test('room panel header visible', async ({ page }) => {
 		await openRoom(page);
 		await expect(page.getByText(/E2E-101/i).first()).toBeVisible();
 	});
 
-	// waits on: mobile full-screen place view
-	test.fixme('dorm panel header visible', async ({ page }) => {
+	test('dorm panel header visible', async ({ page }) => {
 		await openDorm(page);
 		await expect(page.getByText(/E2E Test Dorm/i).first()).toBeVisible();
 	});
 
-	// waits on: mobile full-screen place view
-	test.fixme('event panel header visible', async ({ page }) => {
+	test('event panel header visible', async ({ page }) => {
 		await openEvent(page);
 		await expect(page.getByText(/E2E Test Event/i).first()).toBeVisible();
 	});
