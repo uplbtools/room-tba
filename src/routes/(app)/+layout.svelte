@@ -60,6 +60,7 @@
 	import Toast from '#lib/components/Toast.svelte';
 	import ModalStore from '#lib/stores/new/ui/ModalStore.svelte.js';
 	import TermStore from '#lib/stores/new/data/TermStore.svelte.js';
+	import { isPlannerRoute } from '#lib/utils/term/term-calendar.js';
 	import DesktopTopBar from '#lib/components/map-chrome/DesktopTopBar.svelte';
 	import PlannerStore from '#lib/stores/new/data/PlannerStore.svelte.js';
 	import FriendsStore from '#lib/stores/new/data/FriendsStore.svelte.js';
@@ -144,9 +145,7 @@
 	const announcementsStore = initAnnouncementsStore(new AnnouncementsStore());
 	const savedPlacesStore = initSavedPlacesStore(new SavedPlacesStore());
 	const modalStore = initModalStore(new ModalStore());
-	const termStore = initTermStore(
-		new TermStore(() => ['/(app)/map/planner', '/(app)/amis-planner'].includes(page.route.id ?? ''))
-	);
+	const termStore = initTermStore(new TermStore(() => isPlannerRoute(page.route.id)));
 	const plannerStore = initPlannerStore(new PlannerStore(() => termStore.activeTermId));
 	const friendsStore = initFriendsStore(new FriendsStore(() => plannerStore.plans));
 	friendsStore.init();
