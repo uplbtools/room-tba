@@ -1,6 +1,7 @@
 <script lang="ts">
 	import ClipboardCheck from '@lucide/svelte/icons/clipboard-check';
 	import LogOut from '@lucide/svelte/icons/log-out';
+	import CalendarPlus from '@lucide/svelte/icons/calendar-plus';
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import ShieldCheck from '@lucide/svelte/icons/shield-check';
 	import Settings from '@lucide/svelte/icons/settings';
@@ -77,6 +78,10 @@
 			<Pencil size={16} aria-hidden="true" />
 			{mapEdit.enabled ? 'Turn off map edit' : 'Turn on map edit'}
 		</button>
+		<a class="editor-shelf-action" href="/map/add-event" onclick={onclose}>
+			<CalendarPlus size={16} aria-hidden="true" />
+			Add event
+		</a>
 	{/if}
 
 	{#if adminAuthStore.canReview}
