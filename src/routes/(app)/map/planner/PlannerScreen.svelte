@@ -1360,7 +1360,7 @@
 		}
 	}
 
-	@media (max-height: 30rem) {
+	@media (max-height: 30rem), (max-width: 640px) {
 		.planner-screen {
 			overflow-y: auto;
 			overscroll-behavior: contain;
