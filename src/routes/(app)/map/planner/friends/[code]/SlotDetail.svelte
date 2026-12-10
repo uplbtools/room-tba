@@ -26,7 +26,9 @@
 
 <section class="border-t border-border px-3 pt-3" aria-label="Who is free {when}">
 	<div class="flex items-center justify-between">
-		<h2 class="text-[0.9375rem] font-semibold text-ink">{when}</h2>
+		<h2 class="text-[0.9375rem] font-semibold text-ink">
+			{when}, {free.length} of {members.length} free
+		</h2>
 		<button
 			type="button"
 			class="grid size-11 cursor-pointer place-items-center rounded-full text-ink hover:bg-border"
