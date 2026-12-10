@@ -306,6 +306,48 @@ describe('resolveImportRows', () => {
 });
 
 describe('summarizeImportChanges', () => {
+	test('keeps an existing room when the source still has none', () => {
+		const existingByKey = new Map([
+			[
+				'1261|CMSC 21|A|LEC',
+				{
+					id: 5,
+					courseCode: 'CMSC 21',
+					section: 'A',
+					type: 'LEC',
+					courseTitle: 'Fundamentals',
+					schedule: ['MW 8-9'],
+					roomId: 42
+				}
+			]
+		]);
+		const incoming = {
+			termId: 1261,
+			courseCode: 'CMSC 21',
+			section: 'A',
+			type: 'LEC',
+			courseTitle: 'Fundamentals',
+			schedule: ['MW 8-9'],
+			roomId: null
+		};
+		const result = summarizeImportChanges({
+			replaceTerm: false,
+			existingKeys: new Set(existingByKey.keys()),
+			incomingRows: [incoming],
+			existingByKey
+		});
+		expect(result.summary.unchanged).toBe(1);
+		expect(result.updates).toEqual([]);
+
+		const moved = summarizeImportChanges({
+			replaceTerm: false,
+			existingKeys: new Set(existingByKey.keys()),
+			incomingRows: [{ ...incoming, schedule: ['TTh 8-9'] }],
+			existingByKey
+		});
+		expect(moved.updates[0]?.row.roomId).toBe(42);
+	});
+
 	test('detects insert, update, unchanged, and stale removal', () => {
 		const existingByKey = new Map([
 			[

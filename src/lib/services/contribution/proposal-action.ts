@@ -2,6 +2,7 @@ import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import {
 	adminUsersTable,
 	buildingsTable,
+	classesTable,
 	collegesTable,
 	divisionsTable,
 	dormsTable,
@@ -51,6 +52,8 @@ import {
 	updateDivision,
 	updateDorm,
 	updatePlace,
+	findRoomByLooseCode,
+	updateClassRoom,
 	updateEvent,
 	updateEventLocations,
 	updateOrganization,
@@ -74,6 +77,10 @@ import {
 	type JeepneyStopCreateInput,
 	type JeepneyStopWriteInput
 } from '../transit';
+import {
+	classProposalLabel,
+	validateClassRoomPatch
+} from '#lib/utils/proposals/class-room-proposal.js';
 import { allowEntityScopedProposalMerge } from '#lib/utils/proposals/proposal-merge-policy.js';
 import {
 	ProposalValidationError,
@@ -91,7 +98,8 @@ export const PROPOSAL_UPDATE_TYPES = [
 	'event',
 	'event_locations',
 	'organization',
-	'jeepney_stop'
+	'jeepney_stop',
+	'class'
 ] as const;
 
 export const PROPOSAL_CREATE_TYPES = [
@@ -269,6 +277,18 @@ export async function getEntityLabel(
 				.limit(1);
 			return row?.label ?? `Jeepney stop #${entityId}`;
 		}
+		case 'class': {
+			const [row] = await db
+				.select({
+					courseCode: classesTable.courseCode,
+					type: classesTable.type,
+					section: classesTable.section
+				})
+				.from(classesTable)
+				.where(eq(classesTable.id, entityId))
+				.limit(1);
+			return row ? classProposalLabel(row) : `Class #${entityId}`;
+		}
 	}
 }
 
@@ -344,6 +364,14 @@ async function entityExists(entityType: ProposalUpdateType, entityId: number): P
 				.select({ id: jeepneyStopsTable.id })
 				.from(jeepneyStopsTable)
 				.where(eq(jeepneyStopsTable.id, entityId))
+				.limit(1);
+			return row !== undefined;
+		}
+		case 'class': {
+			const [row] = await db
+				.select({ id: classesTable.id })
+				.from(classesTable)
+				.where(eq(classesTable.id, entityId))
 				.limit(1);
 			return row !== undefined;
 		}
@@ -495,6 +523,14 @@ export async function getCurrentEntityValues(
 				.limit(1);
 			return row ?? null;
 		}
+		case 'class': {
+			const [row] = await db
+				.select()
+				.from(classesTable)
+				.where(eq(classesTable.id, entityId))
+				.limit(1);
+			return row ?? null;
+		}
 	}
 }
 
@@ -625,6 +661,22 @@ export async function submitProposal(input: SubmitProposalInput): Promise<EditPr
 	if (Object.keys(input.patch).length === 0) {
 		throw new ProposalValidationError('No changes to submit.');
 	}
+	let baseVersion = input.baseVersion;
+	if (input.entityType === 'class') {
+		const room = await findRoomByLooseCode(validateClassRoomPatch(input.patch).roomCode);
+		if (!room) {
+			throw new ProposalValidationError(
+				"That room isn't on the map yet. Check the code, or suggest the room first."
+			);
+		}
+		input.patch = { roomCode: room.code };
+		const [row] = await db
+			.select({ version: classesTable.version })
+			.from(classesTable)
+			.where(eq(classesTable.id, input.entityId))
+			.limit(1);
+		if (row) baseVersion = row.version;
+	}
 
 	if (!isCreate && !(await entityExists(input.entityType as ProposalUpdateType, input.entityId))) {
 		throw new ProposalValidationError('Entity not found.');
@@ -695,7 +747,7 @@ export async function submitProposal(input: SubmitProposalInput): Promise<EditPr
 			.update(editProposalsTable)
 			.set({
 				proposedPatch: mergedPatch,
-				baseVersion: input.baseVersion,
+				baseVersion,
 				status: 'pending',
 				adminNote: null,
 				// A revise with no new note keeps the one already on the proposal.
@@ -716,7 +768,7 @@ export async function submitProposal(input: SubmitProposalInput): Promise<EditPr
 			entityType: input.entityType,
 			entityId: input.entityId,
 			proposedPatch: mergedPatch,
-			baseVersion: input.baseVersion,
+			baseVersion,
 			submitterName: name,
 			submitterUserId: input.submitterUserId ?? null,
 			submitterNote,
@@ -1010,6 +1062,18 @@ async function applyProposalPatch(proposal: EditProposalRow, editedBy: string) {
 				throw new ProposalActionError('Jeepney stop no longer exists.', 409);
 			}
 			return stop;
+		}
+		case 'class': {
+			const { roomCode } = validateClassRoomPatch(patch);
+			const room = await findRoomByLooseCode(roomCode);
+			if (!room) {
+				throw new ProposalActionError(`Room ${roomCode} isn't on the map anymore.`, 409);
+			}
+			const updated = await updateClassRoom(proposal.entityId, room.id, version, editedBy);
+			if (!updated) {
+				throw new ProposalActionError('This class no longer exists.', 409);
+			}
+			return updated;
 		}
 		default:
 			throw new ProposalActionError('Unsupported entity type.');
