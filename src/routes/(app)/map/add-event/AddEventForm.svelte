@@ -19,6 +19,8 @@
 	const hour = 60 * 60 * 1000;
 	const start = instantToCampusInput(new Date(Date.now() + hour));
 	const end = instantToCampusInput(new Date(Date.now() + 2 * hour));
+	body.startsAt.set(start);
+	body.endsAt.set(end);
 </script>
 
 <div class="flex flex-col gap-3 p-6" {@attach () => map.startPickingPin()}>
@@ -56,12 +58,12 @@
 		</InputField>
 		<InputField>
 			<label for="event-starts">Starts</label>
-			<Input {...body.startsAt.as('datetime-local')} id="event-starts" value={start} />
+			<Input {...body.startsAt.as('datetime-local')} id="event-starts" />
 			<InputIssues issues={body.startsAt.issues()} />
 		</InputField>
 		<InputField>
 			<label for="event-ends">Ends</label>
-			<Input {...body.endsAt.as('datetime-local')} id="event-ends" value={end} />
+			<Input {...body.endsAt.as('datetime-local')} id="event-ends" />
 			<InputIssues issues={body.endsAt.issues()} />
 		</InputField>
 		<InputField>

@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import InfoPanel from '#lib/components/new/InfoPanel.svelte';
+	import AddEventForm from '../add-event/AddEventForm.svelte';
 	import AddBuildingForm from './AddBuildingForm.svelte';
 	import AddDormForm from './AddDormForm.svelte';
 	import AddOrganizationForm from './AddOrganizationForm.svelte';
@@ -36,5 +37,7 @@
 		<AddOrganizationForm />
 	{:else if type === 'room'}
 		<AddRoomForm />
+	{:else if type === 'event'}
+		<AddEventForm />
 	{/if}
 </InfoPanel>

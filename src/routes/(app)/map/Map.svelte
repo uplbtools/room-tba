@@ -56,9 +56,12 @@
 		{#if map.draftPin}
 			<MapEntityPin
 				active
-				label={page.url.pathname.endsWith('/add-event') ? 'New event' : 'New place'}
+				label={page.url.pathname.endsWith('/add-event') ||
+				page.url.searchParams.get('type') === 'event'
+					? 'New event'
+					: 'New place'}
 				tone="landmark"
-				lngLat={[map.draftPin.lon, map.draftPin.lat]}
+				lngLat={[map.draftPin?.lon ?? 0, map.draftPin?.lat ?? 0]}
 			>
 				<PinGlyph name="landmark" size={16} />
 			</MapEntityPin>
