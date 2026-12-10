@@ -14,7 +14,7 @@
 			routeId: '/(app)/map/planner'
 		}
 	];
-	const onPlanner = $derived(page.route.id === '/(app)/map/planner');
+	const onPlanner = $derived(page.route.id?.startsWith('/(app)/map/planner') ?? false);
 </script>
 
 <nav class="mobile-bottom-nav" aria-label="Primary">
