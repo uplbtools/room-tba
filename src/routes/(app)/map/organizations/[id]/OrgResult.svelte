@@ -14,6 +14,7 @@
 	import Mail from '@lucide/svelte/icons/mail';
 	import Info from '@lucide/svelte/icons/info';
 	import Building2 from '@lucide/svelte/icons/building-2';
+	import BuildingPhoto from '#lib/components/entity/BuildingPhoto.svelte';
 	import EntityStreetAddress from '#lib/components/entity/EntityStreetAddress.svelte';
 	import EntityExternalLink from '#lib/components/entity/EntityExternalLink.svelte';
 	import EntityLastUpdated from '#lib/components/new/EntityLastUpdated.svelte';
@@ -224,16 +225,6 @@
 						>{org.memberCount} members</span
 					>
 				{/if}
-				{#if hostBuilding}
-					<button
-						type="button"
-						class="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-1 text-xs text-neutral-700 hover:bg-neutral-200"
-						onclick={openHostBuilding}
-					>
-						<Building2 size={12} />
-						{hostBuilding.buildingName}
-					</button>
-				{/if}
 				{#if isStudentOrg}
 					<button
 						type="button"
@@ -269,9 +260,6 @@
 				/> -->
 
 		<div class="flex flex-col gap-2 text-sm text-neutral-700">
-			{#if resolvedLat != null && resolvedLon != null}
-				<EntityStreetAddress lat={resolvedLat} lon={resolvedLon} />
-			{/if}
 			{#if org.bio}
 				<section class="org-about">
 					<h3 class="org-about__title">About the org</h3>
@@ -284,7 +272,23 @@
 				<p class="text-sm text-neutral-800">{org.description}</p>
 			{/if}
 
-			{#if org.email || org.websiteLink || org.facebookLink}
+			<BuildingPhoto name={org.name} imageUrl={org.imageUrl} lat={resolvedLat} lon={resolvedLon} />
+
+			{#if hostBuilding}
+				<button
+					type="button"
+					class="inline-flex items-center gap-1 self-start rounded-full bg-neutral-100 px-2 py-1 text-xs text-neutral-700 hover:bg-neutral-200"
+					onclick={openHostBuilding}
+				>
+					<Building2 size={12} />
+					Located in {hostBuilding.buildingName}
+				</button>
+			{/if}
+			{#if resolvedLat != null && resolvedLon != null}
+				<EntityStreetAddress lat={resolvedLat} lon={resolvedLon} />
+			{/if}
+
+			{#if org.websiteLink || org.facebookLink}
 				<div class="entity-dorm-details__links">
 					{#if org.websiteLink}
 						<EntityExternalLink
@@ -325,18 +329,6 @@
 				entityName={org.name}
 			/>
 		</div>
-
-		{#if org.imageUrl}
-			<img
-				class="entity-image"
-				src={org.imageUrl}
-				alt={org.name}
-				width="800"
-				height="450"
-				loading="lazy"
-				decoding="async"
-			/>
-		{/if}
 
 		<!-- {#if editing}
 			<section
