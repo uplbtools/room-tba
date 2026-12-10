@@ -15,8 +15,6 @@
 	const termStore = getTermStore();
 	const toastStore = getToast();
 	const ready = browser ? termStore.init().then(plannerStore.init) : null;
-	let loaded = $state(false);
-	ready?.then(() => (loaded = true));
 
 	const programParam = page.url.searchParams.get('program');
 	if (browser && programParam) writeLocalJson(PLANNER_PROGRAM_KEY, programParam.toUpperCase());
@@ -64,6 +62,6 @@
 	}}
 />
 
-{#if loaded}
+{#await ready then}
 	<PlannerScreen />
-{/if}
+{/await}
