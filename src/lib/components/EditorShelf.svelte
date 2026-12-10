@@ -139,7 +139,7 @@
 
 	.editor-shelf-status-copy small {
 		overflow: hidden;
-		color: hsl(0, 0%, 42%);
+		color: var(--theme-text-muted, hsl(0, 0%, 42%));
 		font-size: 0.75rem;
 		font-weight: 600;
 		text-overflow: ellipsis;
@@ -149,7 +149,7 @@
 	.editor-shelf-badge {
 		flex-shrink: 0;
 		border-radius: 999px;
-		background: hsl(5, 65%, 42%);
+		background: var(--theme-accent-fill, hsl(5, 65%, 42%));
 		color: white;
 		font-size: 0.625rem;
 		font-weight: 700;
@@ -163,7 +163,7 @@
 		width: 100%;
 		margin: 0.25rem 0;
 		border: 0;
-		border-top: 1px solid hsl(0, 0%, 90%);
+		border-top: 1px solid var(--theme-border, hsl(0, 0%, 90%));
 	}
 
 	.editor-shelf-action {
@@ -173,10 +173,10 @@
 		gap: 0.375rem;
 		width: 100%;
 		min-height: 2rem;
-		border: 1px solid #d8b9ba;
+		border: 1px solid var(--theme-accent-border, #d8b9ba);
 		border-radius: 0.625rem;
-		background-color: white;
-		color: hsl(5, 53%, 32%);
+		background-color: var(--theme-surface, white);
+		color: var(--theme-accent-text, hsl(5, 53%, 32%));
 		cursor: pointer;
 		font: inherit;
 		font-size: 0.8125rem;
@@ -188,16 +188,16 @@
 
 	.editor-shelf-action:hover,
 	.editor-shelf-action:focus-visible {
-		background-color: hsl(5, 53%, 98%);
+		background-color: var(--theme-accent-soft, hsl(5, 53%, 98%));
 	}
 
 	.editor-shelf-action:focus-visible {
-		outline: 2px solid hsl(5, 53%, 32%);
+		outline: 2px solid var(--theme-accent-text, hsl(5, 53%, 32%));
 		outline-offset: -2px;
 	}
 
 	.editor-shelf-action.danger {
 		border-color: hsl(0, 70%, 88%);
-		color: hsl(0, 70%, 38%);
+		color: var(--theme-accent-text, hsl(0, 70%, 38%));
 	}
 </style>

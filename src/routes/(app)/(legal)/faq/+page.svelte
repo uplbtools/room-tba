@@ -23,7 +23,7 @@
 </p>
 
 <article
-	class="mt-8 flex flex-col gap-2.5 text-sm [&_details]:rounded-xl [&_details]:border [&_details]:border-neutral-200 [&_details]:bg-white [&_details]:px-4 [&_details]:py-3.5 [&_summary]:cursor-pointer [&_summary]:text-[0.9375rem] [&_summary]:font-semibold [&_summary]:text-[hsl(5,53%,28%)]"
+	class="mt-8 flex flex-col gap-2.5 text-sm [&_details]:rounded-xl [&_details]:border [&_details]:border-neutral-200 [&_details]:bg-elevated [&_details]:px-4 [&_details]:py-3.5 [&_summary]:cursor-pointer [&_summary]:text-[0.9375rem] [&_summary]:font-semibold [&_summary]:text-[var(--theme-accent-text,hsl(5,53%,28%))]"
 >
 	<details id="official">
 		<summary>Is Room TBA an official UPLB site?</summary>

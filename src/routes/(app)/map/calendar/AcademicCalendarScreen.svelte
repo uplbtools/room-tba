@@ -691,8 +691,8 @@
 		width: 0.4375rem;
 		height: 0.4375rem;
 		margin-left: auto;
-		border-right: 2px solid hsl(0, 0%, 45%);
-		border-bottom: 2px solid hsl(0, 0%, 45%);
+		border-right: 2px solid var(--theme-border-strong, hsl(0, 0%, 45%));
+		border-bottom: 2px solid var(--theme-border-strong, hsl(0, 0%, 45%));
 		transform: rotate(45deg) translate(-0.125rem, -0.125rem);
 		transition: transform 120ms ease;
 	}

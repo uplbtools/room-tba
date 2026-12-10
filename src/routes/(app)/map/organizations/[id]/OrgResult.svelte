@@ -432,7 +432,7 @@
 		margin: 0;
 		font-size: 0.8125rem;
 		font-weight: 700;
-		color: #27272a;
+		color: var(--theme-text, #27272a);
 	}
 
 	/* .org-field {
@@ -447,20 +447,20 @@
 		width: 100%;
 		min-width: 0;
 		padding: 0.4rem 0.55rem;
-		border: 1px solid hsl(0, 0%, 62%);
+		border: 1px solid var(--theme-border-strong, hsl(0, 0%, 62%));
 		border-radius: 0.375rem;
 		font: inherit;
-		color: #18181b;
-		background: white;
+		color: var(--theme-text, #18181b);
+		background: var(--theme-surface, white);
 	} */
 
 	/* Editor labels need real contrast on the warm panel background. */
 	/* .org-field .entity-detail-row__label {
-		color: #3f3f46;
+		color: var(--theme-text-2, #3f3f46);
 	}
 
 	.org-error {
-		color: hsl(0, 65%, 45%);
+		color: var(--theme-accent-text, hsl(0, 65%, 45%));
 		font-size: 0.8125rem;
 		margin: 0.25rem 0;
 	}
@@ -482,7 +482,7 @@
 	} */
 
 	.no-results {
-		color: #666;
+		color: var(--theme-text-muted, #666);
 		font-size: 0.875rem;
 		text-align: center;
 		padding: 1rem 0;

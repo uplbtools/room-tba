@@ -29,6 +29,7 @@ import type OfflineStore from '#lib/stores/new/data/OfflineStore.svelte.ts';
 import type AnnouncementsStore from '#lib/stores/new/data/AnnouncementsStore.svelte.ts';
 import type SavedPlacesStore from '#lib/stores/new/data/SavedPlacesStore.svelte.ts';
 import type MapEditStore from '#lib/stores/new/editor/MapEditStore.svelte.ts';
+import type ThemeStore from '#lib/stores/new/ui/ThemeStore.svelte.ts';
 export type AppContextData =
 	| {
 			buildings: Building[];
@@ -89,3 +90,4 @@ export const [getOfflineStore, initOfflineStore] = createContext<OfflineStore>()
 export const [getAnnouncementsStore, initAnnouncementsStore] = createContext<AnnouncementsStore>();
 export const [getSavedPlacesStore, initSavedPlacesStore] = createContext<SavedPlacesStore>();
 export const [getMapEditStore, initMapEditStore] = createContext<MapEditStore>();
+export const [getThemeStore, initThemeStore] = createContext<ThemeStore>();

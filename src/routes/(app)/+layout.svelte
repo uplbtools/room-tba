@@ -49,6 +49,7 @@
 		initAnnouncementsStore,
 		initSavedPlacesStore,
 		initMapEditStore,
+		initThemeStore,
 		getToast,
 		initEscapeActions,
 		initToast
@@ -67,6 +68,7 @@
 	import AccountSettingsModal from '#lib/components/AccountSettingsModal.svelte';
 	import ManageUsersModal from '#lib/components/modal/ManageUsersModal.svelte';
 	import ToastStore from '#lib/stores/new/ui/ToastStore.svelte.js';
+	import ThemeStore from '#lib/stores/new/ui/ThemeStore.svelte.js';
 	import EscapeActions from '#lib/stores/new/ui/EscapeActionStack.svelte.js';
 
 	const { children }: { children: Snippet } = $props();
@@ -123,6 +125,7 @@
 	// 	});
 	// }
 	initToast(new ToastStore());
+	initThemeStore(new ThemeStore());
 	initEscapeActions(new EscapeActions());
 	initMapStore(new MapStore());
 	initTravelTimeStore(new TravelTimeStore());

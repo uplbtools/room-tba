@@ -42,7 +42,10 @@
 
 {#each EMERGENCY_HOTLINE_CATEGORIES as category}
 	<section class="grid gap-2.5" aria-labelledby="hotlines-{category.name}">
-		<h3 id="hotlines-{category.name}" class="text-sm font-medium text-[hsl(345_75%_31%)]">
+		<h3
+			id="hotlines-{category.name}"
+			class="text-sm font-medium text-[var(--theme-accent-text,hsl(345_75%_31%))]"
+		>
 			{category.name}
 		</h3>
 		{#each category.entries as entry}
@@ -51,7 +54,7 @@
 				<div class="flex flex-wrap gap-1.5">
 					{#each entry.numbers as number}
 						<a
-							class="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[hsl(5_34%_82%)] bg-[hsl(0_100%_99%)] px-3 font-bold whitespace-nowrap text-[hsl(5_53%_32%)] tabular-nums hover:bg-[hsl(0_78%_97%)]"
+							class="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border bg-elevated px-3 font-bold whitespace-nowrap text-[var(--theme-accent-text,hsl(5_53%_32%))] tabular-nums hover:bg-[var(--theme-accent-soft,hsl(0_78%_97%))]"
 							href={emergencyHotlineTel(number)}
 							aria-label="Call {entry.name}, {formatHotlineNumber(number)}"
 						>

@@ -85,13 +85,13 @@
 		margin: 0;
 		font-size: 1rem;
 		font-weight: 700;
-		color: hsl(0, 0%, 15%);
+		color: var(--theme-text, hsl(0, 0%, 15%));
 	}
 
 	.changelog-modal__lead {
 		margin: 0;
 		font-size: 0.875rem;
-		color: hsl(0, 0%, 30%);
+		color: var(--theme-text-2, hsl(0, 0%, 30%));
 		line-height: 1.4;
 	}
 
@@ -109,7 +109,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.375rem;
-		border-bottom: 1px solid hsl(0, 0%, 92%);
+		border-bottom: 1px solid var(--theme-border, hsl(0, 0%, 92%));
 		padding-bottom: 0.875rem;
 	}
 
@@ -121,7 +121,7 @@
 		margin: 0;
 		font-size: 0.9375rem;
 		font-weight: 700;
-		color: hsl(5, 53%, 32%);
+		color: var(--theme-accent-text, hsl(5, 53%, 32%));
 		display: flex;
 		align-items: baseline;
 		gap: 0.5rem;
@@ -130,14 +130,14 @@
 	.changelog-modal__entry-date {
 		font-size: 0.75rem;
 		font-weight: 500;
-		color: hsl(0, 0%, 50%);
+		color: var(--theme-text-muted, hsl(0, 0%, 50%));
 	}
 
 	.changelog-modal__section-title {
 		margin: 0.25rem 0 0;
 		font-size: 0.8125rem;
 		font-weight: 600;
-		color: hsl(0, 0%, 35%);
+		color: var(--theme-text-2, hsl(0, 0%, 35%));
 		text-transform: uppercase;
 		letter-spacing: 0.02em;
 	}
@@ -149,14 +149,14 @@
 		flex-direction: column;
 		gap: 0.25rem;
 		font-size: 0.875rem;
-		color: hsl(0, 0%, 22%);
+		color: var(--theme-text, hsl(0, 0%, 22%));
 		line-height: 1.4;
 		list-style: disc;
 	}
 
 	.changelog-modal__follow {
 		padding-top: 0.625rem;
-		border-top: 1px solid hsl(0, 0%, 92%);
+		border-top: 1px solid var(--theme-border, hsl(0, 0%, 92%));
 	}
 
 	.changelog-modal__actions {
@@ -164,7 +164,7 @@
 		justify-content: flex-end;
 		gap: 0.5rem;
 		padding: 0.25rem 0 0.375rem;
-		border-top: 1px solid hsl(0, 0%, 92%);
+		border-top: 1px solid var(--theme-border, hsl(0, 0%, 92%));
 	}
 
 	.changelog-modal__btn {
@@ -181,12 +181,12 @@
 	}
 
 	.changelog-modal__btn--primary {
-		border: 1px solid hsl(5, 53%, 32%);
-		background: hsl(5, 53%, 32%);
+		border: 1px solid var(--theme-accent-text, hsl(5, 53%, 32%));
+		background: var(--theme-accent-fill, hsl(5, 53%, 32%));
 		color: white;
 	}
 
 	.changelog-modal__btn--primary:hover {
-		background: hsl(5, 53%, 38%);
+		background: var(--theme-accent-fill, hsl(5, 53%, 38%));
 	}
 </style>

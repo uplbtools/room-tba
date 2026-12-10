@@ -920,7 +920,7 @@
 	.editor-advanced {
 		border: 1px solid hsl(5, 53%, 90%);
 		border-radius: 0.5rem;
-		background: white;
+		background: var(--theme-surface, white);
 	}
 
 	.editor-advanced summary {
@@ -929,7 +929,7 @@
 		font-size: 0.8125rem;
 		font-weight: 700;
 		line-height: 1.3;
-		color: hsl(5, 53%, 32%);
+		color: var(--theme-accent-text, hsl(5, 53%, 32%));
 		list-style: none;
 	}
 
@@ -940,7 +940,7 @@
 	.editor-advanced summary::after {
 		content: '▾';
 		float: right;
-		color: hsl(5, 53%, 45%);
+		color: var(--theme-accent-text, hsl(5, 53%, 45%));
 		transition: transform 0.15s ease;
 	}
 

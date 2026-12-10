@@ -54,7 +54,7 @@
 	.entity-last-updated {
 		margin: 0.35rem 0 0;
 		font-size: 0.8rem;
-		color: var(--text-muted, #64748b);
+		color: var(--text-muted, var(--theme-text-muted, #64748b));
 		line-height: 1.3;
 	}
 

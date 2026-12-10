@@ -176,7 +176,7 @@
 					<div class="flex gap-2">
 						<button
 							type="button"
-							class="rounded-full bg-neutral-900 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50"
+							class="rounded-full bg-ink px-3 py-1.5 text-sm font-medium text-page disabled:opacity-50"
 							aria-label={`Jeep is here: ${label}`}
 							disabled={pending !== null || coolingDown(row, false)}
 							onclick={() => report(row, false)}
