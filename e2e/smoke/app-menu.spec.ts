@@ -3,21 +3,16 @@ import { waitForAppBoot } from '../helpers/app';
 import { openAppMenu } from '../helpers/map-tools';
 
 test.describe('You', () => {
-	// waits on: You menu entries (rewrite menu has no "You" button)
-	test.fixme('contributors exposes the core community entries', async ({ page }) => {
+	test('exposes the sign in and community entries', async ({ page }) => {
 		await page.goto('/');
 		await waitForAppBoot(page);
 
 		const menu = await openAppMenu(page);
-		await expect(menu.getByRole('button', { name: /leaderboard/i })).toBeVisible();
-		// One Sign in per layout: the You row, on phones and desktop alike (the
-		// desktop top bar shows the You avatar instead of its own button).
-		const signIn = page.getByRole('button', { name: /^sign in$/i });
-		await expect(signIn).toHaveCount(1);
-		await expect(signIn).toBeVisible();
+		await expect(menu.getByRole('button', { name: 'Contributor sign in' })).toBeVisible();
+		await expect(menu.getByRole('button', { name: /send feedback/i })).toBeVisible();
 	});
 
-	// waits on: You menu entries (rewrite menu has no "You" button)
+	// waits on: a Leaderboard entry in the menu
 	test.fixme('opens the contributor leaderboard', async ({ page }) => {
 		await page.goto('/');
 		await waitForAppBoot(page);
@@ -27,14 +22,13 @@ test.describe('You', () => {
 		await expect(page.getByRole('dialog', { name: 'Contributor leaderboard' })).toBeVisible();
 	});
 
-	// waits on: You menu entries (rewrite menu has no "You" button)
-	test.fixme("What's new opens the full changelog in one click", async ({ page }) => {
+	test("What's new opens the full changelog in one click", async ({ page }) => {
 		await page.goto('/');
 		await waitForAppBoot(page);
 
 		const menu = await openAppMenu(page);
 		await menu.getByRole('button', { name: /what's new/i }).click();
-		const modal = page.getByRole('dialog', { name: "What's new" });
+		const modal = page.locator('.changelog-modal');
 		await expect(modal).toBeVisible();
 
 		// The changelog content itself must render in the modal — no second
@@ -44,8 +38,7 @@ test.describe('You', () => {
 		expect(await versions.count()).toBeGreaterThan(1);
 	});
 
-	// waits on: You menu entries (rewrite menu has no "You" button)
-	test.fixme('keeps live presence in the footer, never as a placeholder', async ({ page }) => {
+	test('keeps live presence in the footer, never as a placeholder', async ({ page }) => {
 		await page.goto('/');
 		await waitForAppBoot(page);
 		const menu = await openAppMenu(page);
@@ -64,7 +57,7 @@ test.describe('You', () => {
 		}
 	});
 
-	// waits on: You menu entries (rewrite menu has no "You" button)
+	// waits on: a Settings screen in the menu
 	test.fixme('Settings pushes inside You with a back arrow', async ({ page }) => {
 		await page.goto('/');
 		await waitForAppBoot(page);
@@ -76,15 +69,13 @@ test.describe('You', () => {
 		await expect(menu.getByRole('heading', { name: 'You' })).toBeVisible();
 	});
 
-	// waits on: You menu entries (rewrite menu has no "You" button)
-	test.fixme('offline maps, resync and reset share one screen', async ({ page }) => {
+	test('offline downloads sit in the menu', async ({ page }) => {
 		await page.goto('/');
 		await waitForAppBoot(page);
 
 		const menu = await openAppMenu(page);
-		await menu.getByRole('button', { name: 'Offline maps & storage' }).click();
-		await expect(menu.getByRole('heading', { name: 'Offline maps & storage' })).toBeVisible();
-		await expect(menu.getByRole('button', { name: 'Resync' })).toBeVisible();
-		await expect(menu.getByRole('button', { name: 'Reset offline data' })).toBeVisible();
+		const toggle = menu.getByRole('button', { name: /offline/i });
+		await toggle.click();
+		await expect(page.getByRole('button', { name: /download campus map/i })).toBeVisible();
 	});
 });
