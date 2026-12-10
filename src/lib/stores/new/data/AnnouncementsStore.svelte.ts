@@ -18,11 +18,10 @@ export default class AnnouncementsStore {
 		return unreadCount(items, this.lastSeenAt);
 	}
 
-	critical<T extends { id: number; severity: string }>(items: T[]) {
-		return (
-			items.find((item) => item.severity === 'critical' && !this.dismissedIds.includes(item.id)) ??
-			null
-		);
+	bar<T extends { id: number; severity: string }>(items: T[]) {
+		const newest = (severity: string) =>
+			items.find((item) => item.severity === severity && !this.dismissedIds.includes(item.id));
+		return newest('critical') ?? newest('update') ?? null;
 	}
 
 	markSeen(items: AnnouncementWindow[]) {
@@ -30,7 +29,7 @@ export default class AnnouncementsStore {
 		writeLocalJson(LAST_SEEN_KEY, this.lastSeenAt);
 	}
 
-	dismissCritical(id: number) {
+	dismiss(id: number) {
 		if (this.dismissedIds.includes(id)) return;
 		this.dismissedIds = [...this.dismissedIds, id];
 		writeLocalJson(DISMISSED_KEY, this.dismissedIds);

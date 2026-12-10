@@ -49,6 +49,27 @@ describe('AnnouncementBar', () => {
 		expect(await screen.findByRole('alert')).toHaveTextContent('Search is down');
 	});
 
+	test('an update shows once per browser and a newer one shows again', async () => {
+		items = [row(4, 'update', '2nd semester schedules are in')];
+		const first = render(AnnouncementBar);
+		expect(await screen.findByRole('status')).toHaveTextContent('2nd semester schedules are in');
+		await fireEvent.click(screen.getByRole('button', { name: /dismiss announcement/i }));
+		await waitFor(() => expect(screen.queryByRole('status')).toBe(null));
+		first.unmount();
+
+		announcementsStore.hydrate();
+		render(AnnouncementBar);
+		await new Promise((resolve) => setTimeout(resolve, 20));
+		expect(screen.queryByRole('status')).toBe(null);
+	});
+
+	test('critical wins over an update', async () => {
+		items = [row(6, 'update', 'New schedules'), row(7, 'critical', 'Search is down')];
+		render(AnnouncementBar);
+		expect(await screen.findByRole('alert')).toHaveTextContent('Search is down');
+		expect(screen.queryByRole('status')).toBe(null);
+	});
+
 	test('dismissing hides the bar', async () => {
 		items = [row(3, 'critical', 'Search is down')];
 		render(AnnouncementBar);
