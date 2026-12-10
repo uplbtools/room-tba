@@ -33,7 +33,8 @@ const ENTITY_SYNC_TABLES: Partial<Record<ProposalEntityType, string[]>> = {
 	organization: ['organizations'],
 	create_organization: ['organizations'],
 	jeepney_stop: ['jeepney_routes'],
-	create_jeepney_stop: ['jeepney_routes']
+	create_jeepney_stop: ['jeepney_routes'],
+	class: ['classes']
 };
 
 export function syncTablesForEntityType(entityType: ProposalEntityType): string[] {
@@ -133,6 +134,7 @@ export function applyPublishedEntity(
 			return false;
 		case 'jeepney_stop':
 		case 'create_jeepney_stop':
+		case 'class':
 			return false;
 		default:
 			return false;
