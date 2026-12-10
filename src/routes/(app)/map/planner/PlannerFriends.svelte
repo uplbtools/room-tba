@@ -183,7 +183,7 @@
 	.friends__go {
 		min-height: 2.75rem;
 		padding: 0 0.875rem;
-		border: 1px solid hsl(5, 53%, 62%);
+		border: 1px solid var(--theme-accent-border, hsl(5, 53%, 62%));
 		border-radius: 999px;
 		background: var(--theme-accent-soft, hsl(5, 53%, 97%));
 		color: var(--theme-accent-text, hsl(5, 53%, 30%));

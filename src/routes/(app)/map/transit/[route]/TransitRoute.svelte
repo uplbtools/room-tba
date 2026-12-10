@@ -78,7 +78,7 @@
 				{#each [false, true] as isReverse (isReverse)}
 					<button
 						type="button"
-						class="rounded-full border border-neutral-300 px-3 py-1.5 text-sm font-medium aria-pressed:border-neutral-900 aria-pressed:bg-neutral-900 aria-pressed:text-white"
+						class="rounded-full border border-neutral-300 px-3 py-1.5 text-sm font-medium aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-page"
 						aria-pressed={reversed === isReverse}
 						onclick={() => onreverse(isReverse)}
 						>{(isReverse ? directions.reverse : directions.forward).label}</button
@@ -129,9 +129,7 @@
 					<span class="flex flex-wrap items-center gap-x-1.5 gap-y-1">
 						{timetable.days}, leaves at
 						{#each timetable.departures as time (time)}
-							<span class="rounded bg-neutral-900 px-1.5 py-px text-xs font-bold text-white"
-								>{time}</span
-							>
+							<span class="rounded bg-ink px-1.5 py-px text-xs font-bold text-page">{time}</span>
 						{/each}
 						{#if schedule.note}<span>{schedule.note}</span>{/if}
 					</span>

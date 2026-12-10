@@ -751,7 +751,7 @@
 	.settings-frame {
 		width: min(26rem, 100%);
 		max-height: min(38rem, 90vh);
-		background: white;
+		background: var(--theme-surface, white);
 		border-radius: 0.75rem;
 		box-shadow: 0 18px 38px rgba(0, 0, 0, 0.3);
 		overflow: hidden;
@@ -763,14 +763,14 @@
 		align-items: center;
 		justify-content: space-between;
 		padding: 0.75rem 1rem;
-		border-bottom: 1px solid hsl(0, 0%, 92%);
+		border-bottom: 1px solid var(--theme-border, hsl(0, 0%, 92%));
 	}
 	.settings-title {
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
 		font-weight: 600;
-		color: hsl(0, 0%, 15%);
+		color: var(--theme-text, hsl(0, 0%, 15%));
 	}
 	.settings-body {
 		padding: 1rem;
@@ -781,14 +781,14 @@
 	}
 	.settings-loading {
 		margin: 0;
-		color: hsl(0, 0%, 45%);
+		color: var(--theme-text-muted, hsl(0, 0%, 45%));
 	}
 	.settings-section {
 		display: flex;
 		flex-direction: column;
 		gap: 0.5rem;
 		padding-bottom: 1rem;
-		border-bottom: 1px solid hsl(0, 0%, 93%);
+		border-bottom: 1px solid var(--theme-border, hsl(0, 0%, 93%));
 	}
 	.settings-section:last-child {
 		border-bottom: none;
@@ -800,33 +800,33 @@
 		margin: 0;
 		font-size: 0.75rem;
 		line-height: 1.4;
-		color: hsl(0, 0%, 45%);
+		color: var(--theme-text-muted, hsl(0, 0%, 45%));
 	}
 	.settings-body :global(.editor-field input:disabled) {
-		background: hsl(0, 0%, 96%);
-		color: hsl(0, 0%, 38%);
+		background: var(--theme-surface-2, hsl(0, 0%, 96%));
+		color: var(--theme-text-2, hsl(0, 0%, 38%));
 	}
 	.settings-body :global(.editor-field input:focus-visible) {
-		outline: 2px solid hsl(5, 53%, 32%);
+		outline: 2px solid var(--theme-accent-text, hsl(5, 53%, 32%));
 		outline-offset: 1px;
 	}
 	.settings-section h3 {
 		margin: 0 0 0.25rem;
 		font-size: 0.875rem;
 		font-weight: 700;
-		color: hsl(5, 53%, 32%);
+		color: var(--theme-accent-text, hsl(5, 53%, 32%));
 	}
 	.settings-status {
 		margin: 0;
 		font-size: 0.8125rem;
-		color: hsl(0, 0%, 35%);
+		color: var(--theme-text-2, hsl(0, 0%, 35%));
 	}
 	.settings-link-btn {
 		align-self: flex-start;
 		background: none;
 		border: none;
 		padding: 0;
-		color: hsl(5, 53%, 32%);
+		color: var(--theme-accent-text, hsl(5, 53%, 32%));
 		font-weight: 600;
 		font-size: 0.8125rem;
 		cursor: pointer;
@@ -851,7 +851,7 @@
 	}
 
 	.contributions-section p {
-		color: hsl(0, 0%, 40%);
+		color: var(--theme-text-muted, hsl(0, 0%, 40%));
 		font-size: 0.875rem;
 	}
 
@@ -872,10 +872,10 @@
 
 	.contributions-section time {
 		flex: 0 0 auto;
-		color: hsl(0, 0%, 40%);
+		color: var(--theme-text-muted, hsl(0, 0%, 40%));
 	}
 	.settings-link-btn--danger {
-		color: #9a1b1b;
+		color: var(--theme-accent-text, #9a1b1b);
 	}
 	.settings-danger-zone {
 		display: flex;
@@ -884,12 +884,12 @@
 		padding: 0.75rem;
 		border: 1px solid #f0c9c9;
 		border-radius: 0.5rem;
-		background: #fdf6f6;
+		background: var(--theme-accent-soft, #fdf6f6);
 	}
 	.settings-danger-zone p {
 		margin: 0;
 		font-size: 0.8125rem;
-		color: hsl(0, 0%, 30%);
+		color: var(--theme-text-2, hsl(0, 0%, 30%));
 	}
 	.settings-danger-actions {
 		display: flex;

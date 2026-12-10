@@ -8,6 +8,7 @@ import PlannerStore from '#lib/stores/new/data/PlannerStore.svelte.js';
 import ProposalsStore from '#lib/stores/new/data/ProposalsStore.svelte.js';
 import { MapToolsStore } from '#lib/stores/new/map/map-stores.svelte.js';
 import type ModalStore from '#lib/stores/new/ui/ModalStore.svelte.js';
+import ThemeStore from '#lib/stores/new/ui/ThemeStore.svelte.js';
 import ToastStore from '#lib/stores/new/ui/ToastStore.svelte.js';
 
 vi.mock('$env/dynamic/public', () => ({ env: {} }));
@@ -22,6 +23,7 @@ vi.mock('#lib/utils/context.js', async (importOriginal) => ({
 	getModalStore: () => modalStore,
 	getOfflineStore: () => offlineStore,
 	getProposalsStore: () => proposalsStore,
+	getThemeStore: () => themeStore,
 	getToast: () => toastStore
 }));
 
@@ -40,6 +42,7 @@ const modalStore = {
 		this.landingTab = null;
 	}
 };
+const themeStore = new ThemeStore();
 const announcementsStore = new AnnouncementsStore();
 const proposalsStore: ProposalsStore = new ProposalsStore(() => adminAuthStore.canReview);
 const adminAuthStore: AdminAuthStore = new AdminAuthStore({

@@ -22,8 +22,6 @@
 	{@render children()}
 	<div>
 		<button type="reset" class="rounded-full px-3 py-1 text-sm hover:bg-neutral-100">Reset</button>
-		<button type="submit" class="rounded-full bg-neutral-900 px-3 py-1 text-sm text-white"
-			>Submit</button
-		>
+		<button type="submit" class="rounded-full bg-ink px-3 py-1 text-sm text-page">Submit</button>
 	</div>
 </form>

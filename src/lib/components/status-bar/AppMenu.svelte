@@ -43,6 +43,7 @@
 		getToast
 	} from '#lib/utils/context.js';
 	import OfflineMaps from '#lib/components/OfflineMaps.svelte';
+	import ThemeSwitch from '#lib/components/ThemeSwitch.svelte';
 	import PWAInstallPrompt from '#lib/components/PWAInstallPrompt.svelte';
 	import MapChromeSession from '#lib/components/map-chrome/MapChromeSession.svelte';
 	import KeyboardShortcutsChip from '#lib/components/map-chrome/KeyboardShortcutsPopup.svelte';
@@ -265,6 +266,10 @@
 			aria-label="App menu"
 			use:portal
 		>
+			<section class="app-menu__section">
+				<ThemeSwitch />
+			</section>
+
 			{#if contributorSession}
 				<section class="app-menu__section" aria-label="Signed in">
 					<MapChromeSession
@@ -491,7 +496,7 @@
 		margin-left: 0.25rem;
 		padding: 0 0.3rem;
 		border-radius: 999px;
-		background: hsl(5, 53%, 32%);
+		background: var(--theme-accent-fill, hsl(5, 53%, 32%));
 		color: white;
 		font-size: 0.6875rem;
 		font-weight: 700;
@@ -514,7 +519,7 @@
 		flex-direction: column;
 		gap: 0.5rem;
 		padding-top: 0.25rem;
-		border-top: 1px solid var(--map-chrome-divider, hsl(5 12% 88%));
+		border-top: 1px solid var(--map-chrome-divider, var(--theme-border, hsl(5 12% 88%)));
 	}
 
 	.app-menu__section:first-child {
@@ -529,13 +534,13 @@
 		font-weight: 700;
 		letter-spacing: 0.04em;
 		text-transform: uppercase;
-		color: hsl(0, 0%, 40%);
+		color: var(--theme-text-muted, hsl(0, 0%, 40%));
 	}
 
 	.app-menu__meta {
 		margin: 0;
 		font-size: 0.6875rem;
-		color: hsl(0, 0%, 42%);
+		color: var(--theme-text-muted, hsl(0, 0%, 42%));
 	}
 
 	.app-menu__sync :global(.sync-status--inline) {
@@ -564,6 +569,6 @@
 	.app-menu__section :global(.status-bar__nav-group + .status-bar__nav-group) {
 		margin-top: 0.25rem;
 		padding-top: 0.375rem;
-		border-top: 1px dashed hsl(0, 0%, 88%);
+		border-top: 1px dashed var(--theme-border, hsl(0, 0%, 88%));
 	}
 </style>

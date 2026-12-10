@@ -2,7 +2,7 @@
 	import ForkWizard from './ForkWizard.svelte';
 </script>
 
-<main class="mx-auto w-full max-w-[60rem] px-5 pt-8 pb-16 text-[#231c1b]">
+<main class="mx-auto w-full max-w-[60rem] px-5 pt-8 pb-16 text-ink">
 	<a href="/map" class="mb-6 inline-block font-semibold text-[#8c231c] hover:underline">
 		<span aria-hidden="true">←</span> Back to Room TBA
 	</a>

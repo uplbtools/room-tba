@@ -834,12 +834,12 @@
 		--map-chrome-toggle-radius: 0.625rem;
 		/* Map chrome contrast: warm off-white surfaces + stronger edges so controls
        float above light basemap tiles without dimming the map itself. */
-		--map-chrome-surface: hsl(5 20% 97%);
-		--map-chrome-panel-bg: hsl(5 18% 96%);
-		--map-chrome-border: hsl(5 10% 68%);
-		--map-chrome-border-accent: hsl(5 40% 42%);
-		--map-chrome-divider: hsl(5 12% 88%);
-		--map-chrome-panel-accent-border: hsl(5 15% 78%);
+		--map-chrome-surface: var(--theme-surface, hsl(5 20% 97%));
+		--map-chrome-panel-bg: var(--theme-surface, hsl(5 18% 96%));
+		--map-chrome-border: var(--theme-border-strong, hsl(5 10% 68%));
+		--map-chrome-border-accent: var(--theme-accent-border, hsl(5 40% 42%));
+		--map-chrome-divider: var(--theme-border, hsl(5 12% 88%));
+		--map-chrome-panel-accent-border: var(--theme-border, hsl(5 15% 78%));
 		--map-chrome-band-backdrop: hsla(5, 22%, 96%, 0.82);
 		--map-chrome-shadow:
 			0 0 0 1px hsla(15, 8%, 20%, 0.14), 0 1px 3px hsla(0, 0%, 0%, 0.12),
@@ -983,9 +983,9 @@
 		--map-ctrl-compass: 3.25rem;
 		--map-ctrl-zoom-h: 4.875rem;
 		/* Side panel matches search / chip floating cards. */
-		--map-chrome-surface: #fff;
-		--map-chrome-panel-bg: #fff;
-		--map-chrome-border: #e8e4e5;
+		--map-chrome-surface: var(--theme-surface, #fff);
+		--map-chrome-panel-bg: var(--theme-surface, #fff);
+		--map-chrome-border: var(--theme-border-strong, #e8e4e5);
 		--map-chrome-panel-accent-border: transparent;
 		--map-chrome-panel-shadow: var(--shadow-results, 0 2px 6px rgb(36 37 46 / 0.2));
 		--map-chrome-radius: 0.75rem;

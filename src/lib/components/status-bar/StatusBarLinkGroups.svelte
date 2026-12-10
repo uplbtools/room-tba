@@ -85,7 +85,7 @@
 		font: inherit;
 		font-size: 0.75rem;
 		font-weight: 600;
-		color: hsl(0, 0%, 28%);
+		color: var(--theme-text-2, hsl(0, 0%, 28%));
 	}
 
 	.status-bar__similar-summary::-webkit-details-marker {
@@ -95,7 +95,7 @@
 	.status-bar__similar-summary::after {
 		content: '▾';
 		font-size: 0.6875rem;
-		color: hsl(0, 0%, 45%);
+		color: var(--theme-text-muted, hsl(0, 0%, 45%));
 	}
 
 	.status-bar__similar-dropdown[open] .status-bar__similar-summary::after {
@@ -104,7 +104,7 @@
 
 	.status-bar__similar-summary:hover,
 	.status-bar__similar-summary:focus-visible {
-		background: hsl(0, 0%, 94%);
+		background: var(--theme-surface-2, hsl(0, 0%, 94%));
 	}
 
 	.status-bar__similar-links {
@@ -113,9 +113,9 @@
 		gap: 0.25rem;
 		margin-top: 0.25rem;
 		padding: 0.375rem;
-		border: 1px solid hsl(0, 0%, 88%);
+		border: 1px solid var(--theme-border, hsl(0, 0%, 88%));
 		border-radius: 0.5rem;
-		background: white;
+		background: var(--theme-surface, white);
 		box-shadow: var(--map-chrome-panel-shadow);
 	}
 </style>

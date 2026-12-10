@@ -68,7 +68,7 @@
 	}
 
 	.route-crumb a {
-		color: hsl(5, 53%, 32%);
+		color: var(--theme-accent-text, hsl(5, 53%, 32%));
 		font-size: 0.8125rem;
 		font-weight: 600;
 		text-decoration: none;
@@ -77,7 +77,7 @@
 	.route-head {
 		margin-top: 1rem;
 		padding-bottom: 1.25rem;
-		border-bottom: 1px solid hsl(0, 0%, 88%);
+		border-bottom: 1px solid var(--theme-border, hsl(0, 0%, 88%));
 	}
 
 	.route-head h1 {
@@ -91,7 +91,7 @@
 		flex-wrap: wrap;
 		gap: 0.5rem;
 		margin: 0.625rem 0 0;
-		color: hsl(0, 0%, 35%);
+		color: var(--theme-text-2, hsl(0, 0%, 35%));
 		font-size: 0.9375rem;
 		font-weight: 600;
 	}
@@ -120,9 +120,9 @@
 
 	.route-btn {
 		padding: 0.6rem 1rem;
-		border: 1px solid hsl(5, 28%, 80%);
+		border: 1px solid var(--theme-accent-border, hsl(5, 28%, 80%));
 		border-radius: 0.625rem;
-		color: hsl(5, 53%, 32%);
+		color: var(--theme-accent-text, hsl(5, 53%, 32%));
 		font-size: 0.875rem;
 		font-weight: 650;
 		text-decoration: none;
@@ -130,13 +130,13 @@
 
 	.route-btn--primary {
 		border-color: transparent;
-		background: hsl(5, 53%, 32%);
+		background: var(--theme-accent-fill, hsl(5, 53%, 32%));
 		color: white;
 	}
 
 	.route-note {
 		margin: 2rem 0 0;
-		color: hsl(0, 0%, 45%);
+		color: var(--theme-text-muted, hsl(0, 0%, 45%));
 		font-size: 0.8125rem;
 		line-height: 1.5;
 	}
