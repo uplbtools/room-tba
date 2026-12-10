@@ -44,13 +44,19 @@ export const NON_ROOM_CLASS_TYPES: Readonly<
 	}
 };
 
+/**
+ * Section types that never meet in a room. The app labels them "No room
+ * needed" instead of TBA. SEM, STO and FLD stay out: they usually meet.
+ */
+export const NO_ROOM_NEEDED_CLASS_TYPES = new Set(['THE', 'SPR', 'PRA', 'DSR', 'IND']);
+
 /** Short copy for room schedule panels (per-room class lists). */
 export const ROOM_SCHEDULE_SCOPE_NOTE =
 	"Schedules list lecture, lab, recitation, and similar sections with assigned rooms. Thesis, special problem, dissertation, and similar sections usually are not tied to a room in AMIS, so they don't appear here.";
 
 /** Short copy for class browse / course-prefix search. */
 export const CLASS_BROWSE_SCOPE_NOTE =
-	'Class search lists lecture, lab, recitation, thesis, special problem, dissertation, and similar sections. Sections without a room in AMIS show as unassigned. Open a room only when a room code is listed.';
+	"Class search lists lecture, lab, recitation, thesis, special problem, dissertation, and similar sections. Thesis and similar sections don't need a room. Other sections without a room in AMIS show as unassigned.";
 
 export const NO_ASSIGNED_ROOM_LABEL = 'No assigned room';
 
@@ -70,6 +76,17 @@ export function isRoomScheduledClassType(type: string | null | undefined) {
 export function isNonRoomClassType(type: string | null | undefined) {
 	if (!type) return false;
 	return type.trim().toUpperCase() in NON_ROOM_CLASS_TYPES;
+}
+
+export function isNoRoomNeededClassType(type: string | null | undefined) {
+	if (!type) return false;
+	return NO_ROOM_NEEDED_CLASS_TYPES.has(type.trim().toUpperCase());
+}
+
+/** "No room needed (thesis)" for THE/SPR/…, null for meeting types. */
+export function noRoomNeededLabel(type: string | null | undefined) {
+	if (!isNoRoomNeededClassType(type)) return null;
+	return `No room needed (${classTypeDisplayLabel(type).toLowerCase()})`;
 }
 
 export function classTypeDisplayLabel(type: string | null | undefined) {

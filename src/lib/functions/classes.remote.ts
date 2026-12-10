@@ -1,5 +1,6 @@
 import { query } from '$app/server';
 import { classesTable, roomsTable } from '#lib/server/db/schema.js';
+import { attachProbableLocations } from '#lib/services/probable-location.js';
 import { db } from '#lib/utils/db.js';
 import { escapeLikePattern } from '#lib/utils/like-escape.js';
 import { and, eq, ilike, isNotNull } from 'drizzle-orm';
@@ -37,6 +38,7 @@ export const getClassesByCourseCode = query(
 			)
 			.orderBy(classesTable.courseCode, classesTable.section)
 			.limit(2000);
+		await attachProbableLocations(rows);
 		return rows;
 	}
 );

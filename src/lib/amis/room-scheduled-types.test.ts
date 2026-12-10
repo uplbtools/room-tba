@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
 	classTypeDisplayLabel,
 	CLASS_BROWSE_SCOPE_NOTE,
+	isNoRoomNeededClassType,
 	isNonRoomClassType,
+	noRoomNeededLabel,
 	isRoomScheduledClassType,
 	ROOM_SCHEDULE_SCOPE_NOTE
 } from './room-scheduled-types';
@@ -38,5 +40,18 @@ describe('room-scheduled-types', () => {
 		expect(ROOM_SCHEDULE_SCOPE_NOTE).toContain("don't appear here");
 		expect(CLASS_BROWSE_SCOPE_NOTE).toContain('thesis');
 		expect(CLASS_BROWSE_SCOPE_NOTE).toContain('unassigned');
+	});
+
+	it('labels only non-meeting types as not needing a room', () => {
+		for (const type of ['THE', 'spr', 'PRA', 'DSR', 'IND']) {
+			expect(isNoRoomNeededClassType(type)).toBe(true);
+		}
+		for (const type of ['LEC', 'LAB', 'SEM', 'STO', 'FLD', 'RCT', 'CPT']) {
+			expect(isNoRoomNeededClassType(type)).toBe(false);
+			expect(noRoomNeededLabel(type)).toBeNull();
+		}
+		expect(isNoRoomNeededClassType(null)).toBe(false);
+		expect(noRoomNeededLabel('THE')).toBe('No room needed (thesis)');
+		expect(noRoomNeededLabel('IND')).toBe('No room needed (independent study)');
 	});
 });

@@ -44,13 +44,24 @@ const tbaLecture: ClassMapValue = {
 };
 
 describe('Classes', () => {
-	test('shows human label and no assigned room at 320px', () => {
+	test('labels thesis sections as not needing a room at 320px', () => {
 		mountAtWidth(320);
 		render(Classes, { classes: [roomlessClass] });
 
 		expect(screen.getByText('Thesis')).toBeVisible();
-		expect(screen.getByText(/No assigned room/)).toBeVisible();
+		expect(screen.getByText(/no room needed/)).toBeVisible();
+		expect(screen.queryByText(/No assigned room/)).toBeNull();
 		expect(screen.queryByRole('button', { name: 'Open room' })).toBeNull();
+	});
+
+	test('shows a room guess for a TBA lecture', () => {
+		mountAtWidth(320);
+		render(Classes, {
+			classes: [{ ...tbaLecture, probableLocation: { source: 'past-room', roomCode: 'BS C-125' } }]
+		});
+
+		expect(screen.getByText(/No assigned room/)).toBeVisible();
+		expect(screen.getByText('Not in AMIS yet. Last held in BS C-125.')).toBeVisible();
 	});
 
 	test('renders the probable-location hint for a Room TBA section (#846)', () => {
@@ -69,7 +80,9 @@ describe('Classes', () => {
 			]
 		});
 
-		expect(screen.getByText('Offered by Institute of Computer Science (CAS)')).toBeVisible();
+		expect(
+			screen.getByText('Not in AMIS yet. Offered by Institute of Computer Science (CAS).')
+		).toBeVisible();
 		expect(
 			screen.getByRole('button', {
 				name: 'Show probable location of CMSC 128 B on the map'
@@ -93,7 +106,9 @@ describe('Classes', () => {
 			]
 		});
 
-		expect(screen.getByText('Usually meets around Physical Sciences Building')).toBeVisible();
+		expect(
+			screen.getByText('Not in AMIS yet. Usually meets around Physical Sciences Building.')
+		).toBeVisible();
 		// No decoded department: no "Offered by" line.
 		expect(screen.queryByText(/Offered by/)).toBeNull();
 	});

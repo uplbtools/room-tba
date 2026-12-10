@@ -8,6 +8,7 @@
 	import { getRoomWalkMinutes } from '#lib/functions/directions.remote.js';
 	import { getPlannerStore, getSearchInfo, getTermStore } from '#lib/utils/context.js';
 	import { trapFocus } from '#lib/utils/focus-trap.js';
+	import { noRoomNeededLabel } from '#lib/amis/room-scheduled-types.js';
 	import { fullScreenReveal } from '#lib/utils/motion.js';
 	import { buildAgenda, leaveByNote } from '#lib/utils/planner/today-agenda.js';
 	import { formatTermDateRange, isDateWithinTerm } from '#lib/utils/term/term-calendar.js';
@@ -128,7 +129,9 @@
 											{roomCode}
 										</button>
 									{:else}
-										<span class="today-entry__room today-entry__room--tba">Room TBA</span>
+										<span class="today-entry__room today-entry__room--tba">
+											{noRoomNeededLabel(entry.type) ?? 'Room TBA'}
+										</span>
 									{/if}
 									{#if i > 0 && day.entries[i - 1].roomCode && entry.roomCode}
 										{@const prev = day.entries[i - 1]}
