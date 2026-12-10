@@ -1,25 +1,29 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from "@playwright/test";
 
 /** Open You (the bottom-bar tab on phones, the top-bar avatar on desktop). */
 export async function openAppMenu(page: Page): Promise<Locator> {
-	const trigger = page.getByRole('button', { name: 'App menu', exact: true });
-	// Escape on a bare map clears the newest map overlay (a drawn route), so
-	// press it only to close something that is open.
-	if (await page.getByRole('dialog').count()) {
-		await page.keyboard.press('Escape');
-	}
-	await trigger.click({ force: true });
-	const menu = page.getByRole('dialog', { name: 'App menu', exact: true });
-	await expect(menu).toBeVisible();
-	await settleAnimations(menu);
-	return menu;
+  const trigger = page.getByRole("button", { name: "You", exact: true });
+  // Escape on a bare map clears the newest map overlay (a drawn route), so
+  // press it only to close something that is open.
+  if (await page.getByRole("dialog").count()) {
+    await page.keyboard.press("Escape");
+  }
+  await trigger.click({ force: true });
+  const menu = page.getByRole("dialog", { name: "You", exact: true });
+  await expect(menu).toBeVisible();
+  await settleAnimations(menu);
+  return menu;
 }
 
 /** Wait for the menu's open transition, so boxes and clicks see its resting place. */
 export async function settleAnimations(locator: Locator): Promise<void> {
-	await locator.evaluate((el) =>
-		Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => {})))
-	);
+  await locator.evaluate((el) =>
+    Promise.all(
+      el
+        .getAnimations({ subtree: true })
+        .map((a) => a.finished.catch(() => {})),
+    ),
+  );
 }
 
 /**
@@ -28,63 +32,65 @@ export async function settleAnimations(locator: Locator): Promise<void> {
  * menu row. The menu leaves out what the host's tabs already show.
  */
 export async function openDestination(page: Page, name: RegExp): Promise<void> {
-	const tab = page.getByRole('navigation', { name: 'Primary' }).getByRole('button', { name });
-	if (await tab.count()) {
-		await tab.first().click();
-		return;
-	}
-	const menu = await openAppMenu(page);
-	await menu.getByRole('button', { name }).click();
+  const tab = page
+    .getByRole("navigation", { name: "Primary" })
+    .getByRole("button", { name });
+  if (await tab.count()) {
+    await tab.first().click();
+    return;
+  }
+  const menu = await openAppMenu(page);
+  await menu.getByRole("button", { name }).click();
 }
 
 export async function openCampusDirectory(
-	page: Page,
-	directory:
-		| 'buildings'
-		| 'colleges'
-		| 'divisions'
-		| 'organizations'
-		| 'offices'
-		| 'classes'
-		| 'jeepney'
-		| 'landmarks'
-		| 'services'
-		| 'events'
+  page: Page,
+  directory:
+    | "buildings"
+    | "colleges"
+    | "divisions"
+    | "organizations"
+    | "offices"
+    | "classes"
+    | "jeepney"
+    | "landmarks"
+    | "services"
+    | "events",
 ) {
-	const toolbar = page.getByRole('toolbar', { name: 'Map pin filters' });
-	// The org chart sits behind the row's More chip.
-	const moreLabels = {
-		colleges: 'Colleges',
-		organizations: 'Student orgs',
-		classes: 'Classes',
-		divisions: 'Divisions',
-		offices: 'Units and offices'
-	} as const;
-	const moreLabel = moreLabels[directory as keyof typeof moreLabels];
-	if (moreLabel) {
-		const more = toolbar.getByRole('button', { name: 'More', exact: true });
-		await more.scrollIntoViewIfNeeded();
-		await more.click();
-		await page
-			.getByRole('menu', { name: 'More categories' })
-			.getByRole('menuitem', { name: moreLabel, exact: true })
-			.click();
-		return;
-	}
+  const toolbar = page.getByRole("toolbar", { name: "Map pin filters" });
+  // The org chart sits behind the row's More chip.
+  const moreLabels = {
+    colleges: "Colleges",
+    organizations: "Student orgs",
+    classes: "Classes",
+    divisions: "Divisions",
+    offices: "Units and offices",
+  } as const;
+  const moreLabel = moreLabels[directory as keyof typeof moreLabels];
+  if (moreLabel) {
+    const more = toolbar.getByRole("button", { name: "More", exact: true });
+    await more.scrollIntoViewIfNeeded();
+    await more.click();
+    await page
+      .getByRole("menu", { name: "More categories" })
+      .getByRole("menuitem", { name: moreLabel, exact: true })
+      .click();
+    return;
+  }
 
-	const filterLabels = {
-		buildings: 'Class Buildings',
-		jeepney: 'Jeep & bus routes',
-		landmarks: 'Landmarks',
-		services: 'Food & stores',
-		events: 'Events'
-	} as const;
-	const button = toolbar.getByRole('button', {
-		name: filterLabels[directory as keyof typeof filterLabels],
-		exact: true
-	});
-	await button.scrollIntoViewIfNeeded();
-	await button.click();
+  const filterLabels = {
+    buildings: "Class Buildings",
+    jeepney: "Jeep & bus routes",
+    landmarks: "Landmarks",
+    services: "Food & stores",
+    events: "Events",
+  } as const;
+  const button = toolbar.getByRole("button", {
+    name: filterLabels[directory as keyof typeof filterLabels],
+    exact: true,
+  });
+  await button.scrollIntoViewIfNeeded();
+  await button.click();
 }
 
 /**
@@ -92,23 +98,23 @@ export async function openCampusDirectory(
  * inside the You sheet (back arrow returns to You). Returns the sheet.
  */
 export async function openSettingsModal(page: Page) {
-	const menu = await openAppMenu(page);
-	await menu.getByRole('button', { name: 'Settings', exact: true }).click();
-	await expect(menu.getByRole('heading', { name: 'Settings' })).toBeVisible();
-	return menu;
+  const menu = await openAppMenu(page);
+  await menu.getByRole("button", { name: "Settings", exact: true }).click();
+  await expect(menu.getByRole("heading", { name: "Settings" })).toBeVisible();
+  return menu;
 }
 
 export async function openMapTools(page: Page) {
-	const mapMenu = page.getByRole('button', { name: /map menu/i });
-	const mapToolsFab = page.getByRole('button', { name: /^Layers$/i });
+  const mapMenu = page.getByRole("button", { name: /map menu/i });
+  const mapToolsFab = page.getByRole("button", { name: /^Layers$/i });
 
-	if (await mapMenu.isVisible().catch(() => false)) {
-		await mapMenu.click();
-	} else {
-		await mapToolsFab.click();
-	}
+  if (await mapMenu.isVisible().catch(() => false)) {
+    await mapMenu.click();
+  } else {
+    await mapToolsFab.click();
+  }
 
-	await expect(page.getByRole('dialog', { name: /^layers$/i })).toBeVisible({
-		timeout: 10_000
-	});
+  await expect(page.getByRole("dialog", { name: /^layers$/i })).toBeVisible({
+    timeout: 10_000,
+  });
 }

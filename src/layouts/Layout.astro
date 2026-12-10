@@ -1,0 +1,559 @@
+---
+import { pwaInfo } from "virtual:pwa-info";
+import "../styles/font-face.css";
+import "../styles/global.css";
+import "../styles/app-loading.css";
+import desktopOnlyUrl from "../styles/desktop-only.css?url";
+import Analytics from "@vercel/analytics/astro";
+import {
+  DEFAULT_DESCRIPTION,
+  DEFAULT_TITLE,
+  OG_IMAGE_HEIGHT,
+  OG_IMAGE_WIDTH,
+  SITE_URL,
+  absoluteUrl,
+} from "@lib/site";
+import { themeCss } from "@lib/theme";
+
+type StructuredData = Record<string, unknown>;
+
+type Props = {
+  title?: string;
+  /** Short share title (og:title / twitter:title): the entity name only.
+   * og:site_name already says "Room TBA", so the full <title> chain is
+   * redundant on share cards. Defaults to title. */
+  ogTitle?: string;
+  description?: string;
+  canonicalPath?: string;
+  imagePath?: string;
+  robots?: string;
+  structuredData?: StructuredData[];
+  /** Map app shell only: static pages (changelog, legal) should disable this. */
+  showAppLoadingShell?: boolean;
+  /**
+   * Whether this page mounts the map app. Content pages (wiki, legal, FAQ)
+   * leave it off, which keeps the service worker from registering there:
+   * registering precaches the whole app, so a reader who arrived at one wiki
+   * article from search was pulling 10 MB across 87 files in the background
+   * for a 15 KB page. Defaults to whatever the loading shell does, since the
+   * two have always meant the same thing, but stays separate so an app page
+   * can hide the shell without also losing offline support.
+   */
+  isAppPage?: boolean;
+  /** Load the AdSense script. Wiki pages only — never the map (docs/ad-policy.md). */
+  enableAds?: boolean;
+};
+
+const {
+  title = DEFAULT_TITLE,
+  ogTitle = undefined,
+  description = DEFAULT_DESCRIPTION,
+  canonicalPath = "/",
+  imagePath = "/og.png",
+  robots = "index,follow",
+  structuredData = [],
+  showAppLoadingShell = true,
+  isAppPage = showAppLoadingShell,
+  enableAds = false,
+}: Props = Astro.props;
+
+// isAppPage rides on the document as data-app-page rather than reaching
+// src/pwa.ts as a prop, because Astro hoists <script> tags regardless of any
+// condition wrapped around them. The registration module loads on every page
+// either way, so it has to read the flag and decide for itself.
+const canonicalUrl = absoluteUrl(canonicalPath);
+const imageUrl = absoluteUrl(imagePath);
+const shareTitle = ogTitle ?? title;
+---
+
+<!doctype html>
+<html lang="en" data-app-page={isAppPage ? "true" : undefined}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
+    <meta name="theme-color" content="#a30e00" />
+    <meta name="generator" content={Astro.generator} />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="robots" content={robots} />
+    <link rel="canonical" href={canonicalUrl} />
+
+    <meta property="og:site_name" content="Room TBA" />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={shareTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={imageUrl} />
+    <meta property="og:image:url" content={imageUrl} />
+    <meta property="og:image:width" content={String(OG_IMAGE_WIDTH)} />
+    <meta property="og:image:height" content={String(OG_IMAGE_HEIGHT)} />
+    <meta property="og:image:alt" content={shareTitle} />
+    <meta property="og:locale" content="en_US" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta property="twitter:domain" content={new URL(SITE_URL).hostname} />
+    <meta property="twitter:url" content={canonicalUrl} />
+    <meta name="twitter:title" content={shareTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={imageUrl} />
+    <meta name="twitter:image:alt" content={shareTitle} />
+    {
+      structuredData.map((entry) => (
+        <script type="application/ld+json" set:html={JSON.stringify(entry)} />
+      ))
+    }
+    {pwaInfo && <Fragment set:html={pwaInfo.webManifest.linkTag} />}
+    {
+      enableAds && (
+        <script
+          async
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9785940474424207"
+          crossorigin="anonymous"
+        />
+      )
+    }
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      rel="preconnect"
+      href="https://fonts.gstatic.com"
+      crossorigin="anonymous"
+    />
+    <!-- Raleway only styles the landing modal, so it must not block first
+         paint: a slow or blocked fonts.googleapis.com held the whole page on
+         white until the request timed out. media="print" downloads it without
+         blocking render; onload switches it on. -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;600;700&display=swap"
+      rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
+    />
+
+    <!-- #716: desktop/mobile split is viewport-based (not User-Agent), so the
+         same check works for every render path (SSR and prerendered) without
+         varying cached HTML per request. CDN/ISR caching stays untouched.
+         Synchronous in <head>, before paint: no flash, and the change
+         listener keeps it live across resizes (devtools/QA responsive mode). -->
+    <script is:inline define:vars={{ desktopOnlyUrl }}>
+      (() => {
+        var html = document.documentElement;
+        var mql = window.matchMedia("(min-width: 48.0625rem)");
+        var link = null;
+
+        function apply(isDesktop) {
+          html.classList.toggle("desktop", isDesktop);
+          html.classList.toggle("mobile", !isDesktop);
+          if (isDesktop && !link) {
+            link = document.createElement("link");
+            link.rel = "stylesheet";
+            link.href = desktopOnlyUrl;
+            document.head.appendChild(link);
+          } else if (!isDesktop && link) {
+            link.remove();
+            link = null;
+          }
+        }
+
+        apply(mql.matches);
+        mql.addEventListener("change", (event) => {
+          apply(event.matches);
+        });
+      })();
+    </script>
+
+    <!-- Appearance (Settings → Appearance): resolve System / Light / Dark
+         onto <html data-theme> before first paint so a dark-mode visitor
+         never sees a white flash. Inline, so it repeats the storage key from
+         src/lib/theme.ts (theme.test.ts checks they match). The change
+         listener follows the OS switching while the page is open. -->
+    <script is:inline>
+      (() => {
+        var KEY = "room-tba:theme";
+        var html = document.documentElement;
+        var mql = window.matchMedia("(prefers-color-scheme: dark)");
+
+        function apply() {
+          var pref = "system";
+          try {
+            pref = localStorage.getItem(KEY) || "system";
+          } catch (err) {
+            /* private mode: follow the system */
+          }
+          var dark = pref === "dark" || (pref !== "light" && mql.matches);
+          html.dataset.theme = dark ? "dark" : "light";
+        }
+
+        function applyAndNotify() {
+          apply();
+          window.dispatchEvent(new Event("room-tba:themechange"));
+        }
+
+        apply();
+        mql.addEventListener("change", applyAndNotify);
+        window.addEventListener("storage", (event) => {
+          if (event.key === KEY) applyAndNotify();
+        });
+      })();
+    </script>
+    <style is:inline set:html={themeCss()}></style>
+
+    <style is:global>
+      html,
+      body {
+        overflow-x: clip;
+      }
+
+      * {
+        font-family:
+          "Figtree",
+          system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          Roboto,
+          sans-serif;
+      }
+
+      :root {
+        --font-display: "Cormorant Garamond", serif;
+      }
+
+      button {
+        all: unset;
+      }
+      button,
+      a,
+      input {
+        outline: 2px solid transparent;
+        outline-offset: 2px;
+
+        &:focus-visible {
+          outline-color: var(--theme-accent-text, hsl(5, 53%, 32%));
+        }
+      }
+    </style>
+  </head>
+  <body>
+    {
+      showAppLoadingShell ? (
+        <div
+          id="app-loading-shell"
+          class="app-loading-shell app-loading-shell--frame"
+          role="status"
+          aria-live="polite"
+        >
+          <div class="app-loading-bar" aria-hidden="true">
+            <div class="app-loading-bar__fill"></div>
+          </div>
+          <div class="app-loading-search" aria-hidden="true">
+            <span class="app-loading-search__icon"></span>
+            <span class="app-loading-search__text"></span>
+          </div>
+          <p class="app-loading-sr">Loading Room TBA</p>
+        </div>
+      ) : null
+    }
+    <script is:inline>
+      // AppRoot is client:only, so the page has no server-rendered fallback:
+      // if its chunk never loads (stale service worker, dropped connection,
+      // parse error) the page sits on the loading shell forever, and if the
+      // shell was already dismissed the user gets blank white with nothing to
+      // act on. Watch for an island that never got children and put a
+      // recoverable message on screen instead.
+      //
+      // Kept out of an Astro expression on purpose: inside `{cond ? (...) :
+      // null}` the script body is parsed as JSX and every `{` breaks it.
+      (() => {
+        // Staged watchdog: first check at FIRST_CHECK_MS, then keep
+        // extending while the page is still visibly making progress (new
+        // resource fetches landing), up to MAX_WAIT_MS. A slow enlistment-week
+        // connection that is still downloading chunks gets time to finish
+        // instead of a premature error card.
+        var FIRST_CHECK_MS = 15000;
+        var RECHECK_MS = 10000;
+        var MAX_WAIT_MS = 45000;
+        var AUTO_RESET_FLAG = "app-boot-auto-reset";
+
+        // Only the app pages mount AppRoot, so this both scopes the watchdog
+        // and avoids firing on a static page's unrelated island.
+        function appIsland() {
+          return document.querySelector('astro-island[component-url*="AppRoot"]');
+        }
+
+        function hydrated() {
+          var island = appIsland();
+          return !island || island.children.length > 0;
+        }
+
+            // Last-resort teardown when the app never hydrates. Deliberately
+            // duplicates part of `clearCachedData()` in
+            // src/lib/local/clear-cached-data.ts (the Settings → Storage
+            // button): this script is `is:inline` so it can still run when the
+            // bundle itself is broken, which means it cannot import that
+            // module. Keep the two in step by hand. Like the shared version,
+            // it must never call localStorage.clear(): planner plans live
+            // there.
+            function resetAppData() {
+              var jobs = [];
+              try {
+                if (navigator.serviceWorker) {
+                  jobs.push(
+                    navigator.serviceWorker
+                      .getRegistrations()
+                      .then((regs) => Promise.all(
+                          regs.map((r) => r.unregister()),
+                        )),
+                  );
+                }
+                if (window.caches) {
+                  jobs.push(
+                    caches.keys().then((keys) => Promise.all(
+                        keys.map((k) => caches.delete(k)),
+                      )),
+                  );
+                }
+              } catch (err) {
+                console.error("Reset failed", err);
+              }
+              Promise.all(jobs)
+                .catch((err) => {
+                  console.error("Reset failed", err);
+                })
+                .then(() => {
+                  location.reload();
+                });
+            }
+
+            // One automatic recovery per tab. A service-worker shell whose
+            // chunks have aged out of skew protection is the usual cause
+            // (#1168), and "Clear saved copy and reload" fixes it every time,
+            // so do that once without waiting for a click. The flag stops a
+            // genuinely broken deploy from reloading forever: the second
+            // failure falls through to the card.
+            var AUTO_RESET_KEY = "room-tba:boot-auto-reset";
+            function autoResetOnce() {
+              var controlled =
+                navigator.serviceWorker && navigator.serviceWorker.controller;
+              if (!controlled) return false;
+              try {
+                if (sessionStorage.getItem(AUTO_RESET_KEY) === "1") return false;
+                sessionStorage.setItem(AUTO_RESET_KEY, "1");
+              } catch (err) {
+                return false;
+              }
+              console.warn(
+                "Room TBA boot failed under a service worker; clearing the saved copy and reloading once.",
+              );
+              resetAppData();
+              return true;
+            }
+
+            function fail(reason) {
+              if (hydrated()) return;
+              if (document.getElementById("app-boot-error")) return;
+              console.error("Room TBA failed to start:", reason);
+              if (autoResetOnce()) return;
+
+              var shell = document.getElementById("app-loading-shell");
+              if (shell) shell.remove();
+
+              var box = document.createElement("div");
+              box.id = "app-boot-error";
+              box.className = "app-loading-shell";
+              box.setAttribute("role", "alert");
+              box.innerHTML =
+                '<div class="app-boot-error__card">' +
+                '<p class="app-boot-error__title">Room TBA didn\'t finish loading</p>' +
+                '<p class="app-boot-error__body">This is usually a bad connection or an outdated copy of the app saved on this device.</p>' +
+                '<div class="app-boot-error__actions">' +
+                '<button type="button" id="app-boot-reload" class="app-boot-error__button app-boot-error__button--primary">Reload</button>' +
+                '<button type="button" id="app-boot-reset" class="app-boot-error__button">Clear saved copy and reload</button>' +
+                "</div>" +
+                '<p class="app-boot-error__note">Clearing keeps your saved schedules. Offline maps will re-download.</p>' +
+                '<p class="app-boot-error__note">Still stuck? <a href="/messenger">Message us</a> and we\'ll help.</p>' +
+                "</div>";
+              document.body.appendChild(box);
+
+              document
+                .getElementById("app-boot-reload")
+                .addEventListener("click", () => {
+                  location.reload();
+                });
+              document
+                .getElementById("app-boot-reset")
+                .addEventListener("click", resetAppData);
+            }
+
+            function autoResetTried() {
+              try {
+                return sessionStorage.getItem(AUTO_RESET_FLAG) === "1";
+              } catch (err) {
+                return true;
+              }
+            }
+
+            function markAutoReset() {
+              try {
+                sessionStorage.setItem(AUTO_RESET_FLAG, "1");
+              } catch (err) {
+                /* private mode: skip the silent retry */
+              }
+            }
+
+            // A chunk that 404s or fails to parse will never hydrate no
+            // matter how long we wait. Recover silently once per session by
+            // dropping the stale copy and reloading; only show the card when
+            // that already failed.
+            function onFatalSignal(reason) {
+              if (hydrated()) return;
+              if (autoResetTried()) {
+                // Give a boot that is still in flight a beat to finish
+                // before painting the card over it.
+                setTimeout(() => {
+                  fail(reason);
+                }, 4000);
+                return;
+              }
+              markAutoReset();
+              resetAppData();
+            }
+
+            window.addEventListener(
+              "error",
+              (event) => {
+                var t = event.target;
+                if (!t || !t.tagName) return;
+                var tag = t.tagName;
+                if (tag !== "SCRIPT" && tag !== "LINK") return;
+                // Only our own hashed bundle counts as fatal. A blocked
+                // third-party script (adblocker eating analytics) must not
+                // nuke a boot that is otherwise fine.
+                var srcUrl = String(t.src || t.href || "");
+                if (srcUrl.indexOf("/_astro/") === -1) return;
+                if (!appIsland()) return;
+                onFatalSignal(`static asset failed: ${srcUrl}`);
+              },
+              true,
+            );
+
+            // Astro's island reports a failed import or a throw during mount
+            // here, then leaves the island empty; no point waiting out the
+            // timer on a boot that has already given up.
+            window.addEventListener("astro:hydration-error", (event) => {
+              var detail = event.detail || {};
+              var url = String(detail.componentUrl || "");
+              if (url.indexOf("AppRoot") === -1) return;
+              onFatalSignal(`hydration error: ${url}`);
+            });
+
+            window.addEventListener("unhandledrejection", (event) => {
+              var msg = String((event.reason && event.reason.message) || event.reason || "");
+              if (!/dynamically imported module|Importing a module script failed|ChunkLoadError/i.test(msg)) return;
+              if (!appIsland()) return;
+              onFatalSignal(`chunk import failed: ${msg.slice(0, 120)}`);
+            });
+
+            var bootStart = Date.now();
+            var lastResourceCount = 0;
+
+            function resourceCount() {
+              try {
+                return performance.getEntriesByType("resource").length;
+              } catch (err) {
+                return 0;
+              }
+            }
+
+            function checkBoot() {
+              if (hydrated()) return;
+              var waited = Date.now() - bootStart;
+              var count = resourceCount();
+              var progressing = count > lastResourceCount;
+              lastResourceCount = count;
+              if (waited < MAX_WAIT_MS && progressing) {
+                // Still downloading: a slow connection deserves patience, not
+                // an error card mid-boot.
+                setTimeout(checkBoot, RECHECK_MS);
+                return;
+              }
+              fail(
+                "island never hydrated after " +
+                  waited +
+                  "ms (progressing: " +
+                  progressing +
+                  ")",
+              );
+            }
+
+            // A missing chunk surfaces within a second or two as a failed
+            // dynamic import; no reason to sit out the timer for it (#1168).
+            window.addEventListener("vite:preloadError", (event) => {
+              event.preventDefault();
+              fail("chunk failed to load");
+            });
+
+            lastResourceCount = resourceCount();
+            setTimeout(checkBoot, FIRST_CHECK_MS);
+          })();
+    </script>
+    <slot />
+    <Analytics />
+    <script>
+      // Not inside the app island on purpose: see src/pwa.ts.
+      import "../pwa";
+      import { initDatadogRum } from "@lib/datadog-rum";
+      initDatadogRum();
+    </script>
+    <script is:inline>
+      (() => {
+        function dismissLoadingShell() {
+          document.getElementById("app-loading-shell")?.remove();
+        }
+
+        // AppRoot removes the shell as soon as it mounts (campus data loads
+        // behind the live map). This is only the backstop, and it must not
+        // fire before the app has mounted: pulling the shell off an empty
+        // island left a white page until the boot watchdog caught up (up to
+        // 45s on a slow connection). If the app never mounts, the watchdog
+        // swaps the shell for its error card instead.
+        function appMounted() {
+          var island = document.querySelector(
+            'astro-island[component-url*="AppRoot"]',
+          );
+          return !island || island.children.length > 0;
+        }
+
+        function dismissOnceMounted() {
+          if (!document.getElementById("app-loading-shell")) return;
+          if (appMounted()) {
+            dismissLoadingShell();
+            return;
+          }
+          setTimeout(dismissOnceMounted, 1_000);
+        }
+
+        window.addEventListener("DOMContentLoaded", () => {
+          setTimeout(dismissOnceMounted, 12_000);
+        });
+      })();
+    </script>
+  </body>
+</html>
+
+<style>
+  html,
+  body {
+    margin: 0;
+    width: 100%;
+    min-height: 100%;
+  }
+
+  @media only screen and (max-width: 600px) {
+    .container {
+      padding: 1rem;
+    }
+  }
+</style>

@@ -1,0 +1,85 @@
+---
+export const prerender = false;
+
+import EntityPage from "@seo/EntityPage.astro";
+import { getDivisionSlug } from "@lib/app-data";
+import {
+  getDivisionPageData,
+  resolveDivisionNameFromSlug,
+} from "@lib/services/ssg-service";
+import {
+  absoluteUrl,
+  breadcrumbSchema,
+  jsonLd,
+  ogImageUrl,
+  webpageSchema,
+} from "@lib/site";
+
+const slug = Astro.params.slug;
+if (!slug) {
+  return new Response(null, { status: 404, statusText: "Not Found" });
+}
+
+const divisionName = await resolveDivisionNameFromSlug(slug);
+if (!divisionName) {
+  return new Response(null, { status: 404, statusText: "Not Found" });
+}
+
+const appData = await getDivisionPageData(divisionName);
+
+if (appData === null) {
+  return new Response(null, { status: 404, statusText: "Not Found" });
+}
+const { division, roomCount } = appData;
+
+const canonicalPath = `/division/${getDivisionSlug(division)}/`;
+const title = `${division.divisionName} | Division at UPLB | Room TBA`;
+const description = `${division.divisionName} has ${roomCount} room${roomCount === 1 ? "" : "s"} listed at UPLB. Open the division view on Room TBA to browse linked rooms.`;
+const intro = `${division.divisionName} currently has ${roomCount} room${roomCount === 1 ? "" : "s"} listed in Room TBA. Open this page to jump straight into the division result view.`;
+
+const facts = [
+  `${roomCount} room${roomCount === 1 ? "" : "s"} linked to this division`,
+];
+
+const structuredData = jsonLd(
+  webpageSchema({ title, description, path: canonicalPath }),
+  breadcrumbSchema([
+    { name: "Home", path: "/" },
+    { name: "Divisions", path: "/division/" },
+    { name: division.divisionName, path: canonicalPath },
+  ]),
+  {
+    "@context": "https://schema.org",
+    "@type": "EducationalOrganization",
+    name: division.divisionName,
+    description,
+    url: absoluteUrl(canonicalPath),
+    image: ogImageUrl(),
+    parentOrganization: {
+      "@type": "CollegeOrUniversity",
+      name: "University of the Philippines Los Banos",
+    },
+  },
+);
+---
+
+<EntityPage
+  title={title}
+  description={description}
+  {canonicalPath}
+  ogCard={{
+    title: division.divisionName,
+    subtitle: `${roomCount} room${roomCount === 1 ? "" : "s"} linked, UPLB Los Baños`,
+    kicker: "Division at UPLB",
+  }}
+  heading={`${division.divisionName} at UPLB`}
+  {intro}
+  {facts}
+  breadcrumbs={[
+    { href: "/", label: "Home" },
+    { href: "/division/", label: "Divisions" },
+    { href: canonicalPath, label: division.divisionName },
+  ]}
+  structuredData={structuredData}
+  initialSearch={{ category: "division", value: division.divisionName }}
+/>

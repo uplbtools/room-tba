@@ -1,0 +1,207 @@
+---
+export const prerender = true;
+import Layout from "@layouts/Layout.astro";
+import "../styles/static-page-dark.css";
+import SiteFooter from "../components/SiteFooter.astro";
+import FollowUpdates from "@ui/community/FollowUpdates.svelte";
+import * as changelog from "../../CHANGELOG.md";
+import releaseTimestamps from "../generated/release-timestamps.json";
+
+// release-please writes minor versions as "# x.y.0" and patches as "## x.y.z".
+// The page already owns the one h1, so every release becomes an h2 and the
+// "### Bug Fixes" groups sit one level under it.
+const entriesHtml = (await changelog.compiledContent())
+  .replace(/<h1(\s|>)/g, "<h2$1")
+  .replace(/<\/h1>/g, "</h2>");
+---
+
+<Layout
+  title="Changelog | Room TBA"
+  description="Track recent Room TBA updates, including room data, course offerings, and site improvements."
+  canonicalPath="/changelog"
+  showAppLoadingShell={false}
+>
+  <main class="changelog-page">
+    <a href="/" class="back-link">Back to Room TBA</a>
+
+    <header class="hero">
+      <h1 class="changelog-page__title">Changelog</h1>
+      <p class="hero__lede">
+        Room TBA is updated every term to reflect changes in course offerings,
+        room status and other information, and the site gets improvements along
+        the way. Below are the major updates made since its initial release.
+      </p>
+      <div class="hero__follow">
+        <FollowUpdates
+          note="Prefer not to check back? The releases worth knowing about are posted to the UPLB Tools accounts as they ship."
+        />
+      </div>
+    </header>
+
+    <div class="entries" set:html={entriesHtml} />
+
+    <SiteFooter />
+  </main>
+
+  <script is:inline define:vars={{ releaseTimestamps }}>
+    (() => {
+      const container = document.querySelector(".changelog-page div.entries");
+      if (!container) return;
+
+      const fragment = document.createDocumentFragment();
+      let article = null;
+
+      while (container.firstChild) {
+        const node = container.firstChild;
+        if (node.nodeName === "H1" || node.nodeName === "H2") {
+          article = document.createElement("article");
+          article.className = "entry";
+          fragment.appendChild(article);
+        }
+        if (!article) {
+          article = document.createElement("article");
+          article.className = "entry";
+          fragment.appendChild(article);
+        }
+        article.appendChild(node);
+      }
+
+      container.replaceChildren(fragment);
+
+      // Swap the date-only heading suffix for the exact release timestamp.
+      const formatter = new Intl.DateTimeFormat("en-PH", {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+        timeZone: "Asia/Manila",
+      });
+      for (const heading of container.querySelectorAll("h1, h2")) {
+        const version = heading
+          .querySelector("a")
+          ?.textContent?.trim()
+          .replace(/^v/, "");
+        const iso = version ? releaseTimestamps[version] : null;
+        if (!iso) continue;
+        const date = new Date(iso);
+        if (Number.isNaN(date.getTime())) continue;
+        const walker = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
+        for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+          if (/\(\d{4}-\d{2}-\d{2}\)/.test(text.nodeValue ?? "")) {
+            text.nodeValue = text.nodeValue.replace(
+              /\(\d{4}-\d{2}-\d{2}\)/,
+              `(${formatter.format(date)})`,
+            );
+            break;
+          }
+        }
+      }
+    })();
+  </script>
+</Layout>
+
+<style is:global>
+  .changelog-page {
+    max-width: 48rem;
+    margin: 0 auto;
+    padding: 2rem 1rem 4rem;
+    font-family:
+      system-ui,
+      -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      Roboto,
+      Oxygen,
+      Ubuntu,
+      Cantarell,
+      "Open Sans",
+      "Helvetica Neue",
+      sans-serif;
+  }
+
+  .back-link {
+    display: inline-flex;
+    margin-bottom: 1.5rem;
+    text-decoration: none;
+    color: hsl(5, 53%, 32%);
+    font-weight: 600;
+  }
+
+  .hero {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-bottom: 2rem;
+  }
+
+  .eyebrow {
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 0.75rem;
+    color: hsl(0, 0%, 40%);
+    margin: 0;
+  }
+
+  .changelog-page__title {
+    font-size: clamp(2.25rem, 5vw, 3.5rem);
+    line-height: 1;
+    margin: 0;
+  }
+
+  .hero__lede {
+    max-width: 38rem;
+    color: hsl(0, 0%, 30%);
+    font-size: 1rem;
+    line-height: 1.6;
+    margin: 0;
+  }
+
+  .hero__follow {
+    max-width: 38rem;
+    margin-top: 0.25rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid hsl(0, 0%, 90%);
+  }
+
+  .entries {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .entry {
+    border: 1px solid hsl(0, 0%, 88%);
+    border-radius: 1.25rem;
+    padding: 1.25rem;
+    background: white;
+    box-shadow: 0 2px 0.5rem 0 hsla(0, 0%, 0%, 0.06);
+  }
+
+  .entry :is(h1, h2) {
+    font-size: 1.5rem;
+    margin-block: 0 0.75rem;
+  }
+
+  .entry h3 {
+    font-size: 1rem;
+    margin-block: 0.75rem 0.25rem;
+  }
+
+  .entry ul {
+    margin: 0 0 1rem;
+    padding-left: 1.25rem;
+    color: hsl(0, 0%, 25%);
+    line-height: 1.65;
+  }
+
+  .entry a {
+    color: hsl(5, 53%, 32%);
+    font-weight: 600;
+  }
+
+  @media screen and (max-width: 600px) {
+    .changelog-page {
+      padding: 1.5rem 0.875rem 3rem;
+    }
+  }
+</style>
