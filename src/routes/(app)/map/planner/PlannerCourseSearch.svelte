@@ -2,7 +2,6 @@
 	import Search from '@lucide/svelte/icons/search';
 	import { debounce } from 'es-toolkit';
 	import { SvelteSet } from 'svelte/reactivity';
-	import { getClassesByCourseCode } from '#lib/functions/classes.remote.js';
 	import {
 		groupClassesByOffering,
 		offeringGroupKey,
@@ -198,7 +197,7 @@
 			{/snippet}
 			<div class="course-search__list">
 				<div class="course-search__list-container">
-					{#each groupCourses(await getClassesByCourseCode( { termId, courseCode } )) as course (course.key)}
+					{#each groupCourses(await plannerStore.classesByCourseCode(termId, courseCode)) as course (course.key)}
 						{@const picked = selectedCount(course)}
 						<div class="course-item">
 							<button

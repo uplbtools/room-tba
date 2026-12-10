@@ -75,6 +75,13 @@
 	});
 </script>
 
+<svelte:window
+	onmessage={(event) => {
+		if (event.source !== window || event.origin !== location.origin) return;
+		if (event.data?.type === 'ROOM_TBA_LIVE_CLASSES') plannerStore.setLiveClasses(event.data);
+	}}
+/>
+
 {#await ready then}
 	<PlannerScreen />
 {/await}

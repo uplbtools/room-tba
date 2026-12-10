@@ -63,6 +63,10 @@
 			plan?: unknown;
 			program?: unknown;
 		};
+		if (data?.type === 'ROOM_TBA_LIVE_CLASSES') {
+			plannerStore.setLiveClasses(data);
+			return;
+		}
 		if (data?.type !== 'ROOM_TBA_IMPORT_PLAN') return;
 		await ready?.catch(() => undefined);
 		applyProgram(typeof data.program === 'string' ? data.program : null);
