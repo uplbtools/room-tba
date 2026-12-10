@@ -8,7 +8,7 @@ async function waitForPlannerBoot(page: Page) {
 	}
 }
 
-// waits on: planner dialog and account sync note
+// waits on: the planner opening for a mocked signed-in session (the page stays on the map)
 test.fixme('a direct planner visit enables account sync for a signed-in user', async ({ page }) => {
 	await suppressLandingModal(page);
 	let accountPlansRead = false;

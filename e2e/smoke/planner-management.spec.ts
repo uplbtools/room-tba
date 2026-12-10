@@ -8,13 +8,10 @@ async function waitForPlannerBoot(page: Page) {
 	}
 }
 
-// waits on: planner dialog markup
-test.fixme('planner manages plans and exports a scheduled plan', async ({ page }) => {
+test('planner manages plans and exports a scheduled plan', async ({ page }) => {
 	await suppressLandingModal(page);
-	await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], {
-		origin: 'http://127.0.0.1:4321'
-	});
-	await page.route('**/api/classes?*', (route) => route.abort());
+	await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+	await page.route('**/_app/remote/*/getClassesByCourseCode*', (route) => route.abort());
 	await page.addInitScript(() => {
 		const plan = {
 			id: 'e2e-planner-management',

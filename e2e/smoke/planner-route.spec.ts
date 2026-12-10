@@ -36,8 +36,7 @@ test.describe('planner route', () => {
 		await expect(page.getByRole('dialog', { name: 'Class Planner' })).toBeVisible();
 	});
 
-	// waits on: primary nav Planner button
-	test.fixme('opening the planner from the map updates the URL to /planner', async ({ page }) => {
+	test('opening the planner from the map updates the URL to /planner', async ({ page }) => {
 		await suppressLandingModal(page);
 		await page.goto('/');
 		await waitForAppBoot(page);
@@ -46,7 +45,7 @@ test.describe('planner route', () => {
 		// repeats it.
 		await page
 			.getByRole('navigation', { name: 'Primary' })
-			.getByRole('button', { name: 'Planner' })
+			.getByRole('link', { name: 'Planner' })
 			.click();
 		await expect(page.getByRole('dialog', { name: 'Class Planner' })).toBeVisible();
 		await expect(page).toHaveURL(/\/planner(\?|$)/);
