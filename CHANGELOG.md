@@ -1,3 +1,10 @@
+## [2.58.4](https://github.com/uplbtools/room-tba/compare/v2.58.3...v2.58.4) (2026-12-10)
+
+
+### Bug Fixes
+
+* **map:** extrude buildings in 3D view ([#1722](https://github.com/uplbtools/room-tba/issues/1722)) ([dd56423](https://github.com/uplbtools/room-tba/commit/dd56423a67172ba83ed98b3f329b0ace40e8f4f6))
+
 ## [2.38.4](https://github.com/uplbtools/room-tba/compare/v2.38.3...v2.38.4) (2026-11-12)
 
 
