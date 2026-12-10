@@ -1,3 +1,10 @@
+## [2.58.5](https://github.com/uplbtools/room-tba/compare/v2.58.4...v2.58.5) (2026-12-10)
+
+
+### Bug Fixes
+
+* **map:** skeleton loader in entity panels ([#1724](https://github.com/uplbtools/room-tba/issues/1724)) ([b821774](https://github.com/uplbtools/room-tba/commit/b821774c65b57e4a1260b000a804f87980a3e0cd))
+
 ## [2.38.4](https://github.com/uplbtools/room-tba/compare/v2.38.3...v2.38.4) (2026-11-12)
 
 
