@@ -1,103 +1,61 @@
-import { describe, expect, mock, test } from "bun:test";
-import type { AstroCookies } from "astro";
+import type { Cookies } from '@sveltejs/kit';
+import { describe, expect, test, vi } from 'vitest';
 
-mock.module("astro:env/server", () => ({
-  ADMIN_SESSION_SECRET: "test-secret-key-for-tests",
-  // require-editor pulls in @lib/db for session revalidation; the pg Pool
-  // is lazy, so an empty URL is fine — these tests never reach a query.
-  DATABASE_URL: "",
+vi.mock('$app/env/private', () => ({
+	ADMIN_PASSWORD: 'test-password',
+	ADMIN_SESSION_SECRET: 'test-secret-key-for-tests',
+	DATABASE_URL: ''
 }));
 
-const { editorSessionOrUnauthorized, optionalEditorSession } = await import(
-  "./require-editor"
-);
-const { createSessionToken, getSessionUser } = await import("./auth");
-const { isSessionVersionCurrent } = await import("./session-version");
-const { createHmac } = await import("node:crypto");
+const row = { role: 'editor', displayName: 'Ed', sessionVersion: 2 };
+vi.mock('#lib/utils/db.js', () => {
+	const chain = {
+		select: () => chain,
+		from: () => chain,
+		leftJoin: () => chain,
+		where: () => chain,
+		limit: async () => [row]
+	};
+	return { db: chain };
+});
 
-function mockCookies(value?: string): AstroCookies {
-  return {
-    get: (name: string) =>
-      name === "admin_session" && value ? { value } : undefined,
-    has: () => Boolean(value),
-    set: () => {},
-    delete: () => {},
-    merge: () => {},
-    headers: () => new Headers(),
-  } as AstroCookies;
+const { editorSessionOrUnauthorized } = await import('./require-editor');
+const { createSessionToken } = await import('./auth');
+
+const editor = { id: 1, username: 'ed', displayName: 'Ed', role: 'editor' as const };
+
+function mockCookies(value?: string): Cookies {
+	return {
+		get: (name: string) => (name === 'admin_session' && value ? value : undefined),
+		getAll: () => [],
+		set: () => {},
+		delete: () => {},
+		serialize: () => ''
+	} as unknown as Cookies;
 }
 
-describe("editorSessionOrUnauthorized", () => {
-  test("returns 401 when no session cookie is present", async () => {
-    const result = await editorSessionOrUnauthorized(mockCookies());
-    expect(result).toBeInstanceOf(Response);
-    if (result instanceof Response) {
-      expect(result.status).toBe(401);
-    }
-  });
+describe('editorSessionOrUnauthorized', () => {
+	test('returns 401 when no session cookie is present', async () => {
+		await expect(editorSessionOrUnauthorized(mockCookies())).rejects.toMatchObject({ status: 401 });
+	});
 
-  test("returns 401 for malformed session tokens", async () => {
-    const result = await editorSessionOrUnauthorized(
-      mockCookies("not-a-valid-token"),
-    );
-    expect(result).toBeInstanceOf(Response);
-    if (result instanceof Response) {
-      expect(result.status).toBe(401);
-    }
-  });
-});
+	test('returns 401 for malformed session tokens', async () => {
+		await expect(
+			editorSessionOrUnauthorized(mockCookies('not-a-valid-token'))
+		).rejects.toMatchObject({ status: 401 });
+	});
 
-describe("optionalEditorSession", () => {
-  test("is null without a cookie (anonymous visitor)", async () => {
-    expect(await optionalEditorSession(mockCookies())).toBeNull();
-  });
+	test('rejects a cookie from before the account signed out everywhere', async () => {
+		const stale = createSessionToken({ ...editor, sessionVersion: 1 });
+		await expect(editorSessionOrUnauthorized(mockCookies(stale))).rejects.toMatchObject({
+			status: 401
+		});
+	});
 
-  test("is null for a forged cookie", async () => {
-    expect(await optionalEditorSession(mockCookies("abc.def"))).toBeNull();
-  });
-});
-
-describe("session version in the signed cookie", () => {
-  const user = {
-    id: 4,
-    username: "ana",
-    displayName: "Ana",
-    role: "editor" as const,
-  };
-
-  test("the token carries the session version it was issued with", () => {
-    const token = createSessionToken({ ...user, sessionVersion: 3 });
-    expect(getSessionUser(token)?.sessionVersion).toBe(3);
-  });
-
-  test("cookies minted before session versions read as version 0", () => {
-    const body = Buffer.from(
-      JSON.stringify({ ...user, exp: Math.floor(Date.now() / 1000) + 60 }),
-    ).toString("base64url");
-    const sig = createHmac("sha256", "test-secret-key-for-tests")
-      .update(body)
-      .digest("base64url");
-    expect(getSessionUser(`${body}.${sig}`)?.sessionVersion).toBe(0);
-  });
-
-  test("a client cannot raise its own version without breaking the signature", () => {
-    const token = createSessionToken({ ...user, sessionVersion: 0 });
-    const [body] = token.split(".");
-    const payload = JSON.parse(Buffer.from(body!, "base64url").toString());
-    payload.sv = 9;
-    const forged = `${Buffer.from(JSON.stringify(payload)).toString("base64url")}.${token.split(".")[1]}`;
-    expect(getSessionUser(forged)).toBeNull();
-  });
-});
-
-describe("isSessionVersionCurrent", () => {
-  test("only an exact match is current", () => {
-    expect(isSessionVersionCurrent(2, 2)).toBe(true);
-    expect(isSessionVersionCurrent(undefined, 0)).toBe(true);
-    // Revoked: issued before a bump.
-    expect(isSessionVersionCurrent(1, 2)).toBe(false);
-    expect(isSessionVersionCurrent(undefined, 1)).toBe(false);
-    // Ahead of the DB cannot be legitimately minted.
-    expect(isSessionVersionCurrent(3, 2)).toBe(false);
-  });
+	test('accepts a cookie with the current session version', async () => {
+		const current = createSessionToken({ ...editor, sessionVersion: 2 });
+		await expect(editorSessionOrUnauthorized(mockCookies(current))).resolves.toMatchObject({
+			session: { id: 1, sessionVersion: 2 }
+		});
+	});
 });

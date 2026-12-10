@@ -13,7 +13,7 @@ Thanks for helping UPLB students find rooms. You do **not** need to clone this r
 | [Good first issues](https://github.com/uplbtools/room-tba/issues?q=is%3Aopen+label%3A%22good+first+issue%22) | New devs | Smaller coding tasks | Yes |
 | [Maintainers / AI agents](#maintainers-and-agents) | Core team, Cursor | See [AGENTS.md](AGENTS.md) | Yes |
 
-**Community:** [Discord](https://discord.gg/SrVDgfcrVt) · [Messenger (contribute)](https://room-tba.uplb.tools/messenger/contribute) · [UPLB Tools](https://uplb.tools)
+**Community:** [Discord](https://discord.uplbtools.me) · [Messenger (contribute)](https://messenger.uplbtools.me/contribute) · [UPLB Tools](https://uplb.tools)
 
 ---
 
@@ -23,11 +23,11 @@ Use this when a schedule, pin, direction, or building name is wrong.
 
 1. **In the app:** open the room or building → **Suggest an edit** (if you have contributor access).
 2. **On GitHub:** [New data correction issue](https://github.com/uplbtools/room-tba/issues/new?template=data_correction.yml).
-3. **Chat:** [Discord](https://discord.gg/SrVDgfcrVt) or [Messenger](https://room-tba.uplb.tools/messenger/contribute) if GitHub is awkward.
+3. **Chat:** [Discord](https://discord.uplbtools.me) or [Messenger](https://messenger.uplbtools.me/contribute) if GitHub is awkward.
 
 Include:
 
-- Room or building name (e.g. PSLH A, PhySci)
+- Room or building name (e.g. PSLH 1, PhySci)
 - Term, if it is schedule-related
 - What is wrong and what it should be
 - How you verified (walked there, SAIS, org page, photo)
@@ -80,7 +80,7 @@ You can contribute code without using Cursor, agents, or [AGENTS.md](AGENTS.md).
 1. Install [Bun](https://bun.sh) 1.3+
 2. Clone the repo, copy [`.env.example`](.env.example) to `.env`
 3. Set `DATABASE_URL` (Supabase Postgres; session pooler recommended for local dev)
-4. Optional: editor login locally: set `ADMIN_SESSION_SECRET`, then create an admin with `ADMIN_NEW_PASSWORD='...' bun run scripts/set-admin-user.ts <username>`
+4. Optional: `ADMIN_PASSWORD` for editor login locally
 
 ```sh
 bun install
@@ -144,7 +144,7 @@ Includes: branch rules, issue hygiene for detailed specs, Cursor workflow skill,
 
 **One-time agent setup (maintainers):** `bun run install:agent-tooling` then `bun run install:agent-plugins` — see [agent tooling](docs/agent-tooling.md).
 
-**Maintainer chat:** [Discord](https://discord.gg/SrVDgfcrVt) · [Messenger (maintain)](https://room-tba.uplb.tools/messenger/maintain)
+**Maintainer chat:** [Discord](https://discord.uplbtools.me) · [Messenger (maintain)](https://messenger.uplbtools.me/maintain)
 
 ---
 
