@@ -50,6 +50,7 @@
 		initAnnouncementsStore,
 		initSavedPlacesStore,
 		initMapEditStore,
+		initMapTypeStore,
 		initThemeStore,
 		getToast,
 		initEscapeActions,
@@ -64,6 +65,7 @@
 	import FriendsStore from '#lib/stores/new/data/FriendsStore.svelte.js';
 	import AdminAuthStore from '#lib/stores/new/data/AdminAuthStore.svelte.js';
 	import ProposalsStore from '#lib/stores/new/data/ProposalsStore.svelte.js';
+	import MapTypeStore from '#lib/stores/new/map/MapTypeStore.svelte.js';
 	import MapEditStore from '#lib/stores/new/editor/MapEditStore.svelte.js';
 	import Modal from '#lib/components/new/Modal.svelte';
 	import AdminLoginModal from '#lib/components/AdminLoginModal.svelte';
@@ -128,6 +130,7 @@
 	// }
 	initToast(new ToastStore());
 	initThemeStore(new ThemeStore());
+	initMapTypeStore(new MapTypeStore());
 	initEscapeActions(new EscapeActions());
 	initMapStore(new MapStore());
 	initTravelTimeStore(new TravelTimeStore());

@@ -43,6 +43,7 @@
 		getToast
 	} from '#lib/utils/context.js';
 	import OfflineMaps from '#lib/components/OfflineMaps.svelte';
+	import MapTypeSwitch from '#lib/components/MapTypeSwitch.svelte';
 	import ThemeSwitch from '#lib/components/ThemeSwitch.svelte';
 	import PWAInstallPrompt from '#lib/components/PWAInstallPrompt.svelte';
 	import MapChromeSession from '#lib/components/map-chrome/MapChromeSession.svelte';
@@ -268,6 +269,7 @@
 		>
 			<section class="app-menu__section">
 				<ThemeSwitch />
+				<MapTypeSwitch />
 			</section>
 
 			{#if contributorSession}

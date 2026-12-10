@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { CAMPUS_DEFAULT_CAMERA, CAMPUS_MAX_BOUNDS } from '#lib/constants/map/terrain.js';
-	import { MapLibre } from 'svelte-maplibre';
+	import { MapLibre, RasterLayer, RasterTileSource } from 'svelte-maplibre';
+	import { PUBLIC_MAPTILER_KEY } from '$app/env/public';
 	// import UserLocationMarker from './UserLocationMarker.svelte';
 	import BuildingMarkers from './BuildingMarkers.svelte';
 	import OrgMarkers from './OrgMarkers.svelte';
@@ -17,6 +18,7 @@
 	import {
 		getMapEditStore,
 		getMapStore,
+		getMapTypeStore,
 		getSearchInfo,
 		getThemeStore
 	} from '#lib/utils/context.js';
@@ -31,6 +33,8 @@
 	const mapEdit = getMapEditStore();
 	const searchInfo = getSearchInfo();
 	const theme = getThemeStore();
+	const mapType = getMapTypeStore();
+	const satellite = $derived(mapType.type === 'satellite');
 </script>
 
 <div class="map-container">
@@ -48,6 +52,14 @@
 		style={`https://tiles.openfreemap.org/styles/${theme.resolved === 'dark' ? 'dark' : 'positron'}`}
 		class="map"
 	>
+		{#if satellite}
+			<RasterTileSource
+				url={`https://api.maptiler.com/tiles/satellite-v2/tiles.json?key=${PUBLIC_MAPTILER_KEY}`}
+			>
+				<RasterLayer beforeLayerType="symbol" />
+			</RasterTileSource>
+		{/if}
+
 		<!-- Location indicator for the user -->
 		<UserLocationMarker />
 
