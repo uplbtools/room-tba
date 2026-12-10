@@ -157,3 +157,4 @@ Running Discord triage or weekly issue review? See [docs/volunteer-triage.md](do
 ## Code of conduct
 
 Be helpful to students. Do not commit secrets (`.env`, passwords). Campus data fixes should be verifiable when possible.
+
