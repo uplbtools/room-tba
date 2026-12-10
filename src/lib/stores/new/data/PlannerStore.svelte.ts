@@ -269,11 +269,14 @@ export default class PlannerStore {
 		this.persist();
 	};
 
-	/** Add a decoded share payload as a new plan for its term and select it. */
+	/** Add a decoded share payload to an empty plan of its term, or a new plan, and select it. */
 	importShared = (termId: number, sections: PlannedSection[]): PlannerPlan => {
-		const plan = this.newPlan(termId);
+		let plan = this.plans.find((p) => p.termId === termId && p.sections.length === 0);
+		if (!plan) {
+			plan = this.newPlan(termId);
+			this.plans.push(plan);
+		}
 		plan.sections = sections;
-		this.plans.push(plan);
 		this.activePlanIdByTerm[String(termId)] = plan.id;
 		this.persist();
 		return plan;

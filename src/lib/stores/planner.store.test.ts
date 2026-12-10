@@ -266,6 +266,24 @@ describe('PlannerStore', () => {
 		expect(imported.label).toBe('Untitled Plan 2');
 	});
 
+	test('importShared fills an empty plan of the term instead of adding another', () => {
+		const store = makeStore();
+		const empty = store.ensurePlanForActiveTerm()!;
+		const imported = store.importShared(1252, [
+			{
+				courseCode: 'MATH 27',
+				section: 'B-2',
+				type: 'LEC',
+				schedule: ['TBA'],
+				roomCode: null,
+				courseTitle: null
+			}
+		]);
+		expect(imported.id).toBe(empty.id);
+		expect(store.plansForTerm).toHaveLength(1);
+		expect(store.activePlan?.sections).toHaveLength(1);
+	});
+
 	test('refreshActivePlan updates matches and marks misses stale', () => {
 		const store = makeStore();
 		store.addOffering([row({}), row({ id: 2, type: 'LAB' })]);
