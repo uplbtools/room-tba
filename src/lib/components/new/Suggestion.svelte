@@ -38,7 +38,7 @@
 		/** Supporting line under the value, e.g. a room's unabbreviated name (#875). */
 	}: {
 		value: string;
-		category: EntityType | 'trail';
+		category: EntityType | 'trail' | 'class';
 		/** Where a row that isn't an entity goes. */
 		href?: string;
 		entityId?: number;
@@ -122,8 +122,8 @@
 			<GraduationCap size={20} />
 		{:else if type === 'room'}
 			<DoorClosed size={20} />
-			<!-- {:else if type === 'class'}
-			<BookText size={20} /> -->
+		{:else if type === 'class'}
+			<BookText size={20} />
 		{:else if type === 'dorm'}
 			<Home size={20} />
 		{:else if type === 'event'}
@@ -144,6 +144,7 @@
 	<button
 		type="button"
 		class="suggestion"
+		disabled={category === 'class' && !href}
 		onclick={handleSuggestionClick}
 		onmouseenter={handleMouseEnter}
 		onmouseleave={handleMouseLeave}
@@ -200,6 +201,10 @@
 		gap: 0.5rem;
 		cursor: pointer;
 		border-radius: 0.5rem;
+	}
+
+	.suggestion:disabled {
+		cursor: default;
 	}
 
 	@media (max-width: 48rem) {

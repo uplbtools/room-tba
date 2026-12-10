@@ -11,12 +11,24 @@
 	// import FinalExamSuggestion from './FinalExamSuggestion.svelte';
 	// import SearchQuerySuggestion from './SearchQuerySuggestion.svelte';
 	import Suggestion from './Suggestion.svelte';
-	import { getSearchInfo } from '#lib/utils/context.js';
-	import { getUnionSuggestions } from '#lib/functions/search.remote.js';
+	import { getSearchInfo, getTermStore } from '#lib/utils/context.js';
+	import { getClassSuggestions, getUnionSuggestions } from '#lib/functions/search.remote.js';
 	import { searchTrail } from '#lib/utils/makiling-trail.js';
-	import { closeMatchQuery } from '#lib/utils/search-suggestions.js';
+	import {
+		classSuggestions,
+		closeMatchQuery,
+		normalizeCourseQuery
+	} from '#lib/utils/search-suggestions.js';
 
 	const searchInfo = getSearchInfo();
+	const termStore = getTermStore();
+
+	const classesPromise = $derived.by(async () => {
+		const course = normalizeCourseQuery(searchInfo.queryValue);
+		const termId = termStore.activeTermId;
+		if (!course || termId === null) return [];
+		return classSuggestions(course, await getClassSuggestions({ termId, course }));
+	});
 
 	const suggestionsPromise = $derived.by(async () => {
 		if (!searchInfo.hasQuery()) return [];
@@ -35,6 +47,14 @@
 		<!-- {:else if suggestedResult.length !== 0} -->
 		{#each await suggestionsPromise as { id, name, type }, index (index)}
 			<Suggestion category={type} value={name} entityId={id} />
+		{/each}
+		{#each await classesPromise as { id, value, secondary, roomId } (id)}
+			<Suggestion
+				category="class"
+				{value}
+				{secondary}
+				href={roomId ? resolve(`/map/rooms/${roomId}`) : undefined}
+			/>
 		{/each}
 		{#each searchTrail(searchInfo.queryValue).slice(0, 3) as hit (hit.target)}
 			<Suggestion

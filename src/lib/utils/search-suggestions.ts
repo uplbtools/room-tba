@@ -1,3 +1,4 @@
+import { noRoomNeededLabel } from '#lib/amis/room-scheduled-types.js';
 import type { SearchInfoState } from '#lib/stores/store-types.js';
 import type { Building, DormData, EventData, OrgData, PlaceData } from './types';
 
@@ -25,6 +26,38 @@ function takeMatches<T>(
 		if (out.length >= MAX_PER_CATEGORY) break;
 	}
 	return out;
+}
+
+const COURSE_CODE_QUERY = /^([A-Za-z]{2,8})\s*(\d{1,4}[A-Za-z]?)$/;
+
+/** "cmsc12" gives "CMSC 12". Null when the query isn't shaped like a course code. */
+export function normalizeCourseQuery(query: string): string | null {
+	const match = COURSE_CODE_QUERY.exec(query.trim());
+	return match ? `${match[1].toUpperCase()} ${match[2].toUpperCase()}` : null;
+}
+
+type ClassRow = {
+	id: number;
+	courseCode: string | null;
+	section: string | null;
+	type: string | null;
+	schedule: string[] | null;
+	roomId: number | null;
+	roomCode: string | null;
+};
+
+/** Sections of the course the query names. Sections of exactly that course hide longer codes it prefixes. */
+export function classSuggestions(course: string, rows: ClassRow[]) {
+	const exact = rows.filter((row) => row.courseCode?.toUpperCase() === course);
+	return (exact.length ? exact : rows).map((row) => ({
+		id: row.id,
+		value: [row.courseCode, row.section].filter(Boolean).join(' '),
+		roomId: row.roomId,
+		secondary:
+			[row.roomCode ?? noRoomNeededLabel(row.type) ?? 'No room listed', row.schedule?.[0]]
+				.filter(Boolean)
+				.join(', ') || null
+	}));
 }
 
 /** "PSLH 1" gives "PSLH". Null when the query has no trailing number or nothing would be left. */
