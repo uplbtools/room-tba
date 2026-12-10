@@ -9,7 +9,7 @@
   "sources": {
     "openmaptiles": {
       "type": "vector",
-      "url": "https://api.maptiler.com/tiles/v3-openmaptiles/tiles.json?key=__MAPTILER_KEY__"
+      "url": "https://tiles.openfreemap.org/planet"
     },
     "natural_earth_shaded_relief": {
       "maxzoom": 6,
