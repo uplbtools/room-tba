@@ -1,11 +1,12 @@
 /** Placeholder in committed map assets — replaced at runtime with PUBLIC_MAPTILER_KEY. */
+import { PUBLIC_MAPTILER_KEY } from '$app/env/public';
 import { setBasemapProvider } from '../basemap-provider';
 
 export const MAPTILER_KEY_PLACEHOLDER = '__MAPTILER_KEY__';
 
 /** MapTiler client key — set PUBLIC_MAPTILER_KEY in .env (domain-restricted on MapTiler). */
 export function getMaptilerKey(): string {
-	const key = import.meta.env.PUBLIC_MAPTILER_KEY;
+	const key = PUBLIC_MAPTILER_KEY;
 	if (!key) {
 		throw new Error('PUBLIC_MAPTILER_KEY is not set');
 	}
@@ -55,7 +56,7 @@ const TILE_PROBE_TIMEOUT_MS = 6_000;
 
 /** A key is configured. Says nothing about whether MapTiler will accept it. */
 function hasConfiguredMaptilerKey(): boolean {
-	const key = import.meta.env.PUBLIC_MAPTILER_KEY?.trim();
+	const key = PUBLIC_MAPTILER_KEY?.trim();
 	return Boolean(key && key.length > 8);
 }
 

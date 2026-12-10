@@ -1,5 +1,4 @@
-import { env } from '$env/dynamic/private';
-const { DATABASE_URL } = env;
+import { DATABASE_URL } from '$app/env/private';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import { e2eSchema } from '../../../scripts/e2e-schema';

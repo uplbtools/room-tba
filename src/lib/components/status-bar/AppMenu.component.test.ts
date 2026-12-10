@@ -11,7 +11,6 @@ import type ModalStore from '#lib/stores/new/ui/ModalStore.svelte.js';
 import ThemeStore from '#lib/stores/new/ui/ThemeStore.svelte.js';
 import ToastStore from '#lib/stores/new/ui/ToastStore.svelte.js';
 
-vi.mock('$env/dynamic/public', () => ({ env: {} }));
 vi.mock('#lib/functions/announcements.remote.js', () => ({
 	getAnnouncements: vi.fn(async () => [])
 }));

@@ -7,7 +7,6 @@ import ProposalsStore from '#lib/stores/new/data/ProposalsStore.svelte.js';
 import type ModalStore from '#lib/stores/new/ui/ModalStore.svelte.js';
 import ToastStore from '#lib/stores/new/ui/ToastStore.svelte.js';
 
-vi.mock('$env/dynamic/public', () => ({ env: {} }));
 vi.mock('#lib/utils/context.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('#lib/utils/context.js')>()),
 	getAdminAuthStore: () => adminAuthStore,

@@ -23,8 +23,7 @@ import {
 } from '#lib/constants/contribute/proposals.js';
 import { recordProposalContribution } from './contributor-action';
 import { parseImageUrl } from '#lib/utils/r2-upload.js';
-import { env } from '$env/dynamic/private';
-const { R2_PUBLIC_URL } = env;
+import { R2_PUBLIC_URL } from '$app/env/private';
 import {
 	parseEntityPhotoUrls,
 	reconcileEntityPhotos,
