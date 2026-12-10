@@ -16,10 +16,7 @@ function plannerDialog(page: Page) {
 }
 
 test.describe('planner interactions', () => {
-	// waits on: planner dialog markup
-	test.fixme('searching a course adds an offering to the plan, then removes it', async ({
-		page
-	}) => {
+	test('searching a course adds an offering to the plan, then removes it', async ({ page }) => {
 		await suppressLandingModal(page);
 		await page.goto('/planner?term=1252');
 		await waitForPlannerBoot(page);
@@ -28,16 +25,8 @@ test.describe('planner interactions', () => {
 		await expect(planner).toBeVisible();
 
 		// "E2E 101" is the seeded class in the default term (scripts/e2e-reset-db.ts).
-		// Wait for the prefix search (not the initial unfiltered browse fetch).
 		const classesResponse = page.waitForResponse(
-			(res) => {
-				if (!res.url().includes('/api/classes') || !res.ok()) return false;
-				try {
-					return new URL(res.url()).searchParams.get('course_code') === 'E2E';
-				} catch {
-					return false;
-				}
-			},
+			(res) => res.url().includes('/getClassesByCourseCode') && res.ok(),
 			{ timeout: 30_000 }
 		);
 		await page.locator('#planner-course-search').fill('E2E');
@@ -50,16 +39,15 @@ test.describe('planner interactions', () => {
 		await planner.getByRole('button', { name: 'Add', exact: true }).first().click();
 
 		// The Sections side panel appears and lists the added offering.
-		const offering = planner.getByText(/E2E 101,?\s*AB/);
+		const offering = planner.locator('.planner-offering', { hasText: 'E2E 101' });
 		await expect(offering).toBeVisible();
 		await expect(planner.getByRole('heading', { name: /Sections \(1\)/ })).toBeVisible();
 
-		await planner.getByRole('button', { name: 'Remove' }).first().click();
+		await planner.getByRole('button', { name: 'Remove', exact: true }).first().click();
 		await expect(offering).toHaveCount(0);
 	});
 
-	// waits on: planner dialog markup
-	test.fixme('two overlapping sections show the conflict badge; removing one clears it', async ({
+	test('two overlapping sections show the conflict badge; removing one clears it', async ({
 		page
 	}) => {
 		await suppressLandingModal(page);
@@ -68,7 +56,7 @@ test.describe('planner interactions', () => {
 		// refresh requests: a successful empty response correctly marks persisted
 		// sections stale, which would hide them from the current-offerings list.
 		// This keeps the fixture independent of e2e DB contents.
-		await page.route('**/api/classes?*', (route) => route.abort());
+		await page.route('**/_app/remote/*/getClassesByCourseCode*', (route) => route.abort());
 		await page.addInitScript(() => {
 			const plan = {
 				id: 'e2e-conflict-plan',
