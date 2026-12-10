@@ -14,6 +14,7 @@
 
 	const termId = $derived(plannerStore.activeTermId);
 	const friends = $derived(plannerStore.friendsForTerm);
+	const friendCount = $derived(friends.length);
 	const shown = $derived(friends.filter((f) => !hidden.has(f.name)));
 	const mine = $derived((plannerStore.activePlan?.sections ?? []).filter((s) => !s.stale));
 	const people = $derived([
@@ -59,9 +60,9 @@
 	}
 </script>
 
-<details class="friends" open={friends.length > 0}>
+<details class="friends" open={friendCount > 0}>
 	<summary class="friends__summary">
-		Friends{friends.length ? ` (${friends.length})` : ''}
+		Friends{friendCount ? ` (${friendCount})` : ''}
 	</summary>
 	<p class="friends__hint">
 		Send one link to your group chat. Each friend opens it, adds their classes, and posts the new
@@ -78,14 +79,14 @@
 			onclick={addMe}
 			disabled={!name.trim() || mine.length === 0}
 		>
-			{friends.length ? 'Add me and copy link' : 'Start a group link'}
+			{friendCount ? 'Add me and copy link' : 'Start a group link'}
 		</button>
 	</div>
 	{#if mine.length === 0}
 		<p class="friends__hint" role="note">Add your classes first so they go in the link.</p>
 	{/if}
 
-	{#if friends.length > 0}
+	{#if friendCount > 0}
 		<ul class="friends__list">
 			{#each friends as friend (friend.name)}
 				<li>
