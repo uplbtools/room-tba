@@ -184,6 +184,12 @@ export async function updateMember(
 }
 
 /** Deletes the caller's row right away. The last person out deletes the group. */
+/** The caller's member id and whether they own the group. */
+export async function whoAmI(code: string, caller: Caller) {
+	const { me } = await authorize(code, caller);
+	return { memberId: me.id, isOwner: me.isOwner };
+}
+
 export async function leaveGroup(code: string, caller: Caller): Promise<void> {
 	const { group, me, memberCount } = await authorize(code, caller);
 	if (memberCount === 1) await db.delete(groups).where(eq(groups.id, group.id));

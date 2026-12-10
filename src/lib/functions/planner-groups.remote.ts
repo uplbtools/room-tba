@@ -111,6 +111,11 @@ export const leaveGroup = command(MemberTokenSchema, async ({ code, token }) => 
 	await run(async () => groups.leaveGroup(code, await caller(token)));
 });
 
+/** Which member the token belongs to, and whether they own the group. */
+export const getMe = command(MemberTokenSchema, async ({ code, token }) =>
+	run(async () => groups.whoAmI(code, await caller(token)))
+);
+
 /** The owner removes a member. */
 export const removeMember = command(RemoveMemberSchema, async ({ code, token, memberId }) => {
 	await run(async () => groups.removeMember(code, await caller(token), memberId));

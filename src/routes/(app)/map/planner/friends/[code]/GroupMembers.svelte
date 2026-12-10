@@ -13,6 +13,9 @@
 	};
 	const { members, hidden, onToggle, onInvite, onMore, soloInvite }: Props = $props();
 
+	const DAY_MS = 24 * 60 * 60 * 1000;
+	const recent = (m: GroupMemberView) =>
+		!!m.changedAt && Date.now() - new Date(m.changedAt).getTime() < DAY_MS;
 	const SHOWN = 5;
 	const collapsed = $derived(members.length > 7);
 	const strip = $derived(collapsed ? members.slice(0, SHOWN) : members);
@@ -36,6 +39,9 @@
 					<span class="chip__initial" aria-hidden="true">{initial(member.name)}</span>
 					<span class="chip__name">{short(member.name)}</span>
 					{#if on}<Check size={14} aria-hidden="true" />{/if}
+					{#if recent(member)}
+						<span class="chip__dot" role="img" aria-label="Changed their schedule recently"></span>
+					{/if}
 				</span>
 			</label>
 		</li>
@@ -99,6 +105,13 @@
 	.chip[data-on='false'] .chip__pill {
 		background: transparent;
 		color: var(--color-muted);
+	}
+
+	.chip__dot {
+		width: 0.5rem;
+		height: 0.5rem;
+		border-radius: 999px;
+		background: var(--theme-accent-fill, #7b1113);
 	}
 
 	.chip__initial {

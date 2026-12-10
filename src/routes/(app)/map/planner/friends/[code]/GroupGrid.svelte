@@ -13,9 +13,10 @@
 		counts: number[][];
 		total: number;
 		mine?: GroupBlock[];
-		highlight?: BestWindow | null;
+		highlight?: Pick<BestWindow, 'dayIndex' | 'startMin' | 'endMin'> | null;
+		onPick?: (dayIndex: number, startMin: number) => void;
 	};
-	const { counts, total, mine = [], highlight = null }: Props = $props();
+	const { counts, total, mine = [], highlight = null, onPick }: Props = $props();
 
 	const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 	const HOURS = Array.from({ length: (GRID_TO - GRID_FROM) / 60 }, (_, i) => {
@@ -39,7 +40,7 @@
 	);
 </script>
 
-<div class="group-grid" style:--days={days} role="img" aria-label={label}>
+<div class="group-grid" style:--days={days} role="group" aria-label={label}>
 	<div class="group-grid__corner"></div>
 	{#each DAYS.slice(0, days) as day, d (day)}
 		<div class="group-grid__day" style:grid-column={d + 2}>{day}</div>
@@ -49,13 +50,20 @@
 	{/each}
 	{#each counts as cells, d (d)}
 		{#each cells as free, c (c)}
-			<div
+			<button
+				type="button"
+				tabindex="-1"
 				class="group-grid__cell"
+				aria-label="{DAYS[d]} {formatMinutesRange(
+					GRID_FROM + c * CELL_MIN,
+					GRID_FROM + (c + 1) * CELL_MIN
+				).replace('–', ' to ')}, {free} of {total} free"
+				onclick={() => onPick?.(d, GRID_FROM + c * CELL_MIN)}
 				data-step={step(free)}
 				data-hour={c % 2 === 0}
 				style:grid-row={c + 2}
 				style:grid-column={d + 2}
-			></div>
+			></button>
 		{/each}
 	{/each}
 	{#each everyone as run (`${run.dayIndex}-${run.startMin}`)}
@@ -114,6 +122,9 @@
 	}
 
 	.group-grid__cell {
+		padding: 0;
+		border: 0;
+		cursor: pointer;
 		border-left: 1px solid var(--color-border);
 		min-width: 0;
 	}
