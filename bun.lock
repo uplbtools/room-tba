@@ -10,7 +10,7 @@
         "@astrojs/svelte": "^9.1.6",
         "@astrojs/vercel": "^12.0.0",
         "@aws-sdk/client-s3": "^3.1164.0",
-        "@datadog/browser-rum": "^7.17.0",
+        "@datadog/browser-rum": "^7.19.0",
         "@electric-sql/pglite": "^0.5.16",
         "@esri/wayback-core": "^1.2.0",
         "@lucide/svelte": "^1.87.0",
@@ -406,15 +406,15 @@
 
     "@colors/colors": ["@colors/colors@1.5.0", "", {}, "sha512-ooWCrlZP11i8GImSjTHYHLkvFDP48nS4+204nGb1RiX/WXYHmJA2III9/e2DWVabCESdW7hBAEzHRqUn9OUVvQ=="],
 
-    "@datadog/browser-core": ["@datadog/browser-core@7.17.0", "", { "dependencies": { "@datadog/js-core": "0.0.20" } }, "sha512-GGnXQaYAnQOeFg9lXekTg+0pwdBNAnUautRFxo6HyBgWWCge3lmQxzFPFU3b8+mOUCETlOMOitTf+/JRnPrciA=="],
+    "@datadog/browser-core": ["@datadog/browser-core@7.19.0", "", { "dependencies": { "@datadog/js-core": "0.0.23" } }, "sha512-Ubxx8kg1eH892fE/skMUD9AAzlyjs6MsGOzewVdATbU44IXIJuIFufCsm+bY7a2+nB0zX85g8u26LW1T2YIvqQ=="],
 
-    "@datadog/browser-rum": ["@datadog/browser-rum@7.17.0", "", { "dependencies": { "@datadog/browser-core": "7.17.0", "@datadog/browser-rum-core": "7.17.0", "@datadog/js-core": "0.0.20" }, "peerDependencies": { "@datadog/browser-logs": "7.17.0" }, "optionalPeers": ["@datadog/browser-logs"] }, "sha512-iupU8gr/5W6i1K3aNp++tYuJSegxrAeiujbEeUKHQjfsSCVLjFINalNNTuS5e5kUQFbyR8cT8AbEI+gHGMRkyg=="],
+    "@datadog/browser-rum": ["@datadog/browser-rum@7.19.0", "", { "dependencies": { "@datadog/browser-core": "7.19.0", "@datadog/browser-rum-core": "7.19.0", "@datadog/js-core": "0.0.23" }, "peerDependencies": { "@datadog/browser-logs": "7.19.0" }, "optionalPeers": ["@datadog/browser-logs"] }, "sha512-bM7uezxt89EPbItIxwUNIf44vF0sJ3tInky3ftJkZlqNDbu9LLq4BVkxcn4bUoEmRBQWTDgRSnRvAZMPgobkIQ=="],
 
-    "@datadog/browser-rum-core": ["@datadog/browser-rum-core@7.17.0", "", { "dependencies": { "@datadog/browser-core": "7.17.0", "@datadog/js-core": "0.0.20" } }, "sha512-s+OmAuWp5u4+BoHD/wg7zdtO3FGM6LXdO3766X9Q/rH04GcFDP0XKnjd+DOD1HREWFrIvg2GTYYvZ5Hmy0j/Aw=="],
+    "@datadog/browser-rum-core": ["@datadog/browser-rum-core@7.19.0", "", { "dependencies": { "@datadog/browser-core": "7.19.0", "@datadog/js-core": "0.0.23" } }, "sha512-knyAaaiQpibS7rDDh1kTT7s2beP1xML5svHa9aGCNDWlP3Qsb+YYpFWKjSBdk4bKS53vf12/ZGN81I900htzpQ=="],
 
     "@datadog/datadog-ci": ["@datadog/datadog-ci@5.29.0", "", { "bin": "dist/bundle.js" }, "sha512-hHEI/DI+GHZTNmdiyJB8vrCGSiB1T63ScnlUBJ5bY8CFxpXBLy0eCOggYbAKgEINP9zMnRUF6DztLl9ddIdH1Q=="],
 
-    "@datadog/js-core": ["@datadog/js-core@0.0.20", "", {}, "sha512-rg0Z/dddE399y1u82Q0klcnNfsJpW9mYlr0G4+nlNuLshwkwYMM4l3/GfW4py57uTKAOZjZgW2I/JxQSGuyD+w=="],
+    "@datadog/js-core": ["@datadog/js-core@0.0.23", "", {}, "sha512-AaDluda54W3mCsRGkjUEO2LjQQP3iwQKi5Lei1WDmGGV7kSb46GnAi6kEUN5PsgOZcQfdDIXEi3Qv27eMJoEDw=="],
 
     "@datadog/libdatadog": ["@datadog/libdatadog@0.21.0", "", { "dependencies": { "@datadog/libdatadog-wasm": "0.21.0" } }, "sha512-6JQVv7LGBYG6uiY2wtno5paqP/G1UFXK1tA4LZEt2Bc9AzbCMtO2yrs1VfYDzMyVaFSj0+6QLdR8Hu5DQUODmw=="],
 
