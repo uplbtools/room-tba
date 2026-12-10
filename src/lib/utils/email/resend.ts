@@ -1,5 +1,4 @@
-import { env } from '$env/dynamic/private';
-const { RESEND_API_KEY, RESEND_FROM_EMAIL } = env;
+import { RESEND_API_KEY, RESEND_FROM_EMAIL } from '$app/env/private';
 
 export function isResendConfigured(): boolean {
 	return Boolean(RESEND_API_KEY && RESEND_FROM_EMAIL);

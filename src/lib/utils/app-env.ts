@@ -1,5 +1,4 @@
-import { env } from '$env/dynamic/public';
-const { PUBLIC_APP_ENV } = env;
+import { PUBLIC_APP_ENV } from '$app/env/public';
 
 export type AppEnv = 'staging' | 'production';
 

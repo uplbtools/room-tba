@@ -9,7 +9,6 @@ import MapEditStore from '#lib/stores/new/editor/MapEditStore.svelte.js';
 import ToastStore from '#lib/stores/new/ui/ToastStore.svelte.js';
 import { mountAtWidth } from '@test/layout-assertions';
 
-vi.mock('$env/dynamic/public', () => ({ env: {} }));
 vi.mock('#lib/utils/context.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('#lib/utils/context.js')>()),
 	getAdminAuthStore: () => adminAuthStore,

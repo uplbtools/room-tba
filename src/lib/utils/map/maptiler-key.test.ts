@@ -1,4 +1,8 @@
-import { afterEach, describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+
+const env = vi.hoisted(() => ({ PUBLIC_MAPTILER_KEY: undefined as string | undefined }));
+vi.mock('$app/env/public', () => env);
+
 import {
 	applyMaptilerKeyToText,
 	CAMPUS_MAP_STYLE_URL,
@@ -30,7 +34,6 @@ const POSITRON_STYLE = {
 type StyleShape = { name?: string; sources?: Record<string, unknown> };
 
 const realFetch = globalThis.fetch;
-const realKey = process.env.PUBLIC_MAPTILER_KEY;
 
 function json(body: unknown, status = 200) {
 	return new Response(JSON.stringify(body), {
@@ -62,13 +65,12 @@ function stubNetwork({ maptilerStatus }: { maptilerStatus: number }) {
 
 afterEach(() => {
 	globalThis.fetch = realFetch;
-	if (realKey === undefined) delete process.env.PUBLIC_MAPTILER_KEY;
-	else process.env.PUBLIC_MAPTILER_KEY = realKey;
+	env.PUBLIC_MAPTILER_KEY = undefined;
 });
 
 describe('loadCampusMapStyle — key rejected by MapTiler (#863)', () => {
 	test('falls back to OpenFreeMap when the tile source 403s', async () => {
-		process.env.PUBLIC_MAPTILER_KEY = 'rejected-key-123';
+		env.PUBLIC_MAPTILER_KEY = 'rejected-key-123';
 		const calls = stubNetwork({ maptilerStatus: 403 });
 
 		const style = await loadCampusMapStyle<StyleShape>();
@@ -81,7 +83,7 @@ describe('loadCampusMapStyle — key rejected by MapTiler (#863)', () => {
 	});
 
 	test('keeps the custom campus style when the key works', async () => {
-		process.env.PUBLIC_MAPTILER_KEY = 'working-key-123';
+		env.PUBLIC_MAPTILER_KEY = 'working-key-123';
 		const calls = stubNetwork({ maptilerStatus: 200 });
 
 		const style = await loadCampusMapStyle<StyleShape>();
@@ -91,7 +93,7 @@ describe('loadCampusMapStyle — key rejected by MapTiler (#863)', () => {
 	});
 
 	test('injects the real key into the probed tile URL', async () => {
-		process.env.PUBLIC_MAPTILER_KEY = 'working-key-123';
+		env.PUBLIC_MAPTILER_KEY = 'working-key-123';
 		const calls = stubNetwork({ maptilerStatus: 200 });
 
 		await loadCampusMapStyle<StyleShape>();
@@ -102,7 +104,7 @@ describe('loadCampusMapStyle — key rejected by MapTiler (#863)', () => {
 	});
 
 	test('falls back when the tile probe cannot reach MapTiler at all', async () => {
-		process.env.PUBLIC_MAPTILER_KEY = 'offline-key-123';
+		env.PUBLIC_MAPTILER_KEY = 'offline-key-123';
 		globalThis.fetch = (async (input: string | URL | Request) => {
 			const url = String(input);
 			if (url === CAMPUS_MAP_STYLE_URL) return json(CAMPUS_STYLE);
@@ -115,7 +117,7 @@ describe('loadCampusMapStyle — key rejected by MapTiler (#863)', () => {
 	});
 
 	test('no key configured still yields a usable basemap', async () => {
-		delete process.env.PUBLIC_MAPTILER_KEY;
+		env.PUBLIC_MAPTILER_KEY = undefined;
 		stubNetwork({ maptilerStatus: 200 });
 
 		const style = await loadCampusMapStyle<StyleShape>();
@@ -123,7 +125,7 @@ describe('loadCampusMapStyle — key rejected by MapTiler (#863)', () => {
 	});
 
 	test('raster last resort when OpenFreeMap is unreachable too', async () => {
-		delete process.env.PUBLIC_MAPTILER_KEY;
+		env.PUBLIC_MAPTILER_KEY = undefined;
 		globalThis.fetch = (async () => {
 			throw new TypeError('network error');
 		}) as typeof fetch;

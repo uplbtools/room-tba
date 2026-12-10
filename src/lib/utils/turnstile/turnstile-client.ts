@@ -1,5 +1,4 @@
-import { env } from '$env/dynamic/public';
-const { PUBLIC_TURNSTILE_SITE_KEY } = env;
+import { PUBLIC_TURNSTILE_SITE_KEY } from '$app/env/public';
 
 export function isTurnstileWidgetConfigured(): boolean {
 	return Boolean(PUBLIC_TURNSTILE_SITE_KEY);
