@@ -1,4 +1,5 @@
 <script lang="ts">
+	import EntitySkeleton from '#lib/components/EntitySkeleton.svelte';
 	import { afterNavigate } from '$app/navigation';
 	import { navigating } from '$app/state';
 	import { onMount } from 'svelte';
@@ -33,7 +34,9 @@
 			<p class="p-6 text-sm">Couldn't load this stop.</p>
 		{/snippet}
 		{#snippet pending()}
-			Loading...
+			<div class="p-6">
+				<EntitySkeleton variant="detail" />
+			</div>
 		{/snippet}
 		{@const stop = (await route).stops[index]}
 		{#if stop}

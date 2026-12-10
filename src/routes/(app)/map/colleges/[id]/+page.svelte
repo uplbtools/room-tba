@@ -1,4 +1,5 @@
 <script lang="ts">
+	import EntitySkeleton from '#lib/components/EntitySkeleton.svelte';
 	import { afterNavigate } from '$app/navigation';
 	import { navigating } from '$app/state';
 	import InfoPanel from '#lib/components/new/InfoPanel.svelte';
@@ -31,7 +32,9 @@
 			failed to load
 		{/snippet}
 		{#snippet pending()}
-			Loading...
+			<div class="p-6">
+				<EntitySkeleton variant="detail" />
+			</div>
 		{/snippet}
 		<CollegeResult college={await college} />
 	</svelte:boundary>
