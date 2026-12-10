@@ -3,18 +3,15 @@ import { E2E_FIXTURES } from '../../scripts/e2e-reset-db';
 import { campusSearchBox, waitForAppBoot } from '../helpers/app';
 import { loginAsAdmin, logout } from '../helpers/auth';
 import { enableMapEdit, expectPinDragSave, waitForEntityPin } from '../helpers/map';
-import { openBuilding } from '../helpers/search';
 
 test.describe('undo redo', () => {
 	test.slow();
 	test.describe.configure({ retries: 1 });
 
-	// waits on: map edit mode (editor shelf, pin drag, entity edit forms)
-	test.fixme('undo and redo after pin drag', async ({ page }) => {
+	test('undo and redo after pin drag', async ({ page }) => {
 		await page.goto('/');
 		await waitForAppBoot(page);
 		await loginAsAdmin(page);
-		await openBuilding(page);
 		await waitForEntityPin(page, E2E_FIXTURES.buildingName);
 		await enableMapEdit(page, 'building');
 
