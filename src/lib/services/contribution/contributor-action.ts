@@ -23,6 +23,11 @@ import type { EditProposalSummary } from './proposal-action';
 
 export type ContributionSource = 'proposal_approved' | 'editor_published';
 
+export const BOARD_SOURCES = {
+	community: 'proposal_approved',
+	editors: 'editor_published'
+} as const satisfies Record<string, ContributionSource>;
+
 type ContributionInput = {
 	// Null for public contributors who never registered. They are credited by
 	// submitterName instead, which the proposal flow validates and screens
@@ -196,6 +201,7 @@ function toRow(standing: Standing) {
 		key: publicKey(standing.key),
 		displayName: standing.displayName,
 		points: standing.points,
+		contributionCount: standing.contributions,
 		breakdown: standing.breakdown,
 		medal: standing.medal,
 		gettingStarted: standing.gettingStarted
