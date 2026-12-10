@@ -1197,7 +1197,7 @@ export type PlaceCreateInput = PlaceUpdateInput & {
 
 export async function createPlace(
 	input: PlaceCreateInput,
-	_editedBy = 'admin'
+	editedBy = 'admin'
 ): Promise<PlaceData | null> {
 	const [inserted] = await db
 		.insert(placesTable)
@@ -1213,6 +1213,17 @@ export async function createPlace(
 			imageUrl: input.imageUrl ?? null
 		})
 		.returning();
+	if (inserted) {
+		await recordEditorHistory({
+			entityType: 'place',
+			entityId: inserted.id,
+			action: 'create',
+			before: null,
+			after: inserted,
+			versionAfter: inserted.version,
+			editedBy
+		});
+	}
 	await refreshSyncKey('places', inserted ? placeIsrPaths(inserted) : []);
 	return inserted ?? null;
 }
