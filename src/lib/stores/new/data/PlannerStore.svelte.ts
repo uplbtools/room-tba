@@ -46,6 +46,7 @@ export default class PlannerStore {
 	myName = $state('');
 	liveClasses = $state.raw<LiveClasses | null>(null);
 	private _hydrated = false;
+	onChange: (() => void) | null = null;
 
 	constructor(private getActiveTermId: () => number | null) {}
 
@@ -361,6 +362,7 @@ export default class PlannerStore {
 			// for the current session.
 		}
 		this.#pushToAccount();
+		this.onChange?.();
 	}
 
 	// --- Account sync (#2) --------------------------------------------------

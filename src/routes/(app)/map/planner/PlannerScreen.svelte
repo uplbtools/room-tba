@@ -7,13 +7,20 @@
 	import Copy from '@lucide/svelte/icons/copy';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
+	import Users from '@lucide/svelte/icons/users';
 	import { fly } from 'svelte/transition';
 	import { trapFocus } from '#lib/utils/focus-trap.js';
 	import { fullScreenDismiss, fullScreenReveal } from '#lib/utils/motion.js';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { getFinalExams } from '#lib/functions/final-exams.remote.js';
-	import { getPlannerStore, getSearchInfo, getTermStore, getToast } from '#lib/utils/context.js';
+	import {
+		getFriendsStore,
+		getPlannerStore,
+		getSearchInfo,
+		getTermStore,
+		getToast
+	} from '#lib/utils/context.js';
 	import {
 		COURSE_CHANGE_DISCLAIMER,
 		isNoRoomNeededClassType,
@@ -61,6 +68,18 @@
 	const reducedMotion = new MediaQuery('(prefers-reduced-motion: reduce)');
 
 	const plannerStore = getPlannerStore();
+	const friendsStore = getFriendsStore();
+	const termGroups = $derived(
+		friendsStore.memberships.filter((m) => m.termId === plannerStore.activeTermId)
+	);
+	const friendsHref = $derived(
+		termGroups.length === 1
+			? resolve(`map/planner/friends/${termGroups[0].code}`)
+			: resolve('map/planner/friends')
+	);
+	const sharedPlanIds = $derived(
+		new Set(termGroups.map((m) => friendsStore.planFor(m)?.id).filter(Boolean))
+	);
 	const termStore = getTermStore();
 	const toastStore = getToast();
 	const searchInfo = getSearchInfo();
@@ -425,6 +444,10 @@
 					<Share2 size={15} aria-hidden="true" />
 					<span>Share</span>
 				</button>
+				<a class="planner-action" href={friendsHref} title="See when your friends are free">
+					<Users size={15} aria-hidden="true" />
+					<span>Friends</span>
+				</a>
 				<button
 					type="button"
 					class="planner-action"
@@ -543,6 +566,9 @@
 						ondblclick={() => startRename(tabPlan)}
 					>
 						<span class="planner-tab__name">{tabPlan.label}</span>
+						{#if sharedPlanIds.has(tabPlan.id)}
+							<Users size={12} class="ml-1.5" aria-label="Shared with friends" />
+						{/if}
 					</button>
 					<div class="planner-tab__actions">
 						<button
