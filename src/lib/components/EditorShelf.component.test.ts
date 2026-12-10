@@ -26,7 +26,7 @@ const adminAuthStore: AdminAuthStore = new AdminAuthStore({
 	proposalsStore
 });
 const toastStore = new ToastStore();
-const mapEdit = new MapEditStore(() => adminAuthStore.canPublish);
+const mapEdit = new MapEditStore(() => adminAuthStore.canPublish, toastStore);
 
 describe('EditorShelf', () => {
 	beforeEach(() => {

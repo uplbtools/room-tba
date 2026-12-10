@@ -18,7 +18,7 @@ test.describe('undo redo', () => {
 		await waitForEntityPin(page, E2E_FIXTURES.buildingName);
 		await enableMapEdit(page, 'building');
 
-		await expectPinDragSave(page, E2E_FIXTURES.buildingName, '/api/admin/buildings/');
+		await expectPinDragSave(page, E2E_FIXTURES.buildingName);
 
 		// The mobile details sheet sits over the fixed edit dock; dismiss the
 		// panel (map edit state survives) so the dock is tappable.

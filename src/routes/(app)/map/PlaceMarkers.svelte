@@ -55,6 +55,7 @@
 				active={searchInfo.isActiveMarker(place.name, 'place')}
 				dimmed={searchInfo.hasActiveResult()}
 				lngLat={[place.lon, place.lat]}
+				target={{ entityType: 'place', id: place.id, name: place.name, version: place.version }}
 				onclick={handleMarkerClick(place)}
 			>
 				{#if isPlaceLandmark(place.category)}
