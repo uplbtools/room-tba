@@ -1,11 +1,7 @@
 import { test } from '@playwright/test';
 import { waitForAppBoot } from '../helpers/app';
 import { loginAsAdmin, logout } from '../helpers/auth';
-import {
-	expandEditorMoreFields,
-	fillAndSaveEditorField,
-	openEntityEditor
-} from '../helpers/editor';
+import { fillAndSaveEditorField, openEntityEditor } from '../helpers/editor';
 import { openBuilding } from '../helpers/search';
 
 test.describe('entity panel edits', () => {
@@ -19,14 +15,12 @@ test.describe('entity panel edits', () => {
 		await logout(page);
 	});
 
-	// waits on: map edit mode (editor shelf, pin drag, entity edit forms)
-	test.fixme('admin edits building directions', async ({ page }) => {
+	test('admin edits building directions', async ({ page }) => {
 		await openBuilding(page);
-		await openEntityEditor(page, 'building');
-		await expandEditorMoreFields(page);
+		await openEntityEditor(page);
 		await fillAndSaveEditorField(
 			page,
-			'building-directions-editor',
+			'building-directions',
 			`E2E building directions ${Date.now()}`
 		);
 	});

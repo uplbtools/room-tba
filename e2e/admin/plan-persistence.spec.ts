@@ -8,10 +8,7 @@ test.describe('plan persistence (#2)', () => {
 		expect(res.status()).toBe(401);
 	});
 
-	// waits on: planner account sync
-	test.fixme("a signed-in user's planner blob round-trips through the account", async ({
-		page
-	}) => {
+	test("a signed-in user's planner blob round-trips through the account", async ({ page }) => {
 		await page.goto('/');
 		await loginAsEditor(page);
 
