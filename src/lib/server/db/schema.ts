@@ -395,6 +395,7 @@ export const roomsTable = pgTable(
 		code: text('room_code').notNull(),
 		/** Unabbreviated readable name, e.g. "DSDS Main Lecture Hall" (#875). */
 		fullName: text('full_name'),
+		description: text(),
 		directions: text(),
 		buildingId: integer('building_id'),
 		collegeId: integer('college_id'),

@@ -12,6 +12,7 @@
 			v.object({
 				id: v.pipe(v.number(), v.integer()),
 				version: v.number(),
+				description: v.string(),
 				directions: v.string()
 			}),
 			rawProps
@@ -20,6 +21,10 @@
 </script>
 
 <EntityEditForm remote={addRoomSuggestion} {id} {version} {body}>
+	<InputField>
+		<label for="room-description">Description</label>
+		<Textarea id="room-description" {...addRoomSuggestion.fields.body.description.as('text')} />
+	</InputField>
 	<InputField>
 		<label for="room-directions">How do you get to this room?</label>
 		<Textarea id="room-directions" {...addRoomSuggestion.fields.body.directions.as('text')} />
