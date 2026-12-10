@@ -6,6 +6,7 @@
 	import AddDormForm from './AddDormForm.svelte';
 	import AddOrganizationForm from './AddOrganizationForm.svelte';
 	import AddPlaceForm from './AddPlaceForm.svelte';
+	import AddRoomForm from './AddRoomForm.svelte';
 	import { ADD_LABELS, ADD_TYPES } from './types.js';
 
 	const type = $derived(ADD_TYPES.find((t) => t === page.url.searchParams.get('type')) ?? 'place');
@@ -33,5 +34,7 @@
 		<AddDormForm />
 	{:else if type === 'organization'}
 		<AddOrganizationForm />
+	{:else if type === 'room'}
+		<AddRoomForm />
 	{/if}
 </InfoPanel>

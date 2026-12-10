@@ -4,6 +4,7 @@ import {
 	BuildingCreateSchema,
 	DormCreateSchema,
 	OrgCreateSchema,
+	RoomCreateSchema,
 	RoomProposalSchema
 } from './functions';
 
@@ -81,6 +82,25 @@ describe('OrgCreateSchema', () => {
 		expect(v.safeParse(OrgCreateSchema, { meta, body: base }).success).toBe(false);
 		expect(
 			v.safeParse(OrgCreateSchema, { meta, body: { ...base, category: 'club', buildingId: 4 } })
+				.success
+		).toBe(false);
+	});
+});
+
+describe('RoomCreateSchema', () => {
+	const meta = { submitterName: 'Test' };
+
+	test('needs a building and a code', () => {
+		const ok = v.safeParse(RoomCreateSchema, {
+			meta,
+			body: { buildingId: 3, roomCode: ' A-101 ', fullName: '' }
+		});
+		expect(ok.success && ok.output.body.roomCode).toBe('A-101');
+		expect(
+			v.safeParse(RoomCreateSchema, { meta, body: { roomCode: 'A-101', fullName: '' } }).success
+		).toBe(false);
+		expect(
+			v.safeParse(RoomCreateSchema, { meta, body: { buildingId: 3, roomCode: ' ', fullName: '' } })
 				.success
 		).toBe(false);
 	});

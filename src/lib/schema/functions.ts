@@ -129,6 +129,15 @@ export const OrgCreateSchema = v.object({
 	)
 });
 
+export const RoomCreateSchema = v.object({
+	meta: CreateMetaSchema,
+	body: v.object({
+		buildingId: v.pipe(v.number('Pick a building'), v.integer()),
+		roomCode: v.pipe(v.string(), v.trim(), v.nonEmpty('Room code is empty'), v.maxLength(40)),
+		fullName: v.pipe(v.string(), v.trim())
+	})
+});
+
 export const BuildingCreateSchema = v.object({
 	meta: CreateMetaSchema,
 	body: v.object({

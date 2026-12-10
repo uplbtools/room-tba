@@ -1,10 +1,10 @@
 import { form, query } from '$app/server';
-import { RoomProposalSchema, TableIdSchema } from '#lib/schema/functions.js';
+import { RoomCreateSchema, RoomProposalSchema, TableIdSchema } from '#lib/schema/functions.js';
 import { buildingsTable, divisionsTable, roomsTable } from '#lib/server/db/schema.js';
 import { db } from '#lib/utils/db.js';
 import { error } from '@sveltejs/kit';
-import { updateRoom } from '#lib/services/admin/actions.js';
-import { saveEntityEdit } from '#lib/services/contribution/entity-edit.js';
+import { createRoom, updateRoom, type RoomCreateInput } from '#lib/services/admin/actions.js';
+import { saveEntityCreate, saveEntityEdit } from '#lib/services/contribution/entity-edit.js';
 import { eq } from 'drizzle-orm';
 
 /** Every room in one building, with its division name. */
@@ -56,5 +56,17 @@ export const addRoomSuggestion = form(RoomProposalSchema, async ({ meta, body })
 		publish: (patch, editedBy) => updateRoom(meta.entityId, patch, meta.baseVersion, editedBy)
 	});
 	if (result.published) await getRoomById(String(meta.entityId)).refresh();
+	return result;
+});
+
+/** Editors add a room to a building. Everyone else suggests one for review. */
+export const addRoom = form(RoomCreateSchema, async ({ meta, body }) => {
+	const result = await saveEntityCreate({
+		entityType: 'create_room',
+		meta,
+		patch: body,
+		publish: (patch, editedBy) => createRoom(patch as RoomCreateInput, editedBy)
+	});
+	if (result.published) await getRoomsByBuildingId(body.buildingId).refresh();
 	return result;
 });

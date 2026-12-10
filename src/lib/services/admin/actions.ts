@@ -470,6 +470,7 @@ export async function updateRoom(
 
 export type RoomCreateInput = {
 	roomCode: string;
+	fullName?: string | null;
 	directions?: string | null;
 	buildingId?: number | null;
 	collegeId?: number | null;
@@ -478,16 +479,15 @@ export type RoomCreateInput = {
 };
 
 export async function createRoom(input: RoomCreateInput, editedBy = 'admin'): Promise<Room | null> {
-	const photos = normalizePhotoInput(input.photos);
 	const [inserted] = await db
 		.insert(roomsTable)
 		.values({
-			roomCode: input.roomCode.trim(),
+			code: input.roomCode.trim(),
+			fullName: input.fullName?.trim() || null,
 			directions: input.directions?.trim() || null,
 			buildingId: input.buildingId ?? null,
 			collegeId: input.collegeId ?? null,
-			photos,
-			imageUrl: photos[0]?.url ?? null
+			divisionId: input.divisionId ?? null
 		})
 		.returning({ id: roomsTable.id });
 
