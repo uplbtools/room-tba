@@ -69,7 +69,7 @@
 		editing = false;
 		if (!target) return;
 		saveState = 'saving';
-		const moved = await mapEdit.movePin(target, { lat, lon });
+		const moved = await mapEdit.movePin(target, { lat: coords[1], lon: coords[0] }, { lat, lon });
 		saveState = moved ? 'saved' : 'failed';
 		if (!moved) marker?.setLngLat(coords);
 		setTimeout(() => (saveState = 'idle'), 1500);
