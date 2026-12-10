@@ -1,3 +1,10 @@
+## [2.58.1](https://github.com/uplbtools/room-tba/compare/v2.58.0...v2.58.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **map:** serve the basemap from OpenFreeMap ([#1715](https://github.com/uplbtools/room-tba/issues/1715)) ([56f5d38](https://github.com/uplbtools/room-tba/commit/56f5d3836d263878e4cb517e038fc5d04ea1a3d3))
+
 ## [2.38.4](https://github.com/uplbtools/room-tba/compare/v2.38.3...v2.38.4) (2026-11-12)
 
 
