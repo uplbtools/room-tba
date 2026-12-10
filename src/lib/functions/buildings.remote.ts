@@ -3,9 +3,18 @@ import { db } from '#lib/utils/db.js';
 import { buildingsTable, editorHistoryTable } from '#lib/server/db/schema.js';
 import { and, desc, eq, getTableColumns, sql } from 'drizzle-orm';
 import { error } from '@sveltejs/kit';
-import { updateBuilding } from '#lib/services/admin/actions.js';
-import { saveEntityEdit } from '#lib/services/contribution/entity-edit.js';
-import { BuildingProposalSchema, ListQuerySchema, TableIdSchema } from '#lib/schema/functions.js';
+import {
+	createBuilding,
+	updateBuilding,
+	type BuildingCreateInput
+} from '#lib/services/admin/actions.js';
+import { saveEntityCreate, saveEntityEdit } from '#lib/services/contribution/entity-edit.js';
+import {
+	BuildingCreateSchema,
+	BuildingProposalSchema,
+	ListQuerySchema,
+	TableIdSchema
+} from '#lib/schema/functions.js';
 
 /** Id, name, type and coordinates of every building, for the map pins. */
 export const getMapBuildingsData = query(async () => {
@@ -74,6 +83,18 @@ export const addBuildingSuggestion = form(BuildingProposalSchema, async ({ meta,
 		await getBuildingById(String(meta.entityId)).refresh();
 		await getMapBuildingsData().refresh();
 	}
+	return result;
+});
+
+/** Editors add a building to the map. Everyone else suggests one for review. */
+export const addBuilding = form(BuildingCreateSchema, async ({ meta, body }) => {
+	const result = await saveEntityCreate({
+		entityType: 'create_building',
+		meta,
+		patch: body,
+		publish: (patch, editedBy) => createBuilding(patch as BuildingCreateInput, editedBy)
+	});
+	if (result.published) await getMapBuildingsData().refresh();
 	return result;
 });
 
