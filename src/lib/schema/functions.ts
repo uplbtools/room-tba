@@ -80,14 +80,29 @@ export const PlaceProposalSchema = v.object({
 	})
 });
 
+const CreateMetaSchema = v.pick(ProposalMetaSchema, ['submitterName']);
+
+const PinEntries = {
+	lat: v.number('Tap the map to place the pin'),
+	lon: v.number('Tap the map to place the pin')
+};
+
 export const PlaceCreateSchema = v.object({
-	meta: v.pick(ProposalMetaSchema, ['submitterName']),
+	meta: CreateMetaSchema,
 	body: v.object({
 		name: v.pipe(v.string(), v.trim(), v.nonEmpty('Name is empty'), v.maxLength(100)),
 		category: v.picklist(PLACE_CATEGORIES, 'Pick a category'),
 		description: v.pipe(v.string(), v.trim()),
-		lat: v.number('Tap the map to place the pin'),
-		lon: v.number('Tap the map to place the pin')
+		...PinEntries
+	})
+});
+
+export const BuildingCreateSchema = v.object({
+	meta: CreateMetaSchema,
+	body: v.object({
+		buildingName: v.pipe(v.string(), v.trim(), v.nonEmpty('Name is empty'), v.maxLength(100)),
+		directions: v.pipe(v.string(), v.trim()),
+		...PinEntries
 	})
 });
 
