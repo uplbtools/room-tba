@@ -1,6 +1,5 @@
 import { dev } from '$app/env';
-import { env } from '$env/dynamic/private';
-const { TURNSTILE_SECRET_KEY, TURNSTILE_ALLOW_UNCONFIGURED } = env;
+import { TURNSTILE_ALLOW_UNCONFIGURED, TURNSTILE_SECRET_KEY } from '$app/env/private';
 import {
 	turnstileMayBeUnconfigured,
 	verifyTurnstileToken as verifyTurnstileTokenCore
