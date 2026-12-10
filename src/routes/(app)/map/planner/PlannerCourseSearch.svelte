@@ -8,6 +8,7 @@
 		offeringGroupKey,
 		type ClassOfferingGroup
 	} from '#lib/utils/class-offering-groups.js';
+	import { isNoRoomNeededClassType } from '#lib/amis/room-scheduled-types.js';
 	import { formatScheduleShort, formatSectionType } from '#lib/utils/planner/format.js';
 	import { getPlannerStore, getTermStore, getToast } from '#lib/utils/context.js';
 	import { readLocalJson, writeLocalJson } from '#lib/utils/locStorage.js';
@@ -110,9 +111,16 @@
 	/** One line per component: "Lec WF 4–5 PM · EAA LH". */
 	function offeringParts(offering: ClassOfferingGroup): string[] {
 		return offering.sections.map((s) => {
+			const type = formatSectionType(s.type);
+			if (!s.roomCode && isNoRoomNeededClassType(s.type)) return `${type}, no room needed`;
 			const sched = s.schedule?.length ? s.schedule.map(formatScheduleShort).join(', ') : 'TBA';
-			const room = s.roomCode ? ` · ${s.roomCode}` : '';
-			return `${formatSectionType(s.type)} ${sched}${room}`;
+			const guess = s.probableLocation?.roomCode;
+			const room = s.roomCode
+				? ` · ${s.roomCode}`
+				: guess
+					? `, room TBA (maybe ${guess})`
+					: ', room TBA';
+			return `${type} ${sched}${room}`;
 		});
 	}
 

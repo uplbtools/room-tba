@@ -1,8 +1,12 @@
 <script lang="ts">
-	import { classTypeDisplayLabel, NO_ASSIGNED_ROOM_LABEL } from '#lib/amis/room-scheduled-types.js';
+	import {
+		classTypeDisplayLabel,
+		isNoRoomNeededClassType,
+		NO_ASSIGNED_ROOM_LABEL
+	} from '#lib/amis/room-scheduled-types.js';
 	import { groupClassesByOffering, offeringGroupKey } from '#lib/utils/class-offering-groups.js';
 	import type { ClassOfferingGroup } from '#lib/utils/class-offering-groups.js';
-	import type { ProbableLocation } from '#lib/utils/probable-location.js';
+	import { describeProbableLocation, type ProbableLocation } from '#lib/utils/probable-location.js';
 	import type { ClassMapValue } from '#lib/utils/types.js';
 	import { getPlannerStore, getSearchInfo, getToast } from '#lib/utils/context.js';
 
@@ -16,7 +20,15 @@
 	const searchInfo = getSearchInfo();
 	const toastStore = getToast();
 
-	const groups = $derived(groupClassesByOffering(classes));
+	const groups = $derived(
+		groupClassesByOffering(classes).sort(
+			(a, b) => Number(isNoRoomNeededGroup(a)) - Number(isNoRoomNeededGroup(b))
+		)
+	);
+
+	function isNoRoomNeededGroup(group: ClassOfferingGroup): boolean {
+		return group.sections.every((s) => !s.roomCode && isNoRoomNeededClassType(s.type));
+	}
 
 	function openRoom(roomCode: string | null | undefined) {
 		if (!roomCode) return;
@@ -32,22 +44,14 @@
 		return schedule.join(', ');
 	}
 
-	/** "Offered by Institute of Computer Science (CAS)" — hedged, never "is at". */
-	function probableDeptLine(probable: ProbableLocation): string | null {
-		if (probable.deptName && probable.collegeCode) {
-			return `Offered by ${probable.deptName} (${probable.collegeCode})`;
-		}
-		if (probable.deptName) return `Offered by ${probable.deptName}`;
-		return null;
-	}
-
-	/** Select the department org / probable building; Map.svelte handles the camera. */
 	function showProbableLocation(probable: ProbableLocation) {
-		const target = probable.orgName
-			? { category: 'organization' as const, value: probable.orgName }
-			: probable.buildingName
-				? { category: 'building' as const, value: probable.buildingName }
-				: null;
+		const target = probable.roomCode
+			? { category: 'room' as const, value: probable.roomCode }
+			: probable.orgName
+				? { category: 'organization' as const, value: probable.orgName }
+				: probable.buildingName
+					? { category: 'building' as const, value: probable.buildingName }
+					: null;
 		if (!target) return;
 		searchInfo.updateQuery({ type: 'result', ...target });
 	}
@@ -113,6 +117,10 @@
 									<span class="class-section-row__room">
 										in {sectionClass.roomCode}
 									</span>
+								{:else if !sectionClass.roomCode && isNoRoomNeededClassType(sectionClass.type)}
+									<span class="class-section-row__room class-section-row__room--unassigned">
+										(no room needed)
+									</span>
 								{:else if !sectionClass.roomCode}
 									<span class="class-section-row__room class-section-row__room--unassigned">
 										({NO_ASSIGNED_ROOM_LABEL})
@@ -125,13 +133,8 @@
 							{#if !sectionClass.roomCode && sectionClass.probableLocation}
 								{@const probable = sectionClass.probableLocation}
 								<div class="class-section-row__probable">
-									{#if probableDeptLine(probable)}
-										<span>{probableDeptLine(probable)}</span>
-									{/if}
-									{#if probable.buildingName}
-										<span>Usually meets around {probable.buildingName}</span>
-									{/if}
-									{#if probable.orgName || probable.buildingName}
+									<span>{describeProbableLocation(probable)}</span>
+									{#if probable.roomCode || probable.orgName || probable.buildingName}
 										<button
 											type="button"
 											class="class-section-row__probable-pin"
