@@ -150,6 +150,18 @@ export const EventProposalSchema = v.object({
 	})
 });
 
+export const EventCreateSchema = v.object({
+	meta: v.pick(ProposalMetaSchema, ['submitterName']),
+	body: v.object({
+		title: v.pipe(v.string(), v.trim(), v.nonEmpty('Title is required'), v.maxLength(160)),
+		description: v.pipe(v.string(), v.trim()),
+		startsAt: v.pipe(v.string(), v.nonEmpty('Pick a start')),
+		endsAt: v.pipe(v.string(), v.nonEmpty('Pick an end')),
+		lat: v.number('Tap the map to place the pin'),
+		lon: v.number('Tap the map to place the pin')
+	})
+});
+
 const CoordinateSchema = v.object({
 	lat: v.pipe(v.number(), v.minValue(-90), v.maxValue(90)),
 	lon: v.pipe(v.number(), v.minValue(-180), v.maxValue(180)),
