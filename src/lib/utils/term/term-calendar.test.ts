@@ -6,6 +6,7 @@ import {
 	finalsWindowLabel,
 	isDateWithinTerm,
 	isFinalsWeek,
+	isPlannerRoute,
 	resolveActiveTermByDate,
 	resolveInitialTermId,
 	resolvePlannerDefaultTerm,
@@ -207,5 +208,16 @@ describe('resolvePlannerDefaultTerm', () => {
 				finalsWeek
 			)?.id
 		).toBe(1261);
+	});
+});
+
+describe('isPlannerRoute', () => {
+	it('covers the planner, its friends pages and the AMIS embed only', () => {
+		expect(isPlannerRoute('/(app)/map/planner')).toBe(true);
+		expect(isPlannerRoute('/(app)/map/planner/friends')).toBe(true);
+		expect(isPlannerRoute('/(app)/map/planner/friends/[code]')).toBe(true);
+		expect(isPlannerRoute('/(app)/amis-planner')).toBe(true);
+		expect(isPlannerRoute('/(app)/map/today')).toBe(false);
+		expect(isPlannerRoute(null)).toBe(false);
 	});
 });

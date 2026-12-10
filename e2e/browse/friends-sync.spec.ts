@@ -77,4 +77,17 @@ test.describe('friends schedule sync', () => {
 		expect(seen).not.toContain(SECRET_COURSE);
 		expect(seen).not.toContain(SECRET_ROOM);
 	});
+
+	test('opening Friends from the planner replaces the planner panel', async ({ page }) => {
+		await suppressLandingModal(page);
+		const friendsLink = page.getByRole('link', { name: /^Friends/ });
+		await expect(async () => {
+			await page.goto('/map/planner');
+			await expect(friendsLink).toBeVisible({ timeout: 8000 });
+		}).toPass({ timeout: 60_000 });
+		await friendsLink.click();
+		await page.waitForURL(/\/map\/planner\/friends$/);
+		await expect(page.getByRole('region', { name: 'Start a friends group' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Class Planner' })).toHaveCount(0);
+	});
 });
