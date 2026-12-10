@@ -23,6 +23,7 @@ import type FloatingControlPanelStore from '#lib/stores/new/ui/FloatingControlPa
 import type EscapeActions from '#lib/stores/new/ui/EscapeActionStack.svelte.ts';
 import type TermStore from '#lib/stores/new/data/TermStore.svelte.ts';
 import type PlannerStore from '#lib/stores/new/data/PlannerStore.svelte.ts';
+import type FriendsStore from '#lib/stores/new/data/FriendsStore.svelte.ts';
 import type AdminAuthStore from '#lib/stores/new/data/AdminAuthStore.svelte.ts';
 import type ProposalsStore from '#lib/stores/new/data/ProposalsStore.svelte.ts';
 import type OfflineStore from '#lib/stores/new/data/OfflineStore.svelte.ts';
@@ -83,6 +84,7 @@ export const [getModalStore, initModalStore] = createContext<ModalStore>();
 export const [getEscapeActions, initEscapeActions] = createContext<EscapeActions>();
 export const [getTermStore, initTermStore] = createContext<TermStore>();
 export const [getPlannerStore, initPlannerStore] = createContext<PlannerStore>();
+export const [getFriendsStore, initFriendsStore] = createContext<FriendsStore>();
 export const [getAdminAuthStore, initAdminAuthStore] = createContext<AdminAuthStore>();
 export const [getProposalsStore, initProposalsStore] = createContext<ProposalsStore>();
 export const [getOfflineStore, initOfflineStore] = createContext<OfflineStore>();

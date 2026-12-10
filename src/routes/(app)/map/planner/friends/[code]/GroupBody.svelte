@@ -3,7 +3,7 @@
 	import { onMount } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { getGroup, getGroupVersion } from '#lib/functions/planner-groups.remote.js';
-	import { getTermStore, getToast } from '#lib/utils/context.js';
+	import { getFriendsStore, getTermStore, getToast } from '#lib/utils/context.js';
 	import { formatMinutesRange } from '#lib/utils/planner/format.js';
 	import {
 		bestWindows,
@@ -14,6 +14,7 @@
 	} from '#lib/utils/planner/friends.js';
 	import type { GroupView } from '#lib/utils/planner/group-view.js';
 	import { timeAgo } from '#lib/utils/planner/time-ago.js';
+	import FriendForm from '../FriendForm.svelte';
 	import GroupGrid from './GroupGrid.svelte';
 	import GroupHeader from './GroupHeader.svelte';
 	import GroupMembers from './GroupMembers.svelte';
@@ -23,6 +24,9 @@
 
 	const toast = getToast();
 	const termStore = getTermStore();
+	const friends = getFriendsStore();
+	const joined = $derived(friends.get(view.code));
+	let looking = $state(false);
 	const hidden = new SvelteSet<number>();
 	const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -120,6 +124,19 @@
 <GroupHeader title={view.name} {sub} />
 
 <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-6">
+	{#if !joined && !looking}
+		<section class="border-b border-border bg-elevated p-3" aria-labelledby="group-join">
+			<h2 id="group-join" class="mb-3 text-[0.9375rem] font-semibold text-ink">
+				Add your schedule
+			</h2>
+			<FriendForm termId={view.termId} code={view.code} />
+			<button
+				type="button"
+				class="mt-2 min-h-11 w-full cursor-pointer text-[0.9375rem] text-muted underline"
+				onclick={() => (looking = true)}>Just looking</button
+			>
+		</section>
+	{/if}
 	<GroupMembers
 		members={view.members}
 		{hidden}

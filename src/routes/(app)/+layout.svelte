@@ -43,6 +43,7 @@
 		initUserLocation,
 		initTermStore,
 		initPlannerStore,
+		initFriendsStore,
 		initAdminAuthStore,
 		initProposalsStore,
 		initOfflineStore,
@@ -59,6 +60,7 @@
 	import TermStore from '#lib/stores/new/data/TermStore.svelte.js';
 	import DesktopTopBar from '#lib/components/map-chrome/DesktopTopBar.svelte';
 	import PlannerStore from '#lib/stores/new/data/PlannerStore.svelte.js';
+	import FriendsStore from '#lib/stores/new/data/FriendsStore.svelte.js';
 	import AdminAuthStore from '#lib/stores/new/data/AdminAuthStore.svelte.js';
 	import ProposalsStore from '#lib/stores/new/data/ProposalsStore.svelte.js';
 	import MapEditStore from '#lib/stores/new/editor/MapEditStore.svelte.js';
@@ -140,6 +142,7 @@
 		new TermStore(() => ['/(app)/map/planner', '/(app)/amis-planner'].includes(page.route.id ?? ''))
 	);
 	const plannerStore = initPlannerStore(new PlannerStore(() => termStore.activeTermId));
+	initFriendsStore(new FriendsStore()).init();
 	const proposalsStore = initProposalsStore(new ProposalsStore(() => adminAuthStore.canReview));
 	const adminAuthStore = initAdminAuthStore(
 		new AdminAuthStore({ modalStore, plannerStore, proposalsStore })
