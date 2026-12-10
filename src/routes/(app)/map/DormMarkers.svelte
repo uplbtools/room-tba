@@ -35,42 +35,17 @@
 {#each filteredDorms as dorm (`dorm:${dorm.id}`)}
 	{#if hasLocation(dorm) && (map.withinZoom(zoomLevel) || searchInfo.isActiveMarker(dorm.name, 'dorm'))}
 		{#if dorm.lat && dorm.lon}
-			<!-- {@const editKey = dormEditKey(dorm.id)}
-			{@const position = getEditablePosition(editKey, {
-				lat: dorm.lat,
-				lon: dorm.lon,
-				version: getLoadedVersion(dorm.version)
-			})}
-			{@const centralHoverPreview = shouldShowEntityHoverPreview()}
-			{@const previewSuppressed =
-				centralHoverPreview && isDormHoverPreview(entityHoverPreviewStore.entity, dorm.id)}
-			{#key `${editKey}:${canDragPin(editKey)}`} -->
 			<MapEntityPin
-				label={// draggable={canDragPin(editKey)}
-				dorm.name}
+				label={dorm.name}
+				target={{ entityType: 'dorm', id: dorm.id, name: dorm.name, version: dorm.version }}
 				tone={dorm.isUpManaged ? 'dorm' : 'privateDorm'}
 				active={searchInfo.isActiveMarker(dorm.name, 'dorm')}
 				lngLat={[dorm.lon, dorm.lat]}
 				onclick={handleMarkerClick(dorm)}
 				dimmed={searchInfo.hasActiveResult()}
 			>
-				<PinGlyph
-					name="dorm"
-					size={// eventLinked={isDormEventLinked(dorm.id)}
-					// editable={canDragPin(editKey)}
-					// editing={selectedEditKey === editKey}
-					// hovered={hoveredEditKey === editKey}
-					// saveState={savingEditKey === editKey
-					// 	? 'saving'
-					// 	: savedEditKey === editKey
-					// 		? 'saved'
-					// 		: failedEditKey === editKey
-					// 			? 'failed'
-					// 			: 'idle'}
-					18}
-				/>
+				<PinGlyph name="dorm" size={18} />
 			</MapEntityPin>
-			<!-- {/key} -->
 		{/if}
 	{/if}
 {/each}

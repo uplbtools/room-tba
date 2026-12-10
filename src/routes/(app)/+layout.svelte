@@ -152,8 +152,8 @@
 	const adminAuthStore = initAdminAuthStore(
 		new AdminAuthStore({ modalStore, plannerStore, proposalsStore })
 	);
-	initMapEditStore(new MapEditStore(() => adminAuthStore.canPublish));
 	const toastStore = getToast();
+	initMapEditStore(new MapEditStore(() => adminAuthStore.canPublish, toastStore));
 
 	const ACCOUNT_ERRORS: Record<string, string> = {
 		missing_token: 'That confirmation link is missing its token.',

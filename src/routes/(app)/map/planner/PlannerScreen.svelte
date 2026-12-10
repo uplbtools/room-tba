@@ -48,7 +48,6 @@
 	import AmisInstructor from './AmisInstructor.svelte';
 	import PlannerCourseSearch from './PlannerCourseSearch.svelte';
 	import PlannerFindSchedule from './PlannerFindSchedule.svelte';
-	import PlannerFriends from './PlannerFriends.svelte';
 	import PlannerGrid from './PlannerGrid.svelte';
 	import type { ClassOfferingGroup } from '#lib/utils/class-offering-groups.js';
 	import type { ClassMapValue, FinalExamRow } from '#lib/utils/types.js';
@@ -613,8 +612,6 @@
 			</button>
 		</div>
 	</div>
-
-	<PlannerFriends />
 
 	<div class="planner-body" class:planner-body--no-side={!plan || plan.sections.length === 0}>
 		<PlannerCourseSearch {externalProgram} />

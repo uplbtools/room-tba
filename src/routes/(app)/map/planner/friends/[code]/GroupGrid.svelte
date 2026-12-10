@@ -27,7 +27,7 @@
 	const days = $derived(counts.length);
 	const everyone = $derived(total > 0 ? windowsAt(counts, total) : []);
 	const step = (free: number) =>
-		free === 0 ? 0 : free === total ? 4 : Math.min(3, Math.ceil((free / total) * 4));
+		free === 0 ? 0 : free === total ? 4 : Math.min(3, Math.ceil((free / total) * 3));
 	const rowOf = (min: number) => Math.floor((min - GRID_FROM) / CELL_MIN) + 2;
 	const rowEnd = (min: number) => Math.ceil((min - GRID_FROM) / CELL_MIN) + 2;
 	const label = $derived(
@@ -95,12 +95,23 @@
 
 <style>
 	.group-grid {
+		--heat-1: 10%;
+		--heat-2: 20%;
+		--heat-3: 32%;
+		--heat-all: 66%;
 		display: grid;
 		grid-template-columns: 2.5rem repeat(var(--days), minmax(0, 1fr));
 		grid-template-rows: 2rem repeat(24, 1.125rem);
 		padding: 0 0.75rem 0 0.25rem;
 		font-size: 0.6875rem;
 		color: var(--color-muted);
+	}
+
+	:global(:root[data-theme='dark']) .group-grid {
+		--heat-1: 7%;
+		--heat-2: 14%;
+		--heat-3: 22%;
+		--heat-all: 40%;
 	}
 
 	.group-grid__day {
@@ -134,19 +145,19 @@
 	}
 
 	.group-grid__cell[data-step='1'] {
-		background: color-mix(in srgb, var(--color-ok) 12%, transparent);
+		background: color-mix(in srgb, var(--color-ok) var(--heat-1), transparent);
 	}
 
 	.group-grid__cell[data-step='2'] {
-		background: color-mix(in srgb, var(--color-ok) 24%, transparent);
+		background: color-mix(in srgb, var(--color-ok) var(--heat-2), transparent);
 	}
 
 	.group-grid__cell[data-step='3'] {
-		background: color-mix(in srgb, var(--color-ok) 38%, transparent);
+		background: color-mix(in srgb, var(--color-ok) var(--heat-3), transparent);
 	}
 
 	.group-grid__cell[data-step='4'] {
-		background: color-mix(in srgb, var(--color-ok) 52%, transparent);
+		background: color-mix(in srgb, var(--color-ok) var(--heat-all), transparent);
 	}
 
 	.group-grid__all {

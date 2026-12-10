@@ -151,7 +151,9 @@
 		{:else if modalStore.type === 'leaderboard'}
 			<ModalContent className="max-w-2xl"><LeaderboardModal /></ModalContent>
 		{:else if modalStore.type === 'editor-tools'}
-			<ModalContent className="min-h-0 max-w-md"><EditorToolsModal /></ModalContent>
+			<ModalContent className="min-h-0 max-w-md" label="Editor tools"
+				><EditorToolsModal /></ModalContent
+			>
 		{:else if modalStore.type === 'feedback'}
 			<ModalContent className="flex max-w-xl flex-col gap-3 overflow-y-auto p-6">
 				<h2 class="text-xl font-semibold">Send feedback</h2>

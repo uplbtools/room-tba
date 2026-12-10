@@ -31,15 +31,13 @@
 		<MapEntityPin
 			label={org.name}
 			lngLat={[org.lon, org.lat]}
+			target={{ entityType: 'organization', id: org.id, name: org.name, version: org.version }}
 			onclick={handleMarkerClick(org)}
 			tone={isStudentOrganization(org.category) ? 'organization' : 'office'}
 			active={searchInfo.isActiveMarker(org.name, 'organization')}
 			dimmed={searchInfo.hasActiveResult()}
 		>
-			{#if // active={searchInfo.isActiveMarker(org.name, 'organization')}
-			// dimmed={searchInfo.hasActiveMarker()}
-			// labelVisible={(isStudentOrganization(org.category)
-			isStudentOrganization(org.category)}
+			{#if isStudentOrganization(org.category)}
 				<PinGlyph name="organization" size={14} />
 			{:else}
 				<PinGlyph name="office" size={14} />

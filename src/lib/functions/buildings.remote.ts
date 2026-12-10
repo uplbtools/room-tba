@@ -12,6 +12,7 @@ export const getMapBuildingsData = query(async () => {
 	const rows = await db
 		.select({
 			id: buildingsTable.id,
+			version: buildingsTable.version,
 			lon: buildingsTable.lon,
 			lat: buildingsTable.lat,
 			buildingName: buildingsTable.buildingName,

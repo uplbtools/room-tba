@@ -11,6 +11,7 @@ import { eq, isNotNull, or } from 'drizzle-orm';
 export const getMapDormsData = query(async () => {
 	const rows = await db.select({
         id: dormsTable.id,
+        version: dormsTable.version,
         name: dormsTable.dormName,
         lon: dormsTable.lon,
         lat: dormsTable.lat,

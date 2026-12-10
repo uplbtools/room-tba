@@ -2,8 +2,11 @@
 	import Move from '@lucide/svelte/icons/move';
 	import { cn } from 'cn';
 	import type { Snippet } from 'svelte';
+	import type { Marker as MapLibreMarker } from 'maplibre-gl';
 	import { Marker } from 'svelte-maplibre';
 	import { fade } from 'svelte/transition';
+	import type { PinTarget } from '#lib/stores/new/editor/MapEditStore.svelte.js';
+	import { getMapEditStore } from '#lib/utils/context.js';
 
 	type EntityPinTone =
 		'building' | 'dorm' | 'privateDorm' | 'organization' | 'office' | 'landmark' | 'establishment';
@@ -12,8 +15,6 @@
 	type Props = {
 		active?: boolean;
 		children: Snippet;
-		editable?: boolean;
-		editing?: boolean;
 		dimmed?: boolean;
 		eventLinked?: boolean;
 		label: string;
@@ -23,7 +24,8 @@
 		previewSuppressed?: boolean;
 		onpointerenter?: (event: PointerEvent) => void;
 		onpointerleave?: (event: PointerEvent) => void;
-		saveState?: EntityPinSaveState;
+		/** Editors can drag the pin while map edit is on. */
+		target?: PinTarget;
 		/** Paid placement at the sponsor's real location (docs/ad-policy.md);
 		 * gold ring + always-visible "Sponsored" label. */
 		sponsored?: boolean;
@@ -36,8 +38,6 @@
 	let {
 		active = false,
 		children,
-		editable = false,
-		editing = false,
 		dimmed = false,
 		eventLinked = false,
 		label,
@@ -46,14 +46,34 @@
 		previewSuppressed = false,
 		onpointerenter,
 		onpointerleave,
-		saveState = 'idle',
+		target,
 		sponsored = false,
 		tone = 'building',
 		useCentralHoverPreview = false,
 		lngLat: coords
 	}: Props = $props();
 
+	const mapEdit = getMapEditStore();
 	let hovered = $state<boolean>(false);
+	let editing = $state(false);
+	let saveState = $state<EntityPinSaveState>('idle');
+	let marker = $state<MapLibreMarker>();
+
+	const editable = $derived(mapEdit.enabled && target !== undefined);
+
+	$effect(() => {
+		marker?.setDraggable(editable);
+	});
+
+	async function handleDragEnd({ lngLat: [lon, lat] }: { lngLat: [number, number] }) {
+		editing = false;
+		if (!target) return;
+		saveState = 'saving';
+		const moved = await mapEdit.movePin(target, { lat: coords[1], lon: coords[0] }, { lat, lon });
+		saveState = moved ? 'saved' : 'failed';
+		if (!moved) marker?.setLngLat(coords);
+		setTimeout(() => (saveState = 'idle'), 1500);
+	}
 
 	const showPinLabel = $derived((labelVisible || active || sponsored) && !previewSuppressed);
 
@@ -80,9 +100,12 @@
 </script>
 
 <Marker
+	bind:marker
 	lngLat={[coords[0], coords[1]]}
 	{onclick}
-	// draggable={canDragPin(editKey)}}
+	draggable={target !== undefined}
+	ondragstart={() => (editing = true)}
+	ondragend={handleDragEnd}
 	class={cn(active && 'z-30', 'hover:z-30')}
 	onmouseenter={() => (hovered = true)}
 	onmouseleave={() => (hovered = false)}
