@@ -153,6 +153,18 @@ describe('PlannerScreen', () => {
 		vi.unstubAllGlobals();
 	});
 
+	test('embedded Open in GradeSim hands the courses to the AMIS frame', async () => {
+		plannerStore.addOffering([row({})]);
+		const onOpenGradeSim = vi.fn();
+		render(PlannerScreen, { embedded: true, onOpenGradeSim });
+
+		const link = await screen.findByRole('link', { name: /Open in GradeSim/i });
+		const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+		link.dispatchEvent(click);
+		expect(click.defaultPrevented).toBe(true);
+		expect(onOpenGradeSim).toHaveBeenCalledWith({ term: 1252, codes: ['CMSC 128'] });
+	});
+
 	test('plan tabs switch between plans', async () => {
 		plannerStore.addOffering([row({})]);
 		plannerStore.createPlan();

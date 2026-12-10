@@ -30,7 +30,11 @@
 	} from '#lib/utils/planner/format.js';
 	import { buildPlanIcs } from '#lib/utils/planner/ics.js';
 	import { renderPlanToPng } from '#lib/utils/planner/plan-image.js';
-	import { encodeSharePlan, gradesimTakeUrl } from '#lib/utils/planner/share-codec.js';
+	import {
+		encodeSharePlan,
+		gradesimTakePayload,
+		gradesimTakeUrl
+	} from '#lib/utils/planner/share-codec.js';
 	import FinalExamsList from '#lib/components/room/FinalExamsList.svelte';
 	import TermSelector from '#lib/components/TermSelector.svelte';
 	import GoogleCalendarIcon from '#lib/components/icons/GoogleCalendarIcon.svelte';
@@ -44,7 +48,15 @@
 	import { onMount, tick } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 
-	const { embedded = false }: { embedded?: boolean } = $props();
+	const {
+		embedded = false,
+		externalProgram = '',
+		onOpenGradeSim
+	}: {
+		embedded?: boolean;
+		externalProgram?: string;
+		onOpenGradeSim?: (payload: { term: number; codes: string[] }) => void;
+	} = $props();
 
 	const reducedMotion = new MediaQuery('(prefers-reduced-motion: reduce)');
 
@@ -441,6 +453,12 @@
 						target="_blank"
 						rel="external noopener"
 						title="Add these courses to this term in your GradeSim plan"
+						onclick={(event) => {
+							const payload = embedded && onOpenGradeSim && plan ? gradesimTakePayload(plan) : null;
+							if (!payload) return;
+							event.preventDefault();
+							onOpenGradeSim(payload);
+						}}
 					>
 						<GraduationCap size={15} aria-hidden="true" />
 						<span class="planner-action__label">Open in GradeSim</span>
@@ -564,7 +582,7 @@
 	<PlannerFriends />
 
 	<div class="planner-body" class:planner-body--no-side={!plan || plan.sections.length === 0}>
-		<PlannerCourseSearch />
+		<PlannerCourseSearch {externalProgram} />
 
 		<svelte:boundary>
 			{#snippet pending()}
