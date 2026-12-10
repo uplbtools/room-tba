@@ -9,20 +9,17 @@ test.describe('search flow', () => {
 		await waitForAppBoot(page);
 	});
 
-	// waits on: search suggestions
-	test.fixme('search building opens side panel', async ({ page }) => {
+	test('search building opens side panel', async ({ page }) => {
 		await openBuilding(page);
 		await expect(page.getByText(E2E_FIXTURES.buildingName).first()).toBeVisible();
 	});
 
-	// waits on: search suggestions
-	test.fixme('search room opens room panel', async ({ page }) => {
+	test('search room opens room panel', async ({ page }) => {
 		await openRoom(page);
 		await expect(page.getByText(E2E_FIXTURES.roomCode).first()).toBeVisible();
 	});
 
-	// waits on: search suggestions
-	test.fixme('search updates location for building', async ({ page, isMobile }) => {
+	test('search updates location for building', async ({ page, isMobile }) => {
 		await openBuilding(page);
 		await expect(page.getByText(E2E_FIXTURES.buildingName).first()).toBeVisible();
 		if (isMobile) return;
