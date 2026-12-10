@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { suppressLandingModal, waitForAppBoot } from '../helpers/app';
-import { openDestination } from '../helpers/map-tools';
+import { openAppMenu } from '../helpers/map-tools';
 
 // /final-exams is a deep link that must open the Final exams screen directly.
 // Same trap set as /planner: bare island props, trailing slash, SW denylist
@@ -31,14 +31,13 @@ test.describe('final exams route', () => {
 		await expect(page).toHaveURL(/\/final-exams(\/|\?|$)/);
 	});
 
-	// waits on: You menu entries (rewrite menu has no "You" button)
-	test.fixme('opening finals from You updates the URL to /final-exams', async ({ page }) => {
+	test('opening finals from the menu updates the URL to /map/final-exams', async ({ page }) => {
 		await suppressLandingModal(page);
 		await page.goto('/');
 		await waitForAppBoot(page);
 
-		await openDestination(page, /^final exams$/i);
-		await expect(page.getByRole('dialog', { name: 'Final exams' })).toBeVisible();
-		await expect(page).toHaveURL(/\/final-exams(\?|$)/);
+		const menu = await openAppMenu(page);
+		await menu.getByRole('link', { name: /^final exams$/i }).click();
+		await expect(page).toHaveURL(/\/map\/final-exams(\?|$)/);
 	});
 });

@@ -9,10 +9,10 @@ import { settleAnimations } from '../helpers/map-tools';
 // geometry: #893 shipped a regression past a suite that only measured widths.
 
 async function openMenu(page: Page) {
-	const trigger = page.getByRole('button', { name: 'You', exact: true });
+	const trigger = page.getByRole('button', { name: 'App menu', exact: true });
 	await page.keyboard.press('Escape');
 	await trigger.click({ force: true });
-	const panel = page.getByRole('dialog', { name: 'You', exact: true });
+	const panel = page.getByRole('dialog', { name: 'App menu', exact: true });
 	await expect(panel).toBeVisible();
 	await settleAnimations(panel);
 	return panel;
@@ -32,8 +32,7 @@ for (const viewport of [
 			await waitForAppBoot(page);
 		});
 
-		// waits on: You menu and top bar entries
-		test.fixme('opens fully on screen', async ({ page }) => {
+		test('opens fully on screen', async ({ page }) => {
 			const panel = await openMenu(page);
 			const box = await panel.boundingBox();
 			expect(box).not.toBeNull();
@@ -46,19 +45,11 @@ for (const viewport of [
 			expect(box.x + box.width).toBeLessThanOrEqual(viewport.width + 1);
 		});
 
-		// waits on: You menu and top bar entries
-		test.fixme('reaches Today', async ({ page }) => {
+		test('reaches Today', async ({ page }) => {
 			// A primary tab on phones (so the menu leaves it out); a menu row on
 			// desktop, whose top bar has no Today tab.
-			const tab = page
-				.getByRole('navigation', { name: 'Primary' })
-				.getByRole('button', { name: /^today$/i });
-			if (await tab.count()) {
-				await tab.click();
-			} else {
-				const panel = await openMenu(page);
-				await panel.getByRole('button', { name: /^today$/i }).click();
-			}
+			const panel = await openMenu(page);
+			await panel.getByRole('link', { name: /^today$/i }).click();
 			await expect(page.getByRole('heading', { name: /^today$/i })).toBeVisible({
 				timeout: 10_000
 			});
@@ -67,8 +58,7 @@ for (const viewport of [
 			await openMenu(page);
 		});
 
-		// waits on: You menu and top bar entries
-		test.fixme('switches the theme from the top of the menu', async ({ page }) => {
+		test('switches the theme from the top of the menu', async ({ page }) => {
 			const panel = await openMenu(page);
 			const appearance = panel.getByRole('group', { name: /^appearance$/i });
 			await appearance.getByRole('button', { name: /^dark$/i }).click();
@@ -82,30 +72,23 @@ for (const viewport of [
 			expect(scrollWidth).toBeLessThanOrEqual(clientWidth + 1);
 		});
 
-		// waits on: You menu and top bar entries
-		test.fixme('reaches the academic calendar', async ({ page }) => {
+		test('reaches the academic calendar', async ({ page }) => {
 			const panel = await openMenu(page);
-			await panel.getByRole('button', { name: /^academic calendar$/i }).click();
+			await panel.getByRole('link', { name: /^academic calendar$/i }).click();
 			await expect(page.getByRole('heading', { name: /academic calendar/i })).toBeVisible({
 				timeout: 10_000
 			});
 		});
 
-		// waits on: You menu and top bar entries
-		test.fixme('reaches the leaderboard, coverage and changelog', async ({ page }) => {
+		test('reaches coverage and changelog', async ({ page }) => {
 			const panel = await openMenu(page);
-			await expect(panel.getByRole('button', { name: /^leaderboard$/i })).toBeVisible();
 			await expect(panel.getByRole('button', { name: /campus data coverage/i })).toBeVisible();
 			await expect(panel.getByRole('button', { name: /what's new/i })).toBeVisible();
 		});
 
-		// waits on: You menu and top bar entries
-		test.fixme('reaches sign in', async ({ page }) => {
-			await openMenu(page);
-			// The You row on both layouts: exactly one either way.
-			const signIn = page.getByRole('button', { name: /^sign in$/i });
-			await expect(signIn).toHaveCount(1);
-			await expect(signIn).toBeVisible();
+		test('reaches sign in', async ({ page }) => {
+			const panel = await openMenu(page);
+			await expect(panel.getByRole('button', { name: 'Contributor sign in' })).toBeVisible();
 		});
 	});
 }
@@ -123,7 +106,7 @@ test.describe('desktop top bar', () => {
 		expect(box?.y).toBe(0);
 	});
 
-	// waits on: You menu and top bar entries
+	// waits on: compass hidden on phones
 	test.fixme('keeps the compass, which mobile does not render', async ({ page }) => {
 		await page.setViewportSize({ width: 1512, height: 900 });
 		await page.goto('/');
