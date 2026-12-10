@@ -34,7 +34,7 @@
 		"@supabase/supabase-js": "^2.116.0",
 		"@vercel/og": "1.0.1",
 		"bcrypt": "^6.0.0",
-		"cn": "^0.5.0",
+		"cn": "^0.5.2",
 		"dotenv": "^17.4.2",
 		"es-toolkit": "^1.52.0",
 		"maplibre-gl": "^6.10.0",
