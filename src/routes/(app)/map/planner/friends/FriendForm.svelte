@@ -1,31 +1,34 @@
 <script lang="ts">
 	import { isHttpError } from '@sveltejs/kit';
+	import { browser } from '$app/env';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { createGroup, joinGroup } from '#lib/functions/planner-groups.remote.js';
 	import { getFriendsStore, getPlannerStore } from '#lib/utils/context.js';
 
-	type Props = { termId: number; code?: string; onDone?: () => void };
-	const { termId, code, onDone }: Props = $props();
+	type Props = { termId: number; code?: string; groupName?: string; onDone?: () => void };
+	const { termId, code, groupName: joiningName = '', onDone }: Props = $props();
 
 	const plannerStore = getPlannerStore();
 	const friends = getFriendsStore();
+	if (browser) plannerStore.init();
 	const remote = $derived(code ? joinGroup : createGroup);
 	const fields = $derived(remote.fields);
 
 	const plans = $derived(plannerStore.plans.filter((p) => p.termId === termId));
 	const token = friends.newToken();
-	let planId = $state(
-		plannerStore.activePlan?.termId === termId
-			? plannerStore.activePlan.id
-			: (plans.find((p) => p.sections.length > 0)?.id ?? plans[0]?.id ?? '')
-	);
+	let planId = $state('');
 	let name = $state(plannerStore.myName);
 	let groupName = $state('');
 	let visibility = $state<'busy' | 'classes'>('busy');
 	let error = $state('');
 
-	const plan = $derived(plans.find((p) => p.id === planId));
+	const plan = $derived(
+		plans.find((p) => p.id === planId) ??
+			(plannerStore.activePlan?.termId === termId ? plannerStore.activePlan : undefined) ??
+			plans.find((p) => p.sections.length > 0) ??
+			plans[0]
+	);
 	const refs = $derived(
 		JSON.stringify((plan?.sections ?? []).map((s) => [s.courseCode, s.section, s.type]))
 	);
@@ -41,14 +44,17 @@
 			await submit();
 			const result = remote.result;
 			if (!result) return;
-			friends.add({
+			const membership = {
 				code: result.code,
+				groupName: code ? joiningName : groupName.trim(),
 				token,
 				termId,
 				name: name.trim(),
-				planId,
+				planId: plan?.id ?? '',
 				showClasses: visibility === 'classes'
-			});
+			};
+			friends.add(membership);
+			friends.markSent(membership);
 			plannerStore.setMyName(name);
 			if (onDone) onDone();
 			else await goto(resolve(`map/planner/friends/${result.code}`));
@@ -110,7 +116,7 @@
 	{#if plans.length > 1}
 		<label class="flex flex-col gap-1 text-sm font-semibold text-ink">
 			Share which plan
-			<select class="field" bind:value={planId}>
+			<select class="field" value={plan?.id} onchange={(e) => (planId = e.currentTarget.value)}>
 				{#each plans as p (p.id)}<option value={p.id}>{planLabel(p)}</option>{/each}
 			</select>
 		</label>

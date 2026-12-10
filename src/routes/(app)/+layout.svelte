@@ -142,7 +142,9 @@
 		new TermStore(() => ['/(app)/map/planner', '/(app)/amis-planner'].includes(page.route.id ?? ''))
 	);
 	const plannerStore = initPlannerStore(new PlannerStore(() => termStore.activeTermId));
-	initFriendsStore(new FriendsStore()).init();
+	const friendsStore = initFriendsStore(new FriendsStore(() => plannerStore.plans));
+	friendsStore.init();
+	plannerStore.onChange = friendsStore.publishSoon;
 	const proposalsStore = initProposalsStore(new ProposalsStore(() => adminAuthStore.canReview));
 	const adminAuthStore = initAdminAuthStore(
 		new AdminAuthStore({ modalStore, plannerStore, proposalsStore })

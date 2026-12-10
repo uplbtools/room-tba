@@ -18,6 +18,7 @@
 	import GroupGrid from './GroupGrid.svelte';
 	import GroupHeader from './GroupHeader.svelte';
 	import GroupMembers from './GroupMembers.svelte';
+	import ShareSettings from './ShareSettings.svelte';
 	import MemberList from './MemberList.svelte';
 
 	const { view }: { view: GroupView } = $props();
@@ -98,6 +99,7 @@
 	}
 
 	async function check() {
+		void friends.publishAll();
 		if (document.visibilityState !== 'visible') return;
 		try {
 			const stamp = getGroupVersion(view.code);
@@ -129,7 +131,7 @@
 			<h2 id="group-join" class="mb-3 text-[0.9375rem] font-semibold text-ink">
 				Add your schedule
 			</h2>
-			<FriendForm termId={view.termId} code={view.code} />
+			<FriendForm termId={view.termId} code={view.code} groupName={view.name} />
 			<button
 				type="button"
 				class="mt-2 min-h-11 w-full cursor-pointer text-[0.9375rem] text-muted underline"
@@ -188,6 +190,9 @@
 				{/each}
 			</ul>
 		</section>
+	{/if}
+	{#if joined}
+		<ShareSettings membership={joined} />
 	{/if}
 </div>
 
