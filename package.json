@@ -25,7 +25,7 @@
 		"db:studio": "drizzle-kit studio"
 	},
 	"dependencies": {
-		"@aws-sdk/client-s3": "^3.1133.0",
+		"@aws-sdk/client-s3": "^3.1185.0",
 		"@datadog/browser-rum": "^7.13.0",
 		"@electric-sql/pglite": "^0.5.8",
 		"@lucide/svelte": "^1.46.0",
