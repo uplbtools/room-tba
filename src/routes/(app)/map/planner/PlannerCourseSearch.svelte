@@ -13,6 +13,7 @@
 	import { readLocalJson, writeLocalJson } from '#lib/utils/locStorage.js';
 	import { fetchPrograms, PLANNER_PROGRAM_KEY } from '#lib/utils/planner/program-courses.js';
 	import type { ClassMapValue } from '#lib/utils/types.js';
+	import AmisInstructor from './AmisInstructor.svelte';
 
 	const plannerStore = getPlannerStore();
 	const termStore = getTermStore();
@@ -235,6 +236,14 @@
 										<li class="section-row">
 											<div class="section-row__main">
 												<span class="section-row__name">{offering.section}</span>
+												{#each offering.sections as row (row.id)}
+													<AmisInstructor
+														term={termId}
+														course={offering.courseCode}
+														section={row.section ?? ''}
+														type={row.type ?? ''}
+													/>
+												{/each}
 												{#each offeringParts(offering) as part, i (i)}
 													<span class="section-row__schedule">{part}</span>
 												{/each}

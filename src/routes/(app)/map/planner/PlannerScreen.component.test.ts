@@ -130,6 +130,29 @@ describe('PlannerScreen', () => {
 		);
 	});
 
+	test('embedded planner closes through the AMIS frame and exposes instructor slots', async () => {
+		const rows = [row({})];
+		vi.mocked(getClassesByCourseCode).mockImplementationOnce((async () => rows) as never);
+		plannerStore.addOffering(rows);
+		const postMessage = vi.fn();
+		vi.stubGlobal('parent', { postMessage });
+		render(PlannerScreen, { embedded: true });
+
+		await vi.waitFor(() => expect(document.querySelector('[data-amis-instructor]')).toBeTruthy());
+		const slot = document.querySelector('[data-amis-instructor]');
+		expect(slot?.getAttribute('data-course')).toBe('CMSC 128');
+		expect(slot?.getAttribute('data-section')).toBe('AB-1L');
+		expect(slot?.getAttribute('data-type')).toBe('LEC');
+		expect(document.querySelector('[data-amis-connect]')?.getAttribute('data-term')).toBe('1252');
+
+		await fireEvent.click(screen.getByRole('button', { name: 'Close planner' }));
+		expect(postMessage).toHaveBeenCalledWith(
+			{ type: 'ROOM_TBA_PLANNER_CLOSE' },
+			'https://amis.uplb.edu.ph'
+		);
+		vi.unstubAllGlobals();
+	});
+
 	test('plan tabs switch between plans', async () => {
 		plannerStore.addOffering([row({})]);
 		plannerStore.createPlan();
