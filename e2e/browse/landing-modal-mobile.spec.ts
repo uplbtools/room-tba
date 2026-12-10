@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 test.describe('landing modal on a phone', () => {
 	test.use({ viewport: { width: 375, height: 667 } });
 
-	// waits on: landing modal
+	// waits on: first-run tip card with a How it works button
 	test.fixme('keeps the bar small and Done in view', async ({ page }) => {
 		await page.addInitScript(() => {
 			localStorage.removeItem('hideLandingModal');

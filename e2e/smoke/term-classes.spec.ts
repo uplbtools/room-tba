@@ -9,7 +9,7 @@ test.describe('term and classes', () => {
 		await waitForAppBoot(page);
 	});
 
-	// waits on: term selector and room classes in the panel
+	// waits on: term selector in the classes directory
 	test.fixme('term selector visible', async ({ page }) => {
 		await openCampusDirectory(page, 'classes');
 		await expect(page.getByRole('heading', { name: 'Classes', exact: true }).first()).toBeVisible({
@@ -22,8 +22,7 @@ test.describe('term and classes', () => {
 		});
 	});
 
-	// waits on: term selector and room classes in the panel
-	test.fixme('room panel shows classes section for seeded room', async ({ page }) => {
+	test('room panel shows classes section for seeded room', async ({ page }) => {
 		await openRoom(page);
 		await expect(page.getByText(/E2E 101|E2E Course/i).first()).toBeVisible({
 			timeout: 15_000
