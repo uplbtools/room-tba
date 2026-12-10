@@ -1,10 +1,6 @@
 <script lang="ts">
 	import Info from '@lucide/svelte/icons/info';
-	import {
-		DATA_LICENSE_FAQ_PATH,
-		MAPTILER_COPYRIGHT_URL,
-		OSM_COPYRIGHT_URL
-	} from '#lib/constants/data-license.js';
+	import { DATA_LICENSE_FAQ_PATH, OSM_COPYRIGHT_URL } from '#lib/constants/data-license.js';
 	import { getTerrainStore } from '#lib/utils/context.js';
 	import { onMount } from 'svelte';
 	import { getBasemapProvider, onBasemapProviderChange } from '#lib/utils/basemap-provider.js';
@@ -19,7 +15,6 @@
 	// asynchronously and may fall back after this mounts, so subscribe rather
 	// than read once.
 	let provider = $state(getBasemapProvider());
-	const servedByMaptiler = $derived(provider === 'maptiler');
 
 	onMount(() => onBasemapProviderChange((next) => (provider = next)));
 
@@ -29,7 +24,7 @@
 </script>
 
 <div class="map-attribution" class:expanded role="region" aria-label="Map attribution">
-	<!-- Required credits visible without a click (OSMF + MapTiler terms). -->
+	<!-- Required credits visible without a click (OSMF terms). -->
 	<p class="map-attribution__credits">
 		<span>MapLibre</span>
 		<span aria-hidden="true">|</span>
@@ -38,10 +33,7 @@
 		<a href={OSM_COPYRIGHT_URL} target="_blank" rel="noopener noreferrer">
 			Map data © OpenStreetMap contributors
 		</a>
-		{#if servedByMaptiler}
-			<span aria-hidden="true">·</span>
-			<a href={MAPTILER_COPYRIGHT_URL} target="_blank" rel="noopener noreferrer"> © MapTiler </a>
-		{:else if provider === 'openfreemap'}
+		{#if provider === 'openfreemap'}
 			<span aria-hidden="true">·</span>
 			<a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">
 				© OpenFreeMap
@@ -64,14 +56,12 @@
 			<a href={OSM_COPYRIGHT_URL} target="_blank" rel="noopener noreferrer">
 				© OpenStreetMap contributors
 			</a>
-			{#if servedByMaptiler}
-				<a href={MAPTILER_COPYRIGHT_URL} target="_blank" rel="noopener noreferrer"> © MapTiler </a>
-				<a href="https://openmaptiles.org/" target="_blank" rel="noopener noreferrer">
-					© OpenMapTiles
-				</a>
-			{:else if provider === 'openfreemap'}
+			{#if provider === 'openfreemap'}
 				<a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">
 					© OpenFreeMap
+				</a>
+				<a href="https://openmaptiles.org/" target="_blank" rel="noopener noreferrer">
+					© OpenMapTiles
 				</a>
 			{/if}
 			<a href={DATA_LICENSE_FAQ_PATH}>Campus data license</a>

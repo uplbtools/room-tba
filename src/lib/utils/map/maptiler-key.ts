@@ -22,17 +22,9 @@ export function withMaptilerKey(value: string): string {
 	return applyMaptilerKeyToText(value, getMaptilerKey());
 }
 
-/** Inject the runtime key into a map style JSON that uses __MAPTILER_KEY__ placeholders. */
-export function injectMaptilerKey<T>(style: T): T {
-	return JSON.parse(withMaptilerKey(JSON.stringify(style))) as T;
-}
-
 export const CAMPUS_MAP_STYLE_URL = '/liberty-customized.json';
 
-/**
- * OpenFreeMap positron — vector, styled, and keyless. Serves whenever the
- * campus style cannot be: no key configured, or a key MapTiler rejects (#863).
- */
+/** OpenFreeMap positron, used when the campus style's tile source is down. */
 export const FALLBACK_MAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/positron';
 
 /**
@@ -54,23 +46,14 @@ const OFFLINE_FALLBACK_MAP_STYLE = {
 
 const TILE_PROBE_TIMEOUT_MS = 6_000;
 
-/** A key is configured. Says nothing about whether MapTiler will accept it. */
-function hasConfiguredMaptilerKey(): boolean {
-	const key = PUBLIC_MAPTILER_KEY?.trim();
-	return Boolean(key && key.length > 8);
-}
-
 /**
- * Is the keyed tile source actually served?
+ * Is the basemap tile source actually served?
  *
- * liberty-customized.json comes from our own origin, so it loads fine even
- * when the key is dead — wrapping *that* fetch in try/catch never sees the
- * outage. It is the MapTiler TileJSON behind it that 403s on a revoked,
- * throttled, or domain-restricted key, and MapLibre then draws a blank
- * basemap under working pins (#863). Probe the URL the style itself names so
- * this can never drift from liberty-customized.json.
+ * liberty-customized.json comes from our own origin, so it loads even when the
+ * tile host is down. Probe the URL the style itself names so a dead source
+ * falls back instead of drawing a blank basemap under working pins (#863).
  */
-async function maptilerTilesReachable(style: unknown): Promise<boolean> {
+async function basemapTilesReachable(style: unknown): Promise<boolean> {
 	const url = (style as { sources?: Record<string, { url?: string }> })?.sources?.openmaptiles?.url;
 	if (!url) return true;
 
@@ -101,23 +84,19 @@ async function loadFallbackMapStyle<T>(): Promise<T> {
 	return OFFLINE_FALLBACK_MAP_STYLE as T;
 }
 
-/** Load the campus MapLibre style with the runtime MapTiler key applied. */
+/** Load the campus MapLibre style. The basemap is keyless OpenFreeMap vector tiles. */
 export async function loadCampusMapStyle<T>(): Promise<T> {
-	if (!hasConfiguredMaptilerKey()) {
-		return loadFallbackMapStyle<T>();
-	}
-
 	const res = await fetch(CAMPUS_MAP_STYLE_URL);
 	if (!res.ok) {
 		throw new Error(`Failed to load map style (${res.status})`);
 	}
-	const style = injectMaptilerKey((await res.json()) as T);
+	const style = (await res.json()) as T;
 
-	if (!(await maptilerTilesReachable(style))) {
-		console.warn('MapTiler rejected the configured key; falling back to a keyless basemap.');
+	if (!(await basemapTilesReachable(style))) {
+		console.warn('Basemap tiles unreachable; falling back to a keyless basemap.');
 		return loadFallbackMapStyle<T>();
 	}
 
-	setBasemapProvider('maptiler');
+	setBasemapProvider('openfreemap');
 	return style;
 }

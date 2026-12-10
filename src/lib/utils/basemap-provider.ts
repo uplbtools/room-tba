@@ -1,21 +1,14 @@
 /**
- * Which basemap actually served the tiles (#885).
- *
- * `loadCampusMapStyle()` falls back to a keyless basemap when MapTiler rejects
- * the key, but the attribution credited MapTiler unconditionally, naming a
- * vendor that served nothing. Nothing legally required is missing either way
- * (the OpenStreetMap data credit shows in every case, and OpenFreeMap asks for
- * none), but crediting the wrong vendor is still wrong.
+ * Which basemap actually served the tiles (#885), so the attribution names the
+ * right vendor.
  *
  * Deliberately a plain module rather than a `.svelte.ts` rune: `maptiler-key`
  * imports this, and `maptiler-key` is covered by the bun unit suite, which has
- * no Svelte compiler. A `$state` here fails at import with "$state is not
- * defined" and takes every one of those tests down with it. Svelte consumers
- * subscribe instead.
+ * no Svelte compiler. Svelte consumers subscribe instead.
  */
-export type BasemapProvider = 'maptiler' | 'openfreemap' | 'osm-raster';
+export type BasemapProvider = 'openfreemap' | 'osm-raster';
 
-let current: BasemapProvider = 'maptiler';
+let current: BasemapProvider = 'openfreemap';
 const listeners = new Set<(provider: BasemapProvider) => void>();
 
 export function setBasemapProvider(provider: BasemapProvider): void {

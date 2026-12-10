@@ -3,7 +3,7 @@
 // service worker's `map-tiles` runtime cache stores them (see astro.config.mjs).
 
 import { CAMPUS_BOUNDS } from '#lib/constants/map/terrain.js';
-import { CAMPUS_MAP_STYLE_URL, injectMaptilerKey } from '#lib/utils/map/maptiler-key.js';
+import { CAMPUS_MAP_STYLE_URL } from '#lib/utils/map/maptiler-key.js';
 
 // Campus bounds — mirrors `CAMPUS_MAX_BOUNDS` in src/constants/map-terrain.ts.
 const CAMPUS_BOUNDS_LON_LAT = {
@@ -14,7 +14,7 @@ const CAMPUS_BOUNDS_LON_LAT = {
 };
 
 export const MIN_ZOOM = 13;
-// Hard ceiling; the real cap comes from the tile source's maxzoom (MapTiler
+// Hard ceiling; the real cap comes from the tile source's maxzoom (OpenFreeMap
 // openmaptiles is 14 — higher zooms are overzoomed client-side, so requesting
 // them just 4xx's). Resolved dynamically in getTileTemplate().
 export const MAX_ZOOM = 14;
@@ -58,15 +58,14 @@ export type TileSource = { template: string; maxZoom: number };
 let cachedSource: TileSource | null = null;
 
 /**
- * Resolve the MapTiler vector-tile URL template and the source's maxzoom from
- * the map style, following the tiles.json indirection. Reuses the existing key
- * in the style file. Zoom levels above maxZoom are overzoomed client-side, so
+ * Resolve the vector-tile URL template and the source's maxzoom from the map
+ * style, following the tiles.json indirection. Zoom levels above maxZoom are overzoomed client-side, so
  * they must not be prefetched.
  */
 export async function getTileTemplate(): Promise<TileSource | null> {
 	if (cachedSource) return cachedSource;
 	try {
-		const style = injectMaptilerKey(await (await fetch(CAMPUS_MAP_STYLE_URL)).json());
+		const style = await (await fetch(CAMPUS_MAP_STYLE_URL)).json();
 		const src = style?.sources?.openmaptiles;
 		if (!src) return null;
 

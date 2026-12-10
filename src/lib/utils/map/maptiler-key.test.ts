@@ -11,16 +11,13 @@ import {
 	MAPTILER_KEY_PLACEHOLDER
 } from '#lib/utils/map/maptiler-key.js';
 
-/** liberty-customized.json in miniature: our own origin, one keyed source. */
+const TILEJSON_URL = 'https://tiles.openfreemap.org/planet';
+
+/** liberty-customized.json in miniature, served from our own origin. */
 const CAMPUS_STYLE = {
 	version: 8,
 	name: 'campus',
-	sources: {
-		openmaptiles: {
-			type: 'vector',
-			url: `https://api.maptiler.com/tiles/v3-openmaptiles/tiles.json?key=${MAPTILER_KEY_PLACEHOLDER}`
-		}
-	},
+	sources: { openmaptiles: { type: 'vector', url: TILEJSON_URL } },
 	layers: [{ id: 'background', type: 'background' }]
 };
 
@@ -42,20 +39,17 @@ function json(body: unknown, status = 200) {
 	});
 }
 
-/**
- * Serves the campus style from our origin, the MapTiler TileJSON with the
- * given status, and OpenFreeMap positron. Records every URL requested.
- */
-function stubNetwork({ maptilerStatus }: { maptilerStatus: number }) {
+/** Serves the campus style, the OpenFreeMap TileJSON with the given status, and positron. */
+function stubNetwork({ tileStatus }: { tileStatus: number }) {
 	const calls: string[] = [];
 	globalThis.fetch = (async (input: string | URL | Request) => {
 		const url = String(input);
 		calls.push(url);
 		if (url === CAMPUS_MAP_STYLE_URL) return json(CAMPUS_STYLE);
-		if (url.startsWith('https://api.maptiler.com/')) {
-			return maptilerStatus === 200
-				? json({ tiles: ['https://api.maptiler.com/{z}/{x}/{y}.pbf'] })
-				: new Response('Forbidden', { status: maptilerStatus });
+		if (url === TILEJSON_URL) {
+			return tileStatus === 200
+				? json({ tiles: ['https://tiles.openfreemap.org/planet/{z}/{x}/{y}.pbf'] })
+				: new Response('Unavailable', { status: tileStatus });
 		}
 		if (url === FALLBACK_MAP_STYLE_URL) return json(POSITRON_STYLE);
 		throw new Error(`unexpected fetch: ${url}`);
@@ -68,43 +62,28 @@ afterEach(() => {
 	env.PUBLIC_MAPTILER_KEY = undefined;
 });
 
-describe('loadCampusMapStyle — key rejected by MapTiler (#863)', () => {
-	test('falls back to OpenFreeMap when the tile source 403s', async () => {
-		env.PUBLIC_MAPTILER_KEY = 'rejected-key-123';
-		const calls = stubNetwork({ maptilerStatus: 403 });
-
-		const style = await loadCampusMapStyle<StyleShape>();
-
-		// The style fetch itself succeeded — our own origin always serves it.
-		expect(calls).toContain(CAMPUS_MAP_STYLE_URL);
-		// ...so the outage is only visible by probing the tile source.
-		expect(calls.some((c) => c.startsWith('https://api.maptiler.com/'))).toBe(true);
-		expect(style.name).toBe('positron');
-	});
-
-	test('keeps the custom campus style when the key works', async () => {
-		env.PUBLIC_MAPTILER_KEY = 'working-key-123';
-		const calls = stubNetwork({ maptilerStatus: 200 });
+describe('loadCampusMapStyle', () => {
+	test('serves the campus style from OpenFreeMap without a MapTiler key', async () => {
+		env.PUBLIC_MAPTILER_KEY = undefined;
+		const calls = stubNetwork({ tileStatus: 200 });
 
 		const style = await loadCampusMapStyle<StyleShape>();
 
 		expect(style.name).toBe('campus');
 		expect(calls).not.toContain(FALLBACK_MAP_STYLE_URL);
+		expect(calls.some((c) => c.includes('maptiler.com'))).toBe(false);
 	});
 
-	test('injects the real key into the probed tile URL', async () => {
-		env.PUBLIC_MAPTILER_KEY = 'working-key-123';
-		const calls = stubNetwork({ maptilerStatus: 200 });
+	test('falls back to positron when the tile source is down', async () => {
+		const calls = stubNetwork({ tileStatus: 503 });
 
-		await loadCampusMapStyle<StyleShape>();
+		const style = await loadCampusMapStyle<StyleShape>();
 
-		const probed = calls.find((c) => c.startsWith('https://api.maptiler.com/'));
-		expect(probed).toContain('key=working-key-123');
-		expect(probed).not.toContain(MAPTILER_KEY_PLACEHOLDER);
+		expect(calls).toContain(TILEJSON_URL);
+		expect(style.name).toBe('positron');
 	});
 
-	test('falls back when the tile probe cannot reach MapTiler at all', async () => {
-		env.PUBLIC_MAPTILER_KEY = 'offline-key-123';
+	test('falls back when the tile probe cannot connect', async () => {
 		globalThis.fetch = (async (input: string | URL | Request) => {
 			const url = String(input);
 			if (url === CAMPUS_MAP_STYLE_URL) return json(CAMPUS_STYLE);
@@ -116,17 +95,9 @@ describe('loadCampusMapStyle — key rejected by MapTiler (#863)', () => {
 		expect(style.name).toBe('positron');
 	});
 
-	test('no key configured still yields a usable basemap', async () => {
-		env.PUBLIC_MAPTILER_KEY = undefined;
-		stubNetwork({ maptilerStatus: 200 });
-
-		const style = await loadCampusMapStyle<StyleShape>();
-		expect(style.name).toBe('positron');
-	});
-
 	test('raster last resort when OpenFreeMap is unreachable too', async () => {
-		env.PUBLIC_MAPTILER_KEY = undefined;
-		globalThis.fetch = (async () => {
+		globalThis.fetch = (async (input: string | URL | Request) => {
+			if (String(input) === CAMPUS_MAP_STYLE_URL) return json(CAMPUS_STYLE);
 			throw new TypeError('network error');
 		}) as typeof fetch;
 
