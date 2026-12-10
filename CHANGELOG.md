@@ -1,3 +1,10 @@
+## [2.58.2](https://github.com/uplbtools/room-tba/compare/v2.58.1...v2.58.2) (2026-12-10)
+
+
+### Bug Fixes
+
+* **planner:** friends routes start on the planner's term ([#1717](https://github.com/uplbtools/room-tba/issues/1717)) ([c1aa824](https://github.com/uplbtools/room-tba/commit/c1aa82403bd8606ebb9153429e9db27234e0b8e0))
+
 ## [2.38.4](https://github.com/uplbtools/room-tba/compare/v2.38.3...v2.38.4) (2026-11-12)
 
 
