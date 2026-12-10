@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { CAMPUS_DEFAULT_CAMERA, CAMPUS_MAX_BOUNDS } from '#lib/constants/map/terrain.js';
-	import { MapLibre, RasterLayer, RasterTileSource } from 'svelte-maplibre';
+	import { FillExtrusionLayer, MapLibre, RasterLayer, RasterTileSource } from 'svelte-maplibre';
+	import { buildingSizeColorExpression } from '#lib/constants/map/base-palette.js';
 	import { PUBLIC_MAPTILER_KEY } from '$app/env/public';
 	// import UserLocationMarker from './UserLocationMarker.svelte';
 	import BuildingMarkers from './BuildingMarkers.svelte';
@@ -59,6 +60,22 @@
 				<RasterLayer beforeLayerType="symbol" />
 			</RasterTileSource>
 		{/if}
+
+		<FillExtrusionLayer
+			id="building-3d"
+			source="openmaptiles"
+			sourceLayer="building"
+			minzoom={14}
+			beforeLayerType="symbol"
+			paint={{
+				'fill-extrusion-color':
+					theme.resolved === 'dark' ? '#3a3d42' : buildingSizeColorExpression(),
+				'fill-extrusion-height': ['get', 'render_height'],
+				'fill-extrusion-base': ['get', 'render_min_height'],
+				'fill-extrusion-opacity': 0.92,
+				'fill-extrusion-vertical-gradient': true
+			}}
+		/>
 
 		<!-- Location indicator for the user -->
 		<UserLocationMarker />
