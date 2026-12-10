@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { isHttpError } from '@sveltejs/kit';
 	import { browser } from '$app/env';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -59,9 +58,11 @@
 			if (onDone) onDone();
 			else await goto(resolve(`map/planner/friends/${result.code}`));
 		} catch (e) {
-			error = isHttpError(e)
-				? e.body.message
-				: "Couldn't save. Check your connection and try again.";
+			const http = e as { status?: number; message?: string; body?: { message?: string } };
+			error =
+				http.body?.message ??
+				(http.status ? http.message : undefined) ??
+				"Couldn't save. Check your connection and try again.";
 		}
 	})}
 >

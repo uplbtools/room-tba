@@ -7,8 +7,9 @@
 		members: GroupMemberView[];
 		hidden: Set<number>;
 		onToggle: (id: number, on: boolean) => void;
+		onRemove?: (member: GroupMemberView) => void;
 	};
-	const { members, hidden, onToggle }: Props = $props();
+	const { members, hidden, onToggle, onRemove }: Props = $props();
 
 	let dialog = $state<HTMLDialogElement | null>(null);
 	export const open = () => dialog?.showModal();
@@ -43,6 +44,11 @@
 						{#if line}<span class="sheet__sub">{line}</span>{/if}
 					</span>
 				</label>
+				{#if onRemove}
+					<button type="button" class="sheet__remove" onclick={() => onRemove(member)}>
+						Remove {member.name}
+					</button>
+				{/if}
 			</li>
 		{/each}
 	</ul>
@@ -113,6 +119,18 @@
 		width: 1.25rem;
 		height: 1.25rem;
 		accent-color: var(--color-ink);
+	}
+
+	.sheet__remove {
+		min-height: 2.75rem;
+		margin-left: 2.5rem;
+		padding: 0 0.5rem;
+		border: 0;
+		background: transparent;
+		color: var(--color-bad);
+		font-size: 0.875rem;
+		text-decoration: underline;
+		cursor: pointer;
 	}
 
 	.sheet__text {

@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { isHttpError } from '@sveltejs/kit';
 	import { getGroup } from '#lib/functions/planner-groups.remote.js';
 	import GroupBody from './GroupBody.svelte';
 	import GroupHeader from './GroupHeader.svelte';
@@ -27,7 +26,7 @@
 		{#snippet failed(error, reset)}
 			<GroupHeader title="Friends schedule" />
 			<div class="flex flex-col items-start gap-3 p-4" role="alert">
-				{#if isHttpError(error) && error.status === 404}
+				{#if (error as { status?: number }).status === 404}
 					<p class="text-[0.9375rem] text-ink">
 						This link was reset or doesn't exist. Ask a friend for the new one.
 					</p>
