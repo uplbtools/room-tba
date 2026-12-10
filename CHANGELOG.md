@@ -1,3 +1,10 @@
+## [2.57.1](https://github.com/uplbtools/room-tba/compare/v2.57.0...v2.57.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **og:** pin @vercel/og to 1.0.1 ([#1692](https://github.com/uplbtools/room-tba/issues/1692)) ([cd6fce0](https://github.com/uplbtools/room-tba/commit/cd6fce08182d384ed41b2801c9d5903ecb7f3c06))
+
 # [2.57.0](https://github.com/uplbtools/room-tba/compare/v2.56.0...v2.57.0) (2026-12-09)
 
 
