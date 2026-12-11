@@ -1,3 +1,15 @@
+# [2.59.0](https://github.com/uplbtools/room-tba/compare/v2.58.5...v2.59.0) (2026-12-11)
+
+
+### Features
+
+* **classes:** label NSTP components ([efc397e](https://github.com/uplbtools/room-tba/commit/efc397e812483bc81610eec7c1b7e5704d552e99))
+
+
+### Reverts
+
+* restore the Astro app on main ([#1727](https://github.com/uplbtools/room-tba/issues/1727)) ([c1d22cd](https://github.com/uplbtools/room-tba/commit/c1d22cd76d8115ad486c5915e42462789c5295e2))
+
 ## [2.57.1](https://github.com/uplbtools/room-tba/compare/v2.57.0...v2.57.1) (2026-12-10)
 
 
