@@ -40,7 +40,7 @@ Under the hood it's a campus platform, not a UPLB-only app. The engine (map UI, 
 - Serving [UPLB](https://uplb.edu.ph), a campus of roughly 12,000 students, and built to be [forked for other campuses](#fork-this-for-your-campus)
 - **Independent campus forks** at UP Visayas, UP Baguio, and Bulacan State University, [all active](#running-at-other-campuses)
 
-> Volunteers update the room and class listings each term. The active term follows the academic calendar (midyear Jun–Jul, 2nd sem Jan–May and so on). **Class search** lists lecture, lab, thesis, special problem and similar sections, and sections without a room in AMIS show as unassigned. **Room schedules** list only lecture and lab sections with assigned rooms. If a schedule is wrong, [open an issue](https://github.com/uplbtools/room-tba/issues/new/choose).
+> Volunteers update the room and class listings each term. The active term follows the academic calendar (midyear Jun–Jul, 2nd sem Jan–May and so on). **Class search** lists lecture, lab, thesis, special problem and similar sections, labels NSTP components inferred from section codes, and marks sections without a room in AMIS as unassigned. **Room schedules** list only lecture and lab sections with assigned rooms. If a schedule is wrong, [open an issue](https://github.com/uplbtools/room-tba/issues/new/choose).
 
 ---
 

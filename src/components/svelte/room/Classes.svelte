@@ -52,6 +52,15 @@
     return schedule.join(", ");
   }
 
+  function nstpComponent(courseCode: string, section: string): string | null {
+    if (!/^NSTP\s*[12]$/i.test(courseCode.trim())) return null;
+    const code = section.trim().toUpperCase();
+    if (/^RO[12]/.test(code)) return "ROTC";
+    if (/^FLR\d/.test(code) || /^[A-Z]+L\d+$/.test(code)) return "LTS";
+    if (/^[A-Z]+C\d+$/.test(code)) return "CWTS";
+    return "Component unclear";
+  }
+
   /** Select the guessed room, department org or building; Map.svelte handles the camera. */
   function showProbableLocation(probable: ProbableLocation) {
     const target = probable.roomCode
@@ -88,6 +97,7 @@
 
 <div class="class-list">
   {#each groups as group (group.key)}
+    {@const component = nstpComponent(group.courseCode, group.section)}
     <section
       class="class-offering"
       class:class-offering--multi={group.sections.length > 1}
@@ -111,7 +121,17 @@
         {#if group.courseTitle}
           <div class="class-offering__subtitle">{group.courseTitle}</div>
         {/if}
-        <div class="class-offering__section">Section {group.section}</div>
+        <div class="class-offering__section">
+          Section {group.section}
+          {#if component}
+            <span
+              class="class-offering__component"
+              title="Inferred from section code"
+            >
+              {component}
+            </span>
+          {/if}
+        </div>
       </header>
 
       <div class="class-offering__sections">
@@ -251,9 +271,23 @@
   }
 
   .class-offering__section {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem;
     margin-top: 0.25rem;
     color: var(--theme-text-2, #777);
     font-size: 0.75rem;
+  }
+
+  .class-offering__component {
+    border: 1px solid var(--theme-accent-border, hsl(5, 53%, 82%));
+    border-radius: 999px;
+    background: var(--theme-accent-soft, hsl(5, 53%, 96%));
+    color: var(--theme-accent-text, hsl(5, 53%, 32%));
+    font-size: 0.6875rem;
+    font-weight: 600;
+    padding: 0.125rem 0.5rem;
   }
 
   .class-offering__sections {
