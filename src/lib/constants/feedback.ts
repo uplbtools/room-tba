@@ -5,3 +5,4 @@
  * (and its rate-limit state) into the client bundle. */
 export const FEEDBACK_MESSAGE_MAX = 2000;
 export const FEEDBACK_CONTACT_MAX = 120;
+export const FEEDBACK_CATEGORIES = ['UI issue', 'Feature idea', 'Bug', 'Other'] as const;

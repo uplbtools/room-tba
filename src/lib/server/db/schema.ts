@@ -200,6 +200,9 @@ export const feedbackTable = pgTable(
 		screen: text(),
 		appVersion: text('app_version'),
 		wasOnline: boolean('was_online'),
+		category: text(),
+		viewport: text(),
+		submissionId: uuid('submission_id').unique(),
 		createdAt: timestamp('created_at', { mode: 'string' }).defaultNow().notNull()
 	},
 	(table) => [index('feedback_created_at_idx').on(table.createdAt.desc())]
