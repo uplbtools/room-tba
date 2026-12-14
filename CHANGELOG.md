@@ -1,3 +1,15 @@
+# [2.60.0](https://github.com/uplbtools/room-tba/compare/v2.59.0...v2.60.0) (2026-12-14)
+
+
+### Bug Fixes
+
+* **pwa:** add client-hash update check, one-release auto-update SW, and room refetch retry ([#1739](https://github.com/uplbtools/room-tba/issues/1739)) ([ac34ac9](https://github.com/uplbtools/room-tba/commit/ac34ac949c4f6f6e49687e197a35f88c48b3d384))
+
+
+### Features
+
+* add GradeSim switcher link, disable wiki ads, and retire old links ([#1740](https://github.com/uplbtools/room-tba/issues/1740)) ([419dc24](https://github.com/uplbtools/room-tba/commit/419dc24b356ff4c58a8da9e9a10209202d196749))
+
 ## [2.57.1](https://github.com/uplbtools/room-tba/compare/v2.57.0...v2.57.1) (2026-12-10)
 
 
