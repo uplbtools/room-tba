@@ -203,7 +203,7 @@ export const POST: RequestHandler = async ({ request, getClientAddress }) => {
 			.onConflictDoNothing({ target: feedbackTable.submissionId })
 			.returning({ id: feedbackTable.id });
 		if (row) {
-			await emitFeedbackSubmitted({ feedbackId: row.id, ...payload }).catch((error) =>
+			await emitFeedbackSubmitted('report', { feedbackId: row.id, ...payload }).catch((error) =>
 				console.error('Could not enqueue feedback notification', error)
 			);
 		}

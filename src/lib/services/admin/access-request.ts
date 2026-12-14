@@ -86,7 +86,7 @@ export async function createAccessRequest(
 		throw error;
 	}
 	if (!created) throw new AccountActionError("Couldn't save the request.", 500);
-	await emitFeedbackSubmitted({
+	await emitFeedbackSubmitted('access-request', {
 		feedbackId: created.id,
 		message: `Editor access request from ${user.displayName || user.username} (${user.username}): ${message}`,
 		contact: user.username,
