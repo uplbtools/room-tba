@@ -37,9 +37,9 @@
 			welcome modal.
 		</li>
 		<li>
-			<strong>In-app feedback (optional).</strong> If you send feedback from Settings, we store your message,
-			the optional contact you typed, the screen you were on, the app version, and whether you were online.
-			No email is required and your IP address is not stored.
+			<strong>In-app feedback (optional).</strong> We store your category, message, optional contact,
+			screen path, viewport size, app version, and online status at submission. Offline reports stay on
+			your device until sent or canceled. We don't store your IP address.
 		</li>
 		<li>
 			<strong>Location (optional).</strong> If you enable location on your device, the map may use your
