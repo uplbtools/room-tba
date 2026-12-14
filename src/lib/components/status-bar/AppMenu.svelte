@@ -272,6 +272,13 @@
 				<MapTypeSwitch />
 			</section>
 
+			<section class="app-menu__section" aria-label="Feedback">
+				<button type="button" class="app-menu__action map-chrome-chip" onclick={handleFeedback}>
+					<MessageSquare size={14} aria-hidden="true" />
+					<span>Send feedback</span>
+				</button>
+			</section>
+
 			{#if contributorSession}
 				<section class="app-menu__section" aria-label="Signed in">
 					<MapChromeSession
@@ -433,10 +440,6 @@
 				<button type="button" class="app-menu__action map-chrome-chip" onclick={handleWhatsNew}>
 					<FileText size={14} aria-hidden="true" />
 					<span>What's new</span>
-				</button>
-				<button type="button" class="app-menu__action map-chrome-chip" onclick={handleFeedback}>
-					<MessageSquare size={14} aria-hidden="true" />
-					<span>Send feedback</span>
 				</button>
 				<button
 					type="button"
