@@ -38,6 +38,7 @@
   import {
     checkLocalDivisionRoom,
     getLocalDivisionRooms,
+    getSyncKey,
     syncDivisionRooms,
   } from "@lib/local/data/sync";
 
@@ -106,18 +107,21 @@
         divisionRooms = local;
       }
 
-      const divisionChecker = await checkLocalDivisionRoom(id);
-      const rooms = await getDivisionRooms(divisionChecker, id);
-      if (gen !== roomLoadGeneration) return;
-      divisionRooms = rooms;
-      await syncDivisionRooms(divisionChecker, id, rooms);
-
-      if (!divisionChecker && local.length > 0) {
+      const roomsKey = await getSyncKey("rooms");
+      const divisionChecker = await checkLocalDivisionRoom(id, roomsKey);
+      if (local.length === 0) {
+        const rooms = await getDivisionRooms(divisionChecker, id, roomsKey);
+        if (gen !== roomLoadGeneration) return;
+        divisionRooms = rooms;
+        if (!divisionChecker && rooms.length > 0) {
+          await syncDivisionRooms(false, id, rooms, roomsKey);
+        }
+      } else if (!divisionChecker) {
         try {
-          const remote = await fetchEntityRoomsRemote("division", id);
+          const remote = await fetchEntityRoomsRemote("division", id, roomsKey);
           if (gen !== roomLoadGeneration || remote.length === 0) return;
           divisionRooms = remote;
-          await syncDivisionRooms(false, id, remote);
+          await syncDivisionRooms(false, id, remote, roomsKey);
         } catch {
           // Keep cached rows when background refresh fails.
         }

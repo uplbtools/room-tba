@@ -9,6 +9,7 @@ import {
   MESSENGER_MAINTAIN_TARGET,
 } from "./src/constants/community-links.ts";
 import { campusCommunity, campusSite } from "./src/campus.config.ts";
+import { clientBuildHashIntegration } from "./scripts/lib/client-build-hash.ts";
 
 import tailwindcss from "@tailwindcss/vite";
 
@@ -27,21 +28,15 @@ export default defineConfig({
 
   integrations: [
     svelte(),
+    clientBuildHashIntegration(),
     AstroPWA({
-      // "prompt" instead of "autoUpdate": an auto-updating worker seizes
-      // control of already-open pages mid-boot, their old hashed chunks miss
-      // the new precache, the fetches 404, and every cached visitor sees the
-      // boot error after each deploy. With "prompt" the old worker keeps
-      // serving its own consistent bundle until the user applies the update
-      // (StatusBar listens for pwa:need-refresh, wired in src/pwa.ts).
-      registerType: "prompt",
+      // One-release forced update; revert to "prompt" and drop skipWaiting, clientsClaim, importScripts after release.
+      registerType: "autoUpdate",
       workbox: {
-        // AppRoot includes map + editor + PGlite; auth/proposals pushed it past 2 MiB.
-        // pglite's wasm (10MB) and data (6MB) must fit: they are the boot
-        // path, and an install without them refetches from the network,
-        // where any newer deploy 404s the old hashes and boot dies (the
-        // "Room TBA did not finish loading" card).
-        maximumFileSizeToCacheInBytes: 12 * 1024 * 1024,
+        skipWaiting: true,
+        clientsClaim: true,
+        importScripts: ["/sw-reload-clients.js"],
+        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         // The Vercel adapter otherwise points globDirectory at dist/server,
         // so nothing client-side gets precached and the app can't load
         // offline. Glob the actual client output instead.
@@ -50,7 +45,7 @@ export default defineConfig({
         // not the ~650 entity SEO pages) so the app loads offline. The
         // navigate fallback serves that shell for offline navigations.
         globPatterns: [
-          "**/*.{js,css,ico,png,svg,webmanifest,json,jpg,wasm,data}",
+          "**/*.{js,css,ico,png,svg,webmanifest,json,jpg}",
           "index.html",
           "privacy/index.html",
           "terms/index.html",
@@ -67,6 +62,7 @@ export default defineConfig({
         // instead, via the runtimeCaching rule below.
         globIgnores: [
           "**/desktop-only*",
+          "sw-reload-clients.js",
           // Photos and share images, not needed to boot.
           "developers/**",
           "contributors/**",

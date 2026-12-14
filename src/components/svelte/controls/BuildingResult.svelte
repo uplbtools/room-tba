@@ -50,6 +50,7 @@
   import {
     checkLocalBuildingRoom,
     getLocalBuildingRooms,
+    getSyncKey,
     syncBuildingRooms,
   } from "@lib/local/data/sync";
   import { getBuildingShareUrl } from "@lib/share-links";
@@ -283,18 +284,21 @@
         buildingRooms = local;
       }
 
-      const buildingChecker = await checkLocalBuildingRoom(id);
-      const rooms = await getBuildingRooms(buildingChecker, id);
-      if (gen !== roomLoadGeneration) return;
-      buildingRooms = rooms;
-      await syncBuildingRooms(buildingChecker, id, rooms);
-
-      if (!buildingChecker && local.length > 0) {
+      const roomsKey = await getSyncKey("rooms");
+      const buildingChecker = await checkLocalBuildingRoom(id, roomsKey);
+      if (local.length === 0) {
+        const rooms = await getBuildingRooms(buildingChecker, id, roomsKey);
+        if (gen !== roomLoadGeneration) return;
+        buildingRooms = rooms;
+        if (!buildingChecker && rooms.length > 0) {
+          await syncBuildingRooms(false, id, rooms, roomsKey);
+        }
+      } else if (!buildingChecker) {
         try {
-          const remote = await fetchEntityRoomsRemote("building", id);
+          const remote = await fetchEntityRoomsRemote("building", id, roomsKey);
           if (gen !== roomLoadGeneration || remote.length === 0) return;
           buildingRooms = remote;
-          await syncBuildingRooms(false, id, remote);
+          await syncBuildingRooms(false, id, remote, roomsKey);
         } catch {
           // Keep cached rows when background refresh fails.
         }

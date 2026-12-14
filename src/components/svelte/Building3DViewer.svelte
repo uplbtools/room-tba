@@ -28,6 +28,7 @@
   import { firstBuildingRooms } from "@lib/local/data/utils";
   import {
     checkLocalBuildingRoom,
+    getSyncKey,
     syncBuildingRooms,
   } from "@lib/local/data/sync";
   import { fetchBuildingFootprint } from "@lib/overpass";
@@ -289,10 +290,22 @@
           (async () => {
             // Server and local cache race, so a cold PGlite boot no longer
             // holds up the first frame; the cache write happens afterwards.
-            buildingRooms = await firstBuildingRooms(buildingId, async (rooms) => {
-              const buildingChecker = await checkLocalBuildingRoom(buildingId);
-              await syncBuildingRooms(buildingChecker, buildingId, rooms);
-            });
+            buildingRooms = await firstBuildingRooms(
+              buildingId,
+              async (rooms) => {
+                const roomsKey = await getSyncKey("rooms");
+                const buildingChecker = await checkLocalBuildingRoom(
+                  buildingId,
+                  roomsKey,
+                );
+                await syncBuildingRooms(
+                  buildingChecker,
+                  buildingId,
+                  rooms,
+                  roomsKey,
+                );
+              },
+            );
           })(),
           import("three"),
           import("three/examples/jsm/controls/OrbitControls.js"),

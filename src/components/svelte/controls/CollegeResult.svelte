@@ -38,6 +38,7 @@
   import {
     checkLocalCollegeRoom,
     getLocalCollegeRooms,
+    getSyncKey,
     syncCollegeRooms,
   } from "@lib/local/data/sync";
 
@@ -107,18 +108,21 @@
         collegeRooms = local;
       }
 
-      const collegeChecker = await checkLocalCollegeRoom(id);
-      const rooms = await getCollegeRooms(collegeChecker, id);
-      if (gen !== roomLoadGeneration) return;
-      collegeRooms = rooms;
-      await syncCollegeRooms(collegeChecker, id, rooms);
-
-      if (!collegeChecker && local.length > 0) {
+      const roomsKey = await getSyncKey("rooms");
+      const collegeChecker = await checkLocalCollegeRoom(id, roomsKey);
+      if (local.length === 0) {
+        const rooms = await getCollegeRooms(collegeChecker, id, roomsKey);
+        if (gen !== roomLoadGeneration) return;
+        collegeRooms = rooms;
+        if (!collegeChecker && rooms.length > 0) {
+          await syncCollegeRooms(false, id, rooms, roomsKey);
+        }
+      } else if (!collegeChecker) {
         try {
-          const remote = await fetchEntityRoomsRemote("college", id);
+          const remote = await fetchEntityRoomsRemote("college", id, roomsKey);
           if (gen !== roomLoadGeneration || remote.length === 0) return;
           collegeRooms = remote;
-          await syncCollegeRooms(false, id, remote);
+          await syncCollegeRooms(false, id, remote, roomsKey);
         } catch {
           // Keep cached rows when background refresh fails.
         }

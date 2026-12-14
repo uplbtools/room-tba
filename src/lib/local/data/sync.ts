@@ -790,19 +790,37 @@ function roomsSyncKeyMatches(remoteSyncKey: string | null): boolean {
   );
 }
 
-export async function checkLocalBuildingRoom(id: number) {
+async function resetRoomsSyncStatus() {
   try {
-    const remoteSyncKey = await getSyncKey("rooms");
+    const localDB = await getDB();
+    await localDB.waitReady;
+    await localDB.exec(`
+      UPDATE buildings SET rooms_fetched = false;
+      UPDATE colleges SET rooms_fetched = false;
+      UPDATE divisions SET rooms_fetched = false;
+    `);
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+export async function checkLocalBuildingRoom(
+  id: number,
+  remoteSyncKey?: string | null,
+) {
+  try {
+    const resolvedKey =
+      remoteSyncKey === undefined ? await getSyncKey("rooms") : remoteSyncKey;
     const buildingSyncStatus = await localBuildingSyncStatus(id);
     const roomsFetched = !!buildingSyncStatus?.roomsFetched;
 
     // Offline / sync endpoint unreachable: trust the local cache if present
     // instead of wiping rooms_fetched and forcing a network-only refetch (#169).
-    if (remoteSyncKey === null) return roomsFetched;
+    if (resolvedKey === null) return roomsFetched;
 
     // Online and the rooms sync key changed: local rooms are stale, refetch.
-    if (!roomsSyncKeyMatches(remoteSyncKey)) {
-      await resetBuildingsSyncStatus();
+    if (!roomsSyncKeyMatches(resolvedKey)) {
+      await resetRoomsSyncStatus();
       return false;
     }
 
@@ -868,6 +886,7 @@ export async function syncBuildingRooms(
   validSync: boolean,
   id: number,
   rooms: RoomData[],
+  roomsKey?: string | null,
 ) {
   if (validSync) return;
   // Offline/failed fetch returns no rooms — keep the existing cache and the
@@ -924,6 +943,7 @@ export async function syncBuildingRooms(
     "UPDATE buildings SET rooms_fetched = true WHERE id = $1",
     [id],
   );
+  if (roomsKey) updateSyncKeyFromLs("rooms", roomsKey);
 }
 
 export async function resetCollegesSyncStatus() {
@@ -987,17 +1007,21 @@ export async function getLocalCollegeRooms(id: number) {
   }
 }
 
-export async function checkLocalCollegeRoom(id: number) {
+export async function checkLocalCollegeRoom(
+  id: number,
+  remoteSyncKey?: string | null,
+) {
   try {
-    const remoteSyncKey = await getSyncKey("rooms");
+    const resolvedKey =
+      remoteSyncKey === undefined ? await getSyncKey("rooms") : remoteSyncKey;
     const collegeSyncStatus = await localCollegeSyncStatus(id);
     const roomsFetched = !!collegeSyncStatus?.roomsFetched;
 
     // Offline: trust local cache instead of wiping it (#169).
-    if (remoteSyncKey === null) return roomsFetched;
+    if (resolvedKey === null) return roomsFetched;
 
-    if (!roomsSyncKeyMatches(remoteSyncKey)) {
-      await resetCollegesSyncStatus();
+    if (!roomsSyncKeyMatches(resolvedKey)) {
+      await resetRoomsSyncStatus();
       return false;
     }
 
@@ -1012,6 +1036,7 @@ export async function syncCollegeRooms(
   validSync: boolean,
   id: number,
   rooms: RoomData[],
+  roomsKey?: string | null,
 ) {
   if (validSync) return;
   if (!rooms || rooms.length === 0) return;
@@ -1057,6 +1082,7 @@ export async function syncCollegeRooms(
     "UPDATE colleges SET rooms_fetched = true WHERE id = $1",
     [id],
   );
+  if (roomsKey) updateSyncKeyFromLs("rooms", roomsKey);
 }
 
 export async function resetDivisionsSyncStatus() {
@@ -1120,17 +1146,21 @@ export async function getLocalDivisionRooms(id: number) {
   }
 }
 
-export async function checkLocalDivisionRoom(id: number) {
+export async function checkLocalDivisionRoom(
+  id: number,
+  remoteSyncKey?: string | null,
+) {
   try {
-    const remoteSyncKey = await getSyncKey("rooms");
+    const resolvedKey =
+      remoteSyncKey === undefined ? await getSyncKey("rooms") : remoteSyncKey;
     const divisionSyncStatus = await localDivisionSyncStatus(id);
     const roomsFetched = !!divisionSyncStatus?.roomsFetched;
 
     // Offline: trust local cache instead of wiping it (#169).
-    if (remoteSyncKey === null) return roomsFetched;
+    if (resolvedKey === null) return roomsFetched;
 
-    if (!roomsSyncKeyMatches(remoteSyncKey)) {
-      await resetDivisionsSyncStatus();
+    if (!roomsSyncKeyMatches(resolvedKey)) {
+      await resetRoomsSyncStatus();
       return false;
     }
 
@@ -1145,6 +1175,7 @@ export async function syncDivisionRooms(
   validSync: boolean,
   id: number,
   rooms: RoomData[],
+  roomsKey?: string | null,
 ) {
   if (validSync) return;
   if (!rooms || rooms.length === 0) return;
@@ -1190,6 +1221,7 @@ export async function syncDivisionRooms(
     "UPDATE divisions SET rooms_fetched = true WHERE id = $1",
     [id],
   );
+  if (roomsKey) updateSyncKeyFromLs("rooms", roomsKey);
 }
 
 /** Refresh the local alias cache from the server when online (#155 follow-up). */
