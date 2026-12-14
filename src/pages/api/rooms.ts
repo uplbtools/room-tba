@@ -21,7 +21,9 @@ function cachedPretty(body: unknown, extraHeaders?: Record<string, string>) {
 }
 
 export const GET = (async ({ url }) => {
-  const searchKeys = Array.from(url.searchParams.keys());
+  const searchKeys = Array.from(url.searchParams.keys()).filter(
+    (key) => key !== "v",
+  );
   if (searchKeys.length !== 1)
     return new Response("Error with your request", {
       status: 400,

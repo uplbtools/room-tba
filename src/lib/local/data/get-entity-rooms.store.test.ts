@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "vitest";
 import type { RoomData } from "@lib/types";
-import { firstRooms, getEntityRooms } from "./utils";
+import { fetchEntityRoomsRemote, firstRooms, getEntityRooms } from "./utils";
 
 const realFetch = globalThis.fetch;
 
@@ -59,6 +59,74 @@ describe("getEntityRooms", () => {
     const rooms = await load(true, 3);
     expect(rooms).toEqual([]);
     expect(fetchCalled).toBe(false);
+  });
+});
+
+describe("fetchEntityRoomsRemote", () => {
+  test("appends ?v=<rooms key> to the rooms request", async () => {
+    let requestedUrl = "";
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      requestedUrl = String(input);
+      return new Response(JSON.stringify({ data: [sampleRoom(5)] }), {
+        status: 200,
+      });
+    }) as typeof fetch;
+
+    const rooms = await fetchEntityRoomsRemote("building", 9, "rooms-k2", {
+      attempts: 1,
+    });
+    expect(requestedUrl).toBe("/api/rooms?building_id=9&v=rooms-k2");
+    expect(rooms.map((r) => r.id)).toEqual([5]);
+  });
+
+  test("retries transient failures and throws instead of returning an empty list", async () => {
+    let calls = 0;
+    globalThis.fetch = (async () => {
+      calls += 1;
+      if (calls < 2) return new Response("error", { status: 503 });
+      return new Response(JSON.stringify({ data: [sampleRoom(6)] }), {
+        status: 200,
+      });
+    }) as typeof fetch;
+
+    const rooms = await fetchEntityRoomsRemote("building", 9, "rooms-k2", {
+      attempts: 3,
+      baseDelayMs: 1,
+      maxDelayMs: 2,
+    });
+    expect(calls).toBe(2);
+    expect(rooms.map((r) => r.id)).toEqual([6]);
+
+    let failCalls = 0;
+    globalThis.fetch = (async () => {
+      failCalls += 1;
+      throw new TypeError("network down");
+    }) as typeof fetch;
+
+    await expect(
+      fetchEntityRoomsRemote("building", 9, "rooms-k2", {
+        attempts: 2,
+        baseDelayMs: 1,
+        maxDelayMs: 2,
+      }),
+    ).rejects.toThrow("network down");
+    expect(failCalls).toBe(2);
+  });
+
+  test("returns an empty list without retrying on 404", async () => {
+    let calls = 0;
+    globalThis.fetch = (async () => {
+      calls += 1;
+      return new Response("No data exists", { status: 404 });
+    }) as typeof fetch;
+
+    const rooms = await fetchEntityRoomsRemote("building", 9, "rooms-k2", {
+      attempts: 3,
+      baseDelayMs: 1,
+      maxDelayMs: 2,
+    });
+    expect(rooms).toEqual([]);
+    expect(calls).toBe(1);
   });
 });
 

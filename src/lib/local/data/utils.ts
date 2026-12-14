@@ -14,7 +14,13 @@ import type {
   TableSyncInfo,
 } from "@lib/types";
 import { getDB, isLocalCacheReady } from "./pgliteDB";
-import { ENTITY_FETCH_OPTIONS, fetchJsonWithRetry } from "./fetch-json";
+import {
+  ENTITY_FETCH_OPTIONS,
+  type FetchJsonWithRetryOptions,
+  fetchJsonWithRetry,
+  jitteredBackoffDelay,
+  sleep,
+} from "./fetch-json";
 import { escapeLikePattern } from "@lib/like-escape";
 import {
   getLocalBuildingRooms,
@@ -656,42 +662,80 @@ export const getAnnouncements = getEntity<AnnouncementData>(
 
 export const getClasses = getEntity<ClassMapValue>("classes", getLocalClasses);
 
+const ROOM_FETCH_OPTIONS: FetchJsonWithRetryOptions = {
+  attempts: 3,
+  timeoutMs: 15_000,
+  baseDelayMs: 500,
+  maxDelayMs: 4_000,
+};
+
 /** Room list from the API; used when PGlite has no rows or for background refresh. */
 export async function fetchEntityRoomsRemote(
   entityName: "building" | "college" | "division",
   id: number,
+  syncKey?: string | null,
+  options: FetchJsonWithRetryOptions = ROOM_FETCH_OPTIONS,
 ): Promise<RoomData[]> {
-  const url = `/api/rooms?${entityName}_id=${id}`;
-  try {
-    const response = await fetch(url);
-    const fetchedData = (await response.json()) as { data?: RoomData[] };
-    if (response.ok && Array.isArray(fetchedData?.data)) {
+  const params = new URLSearchParams({ [`${entityName}_id`]: String(id) });
+  if (syncKey) params.set("v", syncKey);
+  const url = `/api/rooms?${params.toString()}`;
+  const attempts = options.attempts ?? ROOM_FETCH_OPTIONS.attempts ?? 3;
+  const timeoutMs = options.timeoutMs ?? ROOM_FETCH_OPTIONS.timeoutMs ?? 15_000;
+  const baseDelayMs =
+    options.baseDelayMs ?? ROOM_FETCH_OPTIONS.baseDelayMs ?? 500;
+  const maxDelayMs =
+    options.maxDelayMs ?? ROOM_FETCH_OPTIONS.maxDelayMs ?? 4_000;
+  let lastError: unknown;
+
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    try {
+      const response = await fetch(url, {
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+      if (response.status === 404) {
+        return [];
+      }
+      if (!response.ok) {
+        throw new Error(`Request failed (${response.status}) for ${url}`);
+      }
+      const fetchedData = (await response.json()) as { data?: RoomData[] };
+      if (!Array.isArray(fetchedData?.data)) {
+        throw new Error(`Invalid room payload for ${url}`);
+      }
       return fetchedData.data;
+    } catch (error) {
+      lastError = error;
+      if (attempt < attempts - 1) {
+        await sleep(jitteredBackoffDelay(attempt, baseDelayMs, maxDelayMs));
+      }
     }
-    if (response.status === 404) {
-      return [];
-    }
-    return [];
-  } catch {
-    return [];
   }
+
+  throw lastError instanceof Error
+    ? lastError
+    : new Error(`Request failed for ${url}`);
 }
 
 export function getEntityRooms(
   entityName: string,
   getLocalTableRoom: (id: number) => Promise<RoomData[] | undefined>,
 ) {
-  return async (validSync: boolean, id: number) => {
+  return async (validSync: boolean, id: number, syncKey?: string | null) => {
     const loadLocal = async () => (await getLocalTableRoom(id)) ?? [];
     const cached = await loadLocal();
     // Cache-first: paint from PGlite when rows exist (#415).
     if (cached.length > 0) return cached;
     if (validSync) return cached;
-    const remote = await fetchEntityRoomsRemote(
-      entityName as "building" | "college" | "division",
-      id,
-    );
-    return remote.length > 0 ? remote : cached;
+    try {
+      const remote = await fetchEntityRoomsRemote(
+        entityName as "building" | "college" | "division",
+        id,
+        syncKey,
+      );
+      return remote.length > 0 ? remote : cached;
+    } catch {
+      return cached;
+    }
   };
 }
 
@@ -727,10 +771,11 @@ export async function firstRooms(
 export function firstBuildingRooms(
   id: number,
   refreshCache: (rooms: RoomData[]) => Promise<void>,
+  syncKey?: string | null,
 ): Promise<RoomData[]> {
   return firstRooms(
     () => getLocalBuildingRooms(id),
-    () => fetchEntityRoomsRemote("building", id),
+    () => fetchEntityRoomsRemote("building", id, syncKey),
     refreshCache,
   );
 }
