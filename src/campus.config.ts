@@ -87,7 +87,8 @@ export const campusTestFixtures = {
 } as const;
 
 export const campusCommunity = {
-  orgUrl: "https://uplb.tools",
+  orgUrl: "https://www.uplb.tools",
+  gradesimUrl: "https://gradesim.uplb.tools",
   githubUrl: "https://github.com/uplbtools/room-tba",
   discordUrl: "https://discord.gg/SrVDgfcrVt",
   facebookUrl: "https://facebook.com/uplb.tools",

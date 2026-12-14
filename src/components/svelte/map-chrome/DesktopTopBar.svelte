@@ -1,6 +1,7 @@
 <script lang="ts">
   import { sidebarStore } from "@lib/store.svelte";
   import AppMenu from "../status-bar/AppMenu.svelte";
+  import { UPLB_TOOLS_URL } from "@constants/community-links";
   import ThemeSwitch from "../ThemeSwitch.svelte";
 
   type NavId = "map" | "planner" | "finals";
@@ -40,6 +41,7 @@
     <span class="desktop-top-bar__title">Room TBA</span>
   </button>
 
+  <a class="family" href={UPLB_TOOLS_URL} target="_blank" rel="noopener"><img src="/uplb-tools.png" alt="" width="18" height="22" />by UPLB Tools</a>
   <nav class="desktop-top-bar__nav" aria-label="Primary">
     {#each links as link (link.id)}
       <button
@@ -60,6 +62,8 @@
 </header>
 
 <style>
+  .family { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; margin-right: auto; color: var(--theme-text); font: inherit; font-size: 0.75rem; text-decoration: none; }
+  .family img { object-fit: contain; }
   .desktop-top-bar {
     pointer-events: auto;
     display: flex;
@@ -95,7 +99,7 @@
   }
 
   .desktop-top-bar__title {
-    font-family: "DM Sans", Figtree, system-ui, sans-serif;
+    font-family: Figtree, system-ui, sans-serif;
     font-size: clamp(0.95rem, 1.15vw, 1.09rem);
     font-weight: 700;
     line-height: 1;

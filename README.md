@@ -259,7 +259,7 @@ Versions follow semver. Pushes to `main` run [semantic-release](https://semantic
 
 ## Credits
 
-**Founder and lead:** [Simonee Ezekiel Mariquit](https://stimmie.dev)
+**Founder and lead:** [Simonee Ezekiel Mariquit](https://github.com/smmariquit)
 
 **Core team**
 

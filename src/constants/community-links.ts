@@ -9,6 +9,7 @@ import { campusCommunity, campusSite } from "../campus.config";
 const ROOM_TBA_SITE_URL = campusSite.url;
 
 export const UPLB_TOOLS_URL = campusCommunity.orgUrl;
+export const GRADESIM_URL = campusCommunity.gradesimUrl;
 export const GITHUB_ROOM_TBA_URL = campusCommunity.githubUrl;
 export const DISCORD_URL = campusCommunity.discordUrl;
 export const FACEBOOK_URL = campusCommunity.facebookUrl;
@@ -30,6 +31,7 @@ export const MESSENGER_URL = MESSENGER_CONTRIBUTE_URL;
 
 export const COMMUNITY_LINKS = [
   { label: "UPLB Tools", href: UPLB_TOOLS_URL },
+  { label: "GradeSim", href: GRADESIM_URL },
   { label: "Facebook", href: FACEBOOK_URL },
   { label: "Instagram", href: INSTAGRAM_URL },
   { label: "Discord", href: DISCORD_URL },
