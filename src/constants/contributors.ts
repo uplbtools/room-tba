@@ -7,7 +7,10 @@ export const githubProfileOverrides: Record<
   string,
   { name?: string; href?: string }
 > = {
-  smmariquit: { name: "Simonee Ezekiel Mariquit", href: "https://stimmie.dev" },
+  smmariquit: {
+    name: "Simonee Ezekiel Mariquit",
+    href: "https://github.com/smmariquit",
+  },
   Kenramiscal1106: {
     name: "Ken Daniele Ramiscal",
     href: "https://kendan.dev",

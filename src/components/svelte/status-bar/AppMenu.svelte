@@ -33,6 +33,7 @@
   import { APP_VERSION_LABEL } from "@constants/version";
   import {
     DISCORD_URL,
+    GRADESIM_URL,
     MESSENGER_CONTRIBUTE_TARGET,
     UPLB_TOOLS_URL,
   } from "@constants/community-links";
@@ -543,10 +544,18 @@
             />
             <SettingsRow
               icon={Globe}
+              label="GradeSim"
+              href={GRADESIM_URL}
+              external
+            />
+            <SettingsRow
+              icon={Globe}
               label="UPLB Tools"
               href={UPLB_TOOLS_URL}
               external
-            />
+            >
+              {#snippet leading()}<img src="/uplb-tools.png" alt="" width="24" height="28" />{/snippet}
+            </SettingsRow>
           </SettingsSection>
 
           <SettingsSection variant="list" title="About">
