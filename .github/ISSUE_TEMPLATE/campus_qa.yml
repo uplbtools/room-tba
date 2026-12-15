@@ -15,6 +15,8 @@ body:
       label: URL tested
       description: Production or staging link, or describe how you opened the app
       placeholder: https://room-tba.uplb.tools
+    validations:
+      required: true
   - type: input
     id: device
     attributes:
@@ -48,4 +50,4 @@ body:
     id: screenshots
     attributes:
       label: Screenshots (optional)
-      description: Drag images into the comment after filing, or paste links here
+      description: Drag images into this box or paste links. See the [screenshot how-to](https://github.com/uplbtools/room-tba/blob/staging/docs/qa-screenshots.md).
