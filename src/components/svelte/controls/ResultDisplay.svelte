@@ -335,7 +335,7 @@
     align-items: center;
     gap: 0.5rem;
     min-height: 2.75rem;
-    padding: 0 0.5rem;
+    padding: 0.5rem 0.5rem;
     font-size: 0.875rem;
     font-weight: 700;
     color: var(--theme-text, #18181b);
@@ -381,6 +381,7 @@
 
   .room-list--nested {
     flex: 0 0 auto;
+    padding: 0.25rem 0 0.75rem;
   }
 
   .rooms-filter-empty {
