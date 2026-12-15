@@ -71,6 +71,26 @@ Helpful checks: search a room you know, open schedules for the current term, try
 
 ---
 
+## Raising issues
+
+Search [open issues](https://github.com/uplbtools/room-tba/issues) first, then pick the template that fits via [New issue](https://github.com/uplbtools/room-tba/issues/new/choose).
+
+| Template | Use it when | Title prefix | Label | PR needed? |
+| --- | --- | --- | --- | --- |
+| [Data correction](https://github.com/uplbtools/room-tba/issues/new?template=data_correction.yml) | Wrong schedule, pin, directions, or missing room/building info | `[DATA]` | `data` | No |
+| [Gate coordinates (batch)](https://github.com/uplbtools/room-tba/issues/new?template=gate_coordinates_batch.yml) | Submitting verified campus gate coordinates from the volunteer CSV | `[DATA]` | `data` | No |
+| [Campus QA](https://github.com/uplbtools/room-tba/issues/new?template=campus_qa.yml) | Manual testing results from a phone or laptop | `[QA]` | `qa` | No |
+| [Coding task](https://github.com/uplbtools/room-tba/issues/new?template=coding_task.yml) | A bug fix or feature a developer will implement | `[CODE]` | `help wanted` | Yes |
+| [Bug report](https://github.com/uplbtools/room-tba/issues/new?template=bug_report.md) | Something in the app is broken | `[BUG]` | none | Optional |
+| [Feature request](https://github.com/uplbtools/room-tba/issues/new?template=feature_request.md) | An idea for the app | `[FEATURE]` | none | Optional |
+| [Implementation task](https://github.com/uplbtools/room-tba/issues/new?template=implementation_task.md) | Detailed spec with file pointers (epics, maintainers, experienced devs) | `[TASK]` | `enhancement` | Yes |
+
+**Blank issues are enabled.** Use one only when nothing above fits, such as a question or a general design or docs suggestion. Give it a clear title, what you expected, and what you saw. Chat links (Discord, Messenger) are listed on the new-issue page if you prefer not to use GitHub.
+
+Good issues have a specific title (`[DATA] PSLH 1 pin is on the wrong side of the building`), say where it happens (page, room, device), and state what "done" looks like.
+
+---
+
 ## Developers (no AI required)
 
 You can contribute code without using Cursor, agents, or [AGENTS.md](AGENTS.md).
