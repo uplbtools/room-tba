@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it } from "bun:test";
 import {
+  UNSTAMPED_BUILD_ID,
   fetchDeployedBuildId,
   freshenAppShell,
   isNewerBuild,
+  resolveServerBuildId,
 } from "./app-update";
 
 const json = (body: unknown, status = 200) =>
@@ -35,6 +37,35 @@ describe("isNewerBuild", () => {
     expect(isNewerBuild("dev", "a")).toBe(false);
     expect(isNewerBuild("__ROOM_TBA_CLIENT_BUILD_HASH__", "a")).toBe(false);
     expect(isNewerBuild("b", "__ROOM_TBA_CLIENT_BUILD_HASH__")).toBe(false);
+  });
+});
+
+describe("resolveServerBuildId", () => {
+  it("keeps a stamped build id even when Vercel env vars are present", () => {
+    expect(
+      resolveServerBuildId("0123456789abcdef", {
+        VERCEL_GIT_COMMIT_SHA: "deadbeef",
+        VERCEL_DEPLOYMENT_ID: "dpl_123",
+      }),
+    ).toBe("0123456789abcdef");
+  });
+
+  it("falls back to Vercel env vars only when unstamped and never emits the placeholder", () => {
+    expect(
+      resolveServerBuildId(UNSTAMPED_BUILD_ID, {
+        VERCEL_GIT_COMMIT_SHA: "abc1234",
+        VERCEL_DEPLOYMENT_ID: "dpl_999",
+      }),
+    ).toBe("abc1234");
+    expect(
+      resolveServerBuildId(UNSTAMPED_BUILD_ID, {
+        VERCEL_DEPLOYMENT_ID: "dpl_999",
+      }),
+    ).toBe("dpl_999");
+    expect(resolveServerBuildId(UNSTAMPED_BUILD_ID, {})).toBe("dev");
+    expect(resolveServerBuildId("dev", { VERCEL_GIT_COMMIT_SHA: "abc" })).toBe(
+      "dev",
+    );
   });
 });
 

@@ -260,10 +260,6 @@
 
   {#if !query.trim() && !browsing}
     <div class="course-search__empty">
-      <p class="course-search__hint">
-        Type a course code to see its sections, e.g. <strong>CMSC 12</strong>
-        or <strong>MATH 27</strong>.
-      </p>
       {#if planCourses.length > 0}
         <div class="course-search__chips" aria-label="Courses in this plan">
           {#each planCourses as code (code)}
@@ -427,7 +423,7 @@
   .course-search {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: 0.75rem;
     min-width: 0;
     min-height: 0;
   }
@@ -435,8 +431,8 @@
   .course-search__box {
     display: flex;
     align-items: center;
-    gap: 0.375rem;
-    padding: 0.375rem 0.625rem;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
     border: 1px solid var(--theme-border, hsl(0, 0%, 85%));
     border-radius: 0.5rem;
     background: var(--theme-surface, white);
@@ -460,7 +456,7 @@
     position: sticky;
     bottom: 0;
     margin: 0;
-    padding: 0.5rem 0.375rem;
+    padding: 0.5rem;
     font-size: 0.875rem;
     font-weight: 600;
     color: var(--theme-text, hsl(0, 0%, 28%));
@@ -472,21 +468,16 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 0.5rem;
-    padding: 0.25rem 0.125rem;
-  }
-
-  .course-search__hint {
-    margin: 0;
-    font-size: 0.875rem;
-    line-height: 1.4;
-    color: var(--theme-text-2, hsl(0, 0%, 35%));
+    gap: 0.75rem;
+    padding: 0.25rem 0;
+    min-height: 0;
+    overflow-y: auto;
   }
 
   .course-search__program {
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
+    gap: 0.5rem;
     width: 100%;
     font-size: 0.8125rem;
     font-weight: 600;
@@ -495,7 +486,7 @@
 
   .course-search__program select {
     min-height: 2.75rem;
-    padding: 0 0.5rem;
+    padding: 0 0.75rem;
     border: 1px solid var(--theme-border, hsl(0, 0%, 85%));
     border-radius: 0.5rem;
     background: var(--theme-surface, white);
@@ -508,13 +499,13 @@
   .course-search__chips {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.375rem;
+    gap: 0.5rem;
   }
 
   .course-search__chip {
     all: unset;
     box-sizing: border-box;
-    padding: 0.25rem 0.625rem;
+    padding: 0.25rem 0.75rem;
     border-radius: 999px;
     background: var(--theme-accent-soft, hsl(5, 53%, 95%));
     color: var(--theme-accent-text, hsl(5, 53%, 28%));
@@ -531,7 +522,7 @@
   .course-search__more {
     all: unset;
     margin-left: 0.25rem;
-    padding: 0.125rem 0.625rem;
+    padding: 0.25rem 0.75rem;
     border: 1px solid var(--theme-accent-border, hsl(5, 53%, 82%));
     border-radius: 999px;
     color: var(--theme-accent-text, hsl(5, 53%, 32%));
@@ -553,7 +544,7 @@
   .course-search__list {
     margin: 0;
     padding: 0;
-    gap: 0.375rem;
+    gap: 0.5rem;
     overflow-y: auto;
     min-height: 0;
   }
@@ -561,7 +552,7 @@
   .course-search__list-container {
     display: flex;
     flex-direction: column;
-    gap: 0.375rem;
+    gap: 0.5rem;
   }
 
   .course-search__sentinel {
@@ -581,7 +572,7 @@
     box-sizing: border-box;
     display: block;
     width: 100%;
-    padding: 0.5rem 0.625rem;
+    padding: 0.5rem 0.75rem;
     cursor: pointer;
   }
 
@@ -602,11 +593,11 @@
     color: var(--theme-text-muted, hsl(0, 0%, 50%));
     display: inline-flex;
     align-items: center;
-    gap: 0.375rem;
+    gap: 0.5rem;
   }
 
   .course-item__picked {
-    padding: 0.0625rem 0.375rem;
+    padding: 0.25rem 0.5rem;
     border-radius: 999px;
     background: var(--theme-green-soft, hsl(140, 60%, 94%));
     color: var(--theme-green-text, hsl(140, 60%, 25%));
@@ -615,7 +606,7 @@
 
   .course-item__title {
     display: block;
-    margin-top: 0.125rem;
+    margin-top: 0.25rem;
     font-size: 0.8125rem;
     color: var(--theme-text-2, hsl(0, 0%, 40%));
     overflow: hidden;
@@ -626,10 +617,10 @@
   .course-item__sections {
     list-style: none;
     margin: 0;
-    padding: 0.25rem 0.625rem 0.5rem;
+    padding: 0.5rem 0.75rem;
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
+    gap: 0.5rem;
     border-top: 1px solid var(--theme-border, hsl(0, 0%, 93%));
   }
 
@@ -644,6 +635,7 @@
     min-width: 0;
     display: flex;
     flex-direction: column;
+    gap: 0.25rem;
   }
 
   .section-row__name {
@@ -662,7 +654,7 @@
     box-sizing: border-box;
     flex-shrink: 0;
     min-width: 2rem;
-    padding: 0.1875rem 0.5rem;
+    padding: 0.25rem 0.75rem;
     border: 1px solid var(--theme-accent-border, hsl(5, 53%, 82%));
     border-radius: 999px;
     text-align: center;
@@ -692,7 +684,7 @@
   @media (max-width: 640px) {
     /* 1rem input avoids the iOS focus zoom; roomier field overall. */
     .course-search__box {
-      padding: 0.625rem 0.75rem;
+      padding: 0.5rem 0.75rem;
     }
 
     .course-search__box input {
@@ -745,12 +737,8 @@
       justify-content: center;
       min-width: 3.5rem;
       min-height: 2.5rem;
-      padding: 0 0.875rem;
+      padding: 0 0.75rem;
       font-size: 0.875rem;
-    }
-
-    .course-search__hint {
-      font-size: 0.9375rem;
     }
 
     .course-search__chip {
@@ -777,7 +765,8 @@
       min-height: auto;
     }
 
-    .course-search__list {
+    .course-search__list,
+    .course-search__empty {
       overflow-y: visible;
     }
 

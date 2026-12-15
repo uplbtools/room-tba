@@ -11,9 +11,12 @@
 export const campusSite = {
   url: "https://room-tba.uplb.tools",
   name: "Room TBA",
-  title: "Room TBA | Find Rooms, Buildings, Colleges, and Divisions at UPLB",
+  ogSiteName: "Room TBA by UPLB Tools",
+  ogLocale: "en_PH",
+  title: "Room TBA | UPLB campus map and room finder",
   description:
-    "Room TBA helps UPLB students find rooms, buildings, colleges, and divisions across the Los Banos campus.",
+    "Find UPLB rooms and buildings on a 3D campus map. Plan your class schedule offline with cached campus data.",
+  ogImageAlt: "Room TBA 3D campus map and schedule preview for UP Los Baños",
 } as const;
 
 export const campusMap: {

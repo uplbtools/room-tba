@@ -17,6 +17,7 @@ const STAMP_EXTENSIONS = new Set([".js", ".mjs", ".cjs", ".html"]);
 function walkFiles(dir: string, out: string[] = []): string[] {
   if (!existsSync(dir)) return out;
   for (const name of readdirSync(dir)) {
+    if (name === "node_modules") continue;
     const full = join(dir, name);
     const st = statSync(full);
     if (st.isDirectory()) walkFiles(full, out);
@@ -68,9 +69,26 @@ export function stampClientBuildHash(
   return stamped;
 }
 
+export function resolveStampDirs(
+  clientDir: string,
+  serverDir: string,
+  rootDir = "",
+): string[] {
+  const dirs = [clientDir];
+  if (serverDir) dirs.push(serverDir);
+  if (rootDir) {
+    dirs.push(
+      join(rootDir, ".vercel", "output", "static"),
+      join(rootDir, ".vercel", "output", "functions"),
+    );
+  }
+  return [...new Set(dirs.filter(Boolean))];
+}
+
 export function clientBuildHashIntegration(): AstroIntegration {
   let clientDir = "";
   let serverDir = "";
+  let rootDir = "";
 
   return {
     name: "room-tba-client-build-hash",
@@ -89,12 +107,13 @@ export function clientBuildHashIntegration(): AstroIntegration {
       "astro:config:done": ({ config }) => {
         clientDir = fileURLToPath(config.build.client);
         serverDir = fileURLToPath(config.build.server);
+        rootDir = fileURLToPath(config.root);
       },
       "astro:build:done": () => {
         if (!clientDir) return;
         const hash = computeClientBuildHash(clientDir);
         stampClientBuildHash(
-          serverDir ? [clientDir, serverDir] : [clientDir],
+          resolveStampDirs(clientDir, serverDir, rootDir),
           hash,
         );
       },

@@ -41,6 +41,7 @@
     gradesimTakePayload,
     gradesimTakeUrl,
   } from "@lib/planner/share-codec";
+  import { GRADESIM_URL } from "@constants/community-links";
   import FinalExamsList from "@ui/room/FinalExamsList.svelte";
   import TermSelector from "@ui/TermSelector.svelte";
   import GoogleCalendarIcon from "@ui/icons/GoogleCalendarIcon.svelte";
@@ -509,26 +510,28 @@
             {exportingImage ? "Saving…" : "Image"}
           </span>
         </button>
-        {#if gradesimUrl}
-          <a
-            class="planner-action"
-            href={gradesimUrl}
-            target="_blank"
-            rel="noopener"
-            title="Add these courses to this term in your GradeSim plan"
-            onclick={(event) => {
-              if (!embedded || !onOpenGradeSim || !plan) return;
-              const payload = gradesimTakePayload(plan);
-              if (!payload) return;
-              event.preventDefault();
-              onOpenGradeSim(payload);
-            }}
-          >
-            <GraduationCap size={15} aria-hidden="true" />
-            <span class="planner-action__label">Open in GradeSim</span>
-            <span class="planner-action__short">GradeSim</span>
-          </a>
-        {/if}
+        <a
+          class="planner-action"
+          href={gradesimUrl ?? GRADESIM_URL}
+          target="_blank"
+          rel="noopener"
+          title={gradesimUrl
+            ? "Add these courses to this term in your GradeSim plan"
+            : "Open Elbi GradeSim to plan grades and compute GWA"}
+          onclick={(event) => {
+            if (!embedded || !onOpenGradeSim || !plan) return;
+            const payload = gradesimTakePayload(plan);
+            if (!payload) return;
+            event.preventDefault();
+            onOpenGradeSim(payload);
+          }}
+        >
+          <GraduationCap size={15} aria-hidden="true" />
+          <span class="planner-action__label">
+            {gradesimUrl ? "Open in GradeSim" : "GradeSim"}
+          </span>
+          <span class="planner-action__short">GradeSim</span>
+        </a>
       </div>
     {/if}
   </header>
@@ -564,7 +567,7 @@
   </details>
 
   <div class="planner-extension" data-amis-connect data-term={plan?.termId ?? termStore.activeTermId}>
-    <a href="https://gradesim.uplb.tools" target="_blank" rel="noopener">Install GradeSim to see professors from your AMIS session.</a>
+    <a href={GRADESIM_URL} target="_blank" rel="noopener">Install GradeSim to see professors from your AMIS session.</a>
     <span>Imported names stay on this device.</span>
   </div>
 
@@ -829,7 +832,7 @@
     align-items: center;
     gap: 0.5rem;
     min-width: 0;
-    padding: calc(env(safe-area-inset-top, 0px) + 0.375rem) 0.625rem 0.375rem;
+    padding: calc(env(safe-area-inset-top, 0px) + 0.5rem) 0.75rem 0.5rem;
     border-bottom: 1px solid var(--map-chrome-border, var(--theme-border-strong, hsl(0, 0%, 58%)));
   }
 
@@ -845,9 +848,9 @@
     display: inline-flex;
     flex: 0 0 auto;
     align-items: center;
-    gap: 0.125rem;
+    gap: 0.25rem;
     min-height: 2rem;
-    padding: 0.25rem 0.375rem 0.25rem 0.125rem;
+    padding: 0.25rem 0.5rem 0.25rem 0.25rem;
     border-radius: 0.5rem;
     color: var(--theme-accent-text, hsl(5, 53%, 32%));
     cursor: pointer;
@@ -895,9 +898,9 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.375rem;
+    gap: 0.25rem;
     flex: 0 0 auto;
-    padding: 0.375rem 0.625rem;
+    padding: 0.5rem 0.75rem;
     border: 1px solid hsl(5, 53%, 62%);
     border-radius: 999px;
     background: var(--theme-accent-soft, hsl(5, 53%, 97%));
@@ -937,9 +940,9 @@
   .planner-disclaimer {
     display: flex;
     align-items: center;
-    gap: 0.375rem;
+    gap: 0.5rem;
     margin: 0;
-    padding: 0.375rem 0.75rem;
+    padding: 0.5rem 0.75rem;
     color: var(--theme-amber-text, hsl(32, 60%, 30%));
     font-size: 0.8125rem;
     font-weight: 600;
@@ -986,8 +989,8 @@
   .planner-tabs {
     display: flex;
     flex-shrink: 0;
-    gap: 0.125rem;
-    padding-top: 0.25rem;
+    gap: 0.25rem;
+    padding: 0.25rem 0.75rem 0;
     border-bottom: 1px solid var(--theme-border, hsl(0, 0%, 86%));
     background: var(--theme-surface-2, hsl(0, 0%, 94%));
     overflow-x: auto;
@@ -1061,8 +1064,8 @@
     flex: 0 0 auto;
     align-items: center;
     align-self: center;
-    gap: 0.05rem;
-    padding-inline-end: 0.25rem;
+    gap: 0.25rem;
+    padding-inline-end: 0.5rem;
   }
 
   .planner-tab__action {
@@ -1157,7 +1160,7 @@
     flex: 0 0 auto;
     align-self: center;
     margin-inline-end: 0.25rem;
-    padding: 0.25rem 0.625rem;
+    padding: 0.25rem 0.75rem;
     border-radius: 999px;
     background: var(--theme-accent-soft, hsl(0, 85%, 95%));
     color: var(--theme-accent-text, hsl(0, 85%, 35%));
@@ -1176,10 +1179,10 @@
     min-width: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: 0.625rem 0.625rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
+    padding: 0.75rem 0.75rem calc(1rem + env(safe-area-inset-bottom, 0px));
     display: grid;
     grid-template-columns: 17rem auto 18rem;
-    gap: 0.75rem;
+    gap: 1rem;
     align-content: start;
     -webkit-overflow-scrolling: touch;
   }
@@ -1200,7 +1203,10 @@
   }
 
   .planner-side__heading {
-    margin: 0.75rem 0 0.375rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 1rem 0 0.5rem;
     font-size: 0.875rem;
     font-weight: 700;
     color: var(--theme-text, hsl(0, 0%, 25%));
@@ -1212,8 +1218,8 @@
 
   .planner-conflicts {
     list-style: none;
-    margin: 0 0 0.5rem;
-    padding: 0.5rem 0.625rem;
+    margin: 0 0 0.75rem;
+    padding: 0.5rem 0.75rem;
     border-radius: 0.5rem;
     background: var(--theme-accent-soft, hsl(0, 85%, 97%));
     color: var(--theme-accent-text, hsl(0, 70%, 32%));
@@ -1222,7 +1228,7 @@
   }
 
   .planner-side__hint {
-    margin: 0 0 0.5rem;
+    margin: 0 0 0.75rem;
     font-size: 0.8125rem;
     line-height: 1.45;
     color: var(--theme-text-2, hsl(0, 0%, 38%));
@@ -1234,7 +1240,7 @@
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 0.375rem;
+    gap: 0.5rem;
   }
 
   .planner-offering {
@@ -1242,7 +1248,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
-    padding: 0.5rem 0.625rem;
+    padding: 0.75rem;
     border: 1px solid var(--theme-border, hsl(0, 0%, 90%));
     border-radius: 0.5rem;
     background: var(--theme-surface, white);
@@ -1251,7 +1257,7 @@
   .planner-offering--group {
     flex-direction: column;
     align-items: stretch;
-    gap: 0.375rem;
+    gap: 0.5rem;
   }
 
   .planner-offering__head {
@@ -1268,7 +1274,7 @@
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 0.125rem;
+    gap: 0.25rem;
     border-left: 2px solid var(--theme-accent-border, hsl(5, 40%, 82%));
   }
 
@@ -1284,7 +1290,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: 0 0.5rem;
+    gap: 0.25rem 0.5rem;
   }
 
   .planner-offering__part-time {
@@ -1379,7 +1385,7 @@
   }
 
   .planner-finals-note {
-    margin: 0.375rem 0 0;
+    margin: 0.5rem 0 0;
     font-size: 0.75rem;
     color: var(--theme-text-muted, hsl(0, 0%, 50%));
   }
@@ -1419,15 +1425,15 @@
        longer truncates to "Class ..." and the actions are not mystery icons. */
     .planner-header {
       flex-wrap: wrap;
-      gap: 0.25rem 0.375rem;
-      padding-left: 0.375rem;
+      gap: 0.5rem;
+      padding-left: 0.5rem;
       padding-right: 0.5rem;
     }
 
     .planner-actions {
       flex: 1 0 100%;
-      gap: 0.375rem;
-      padding: 0 0.125rem 0.125rem;
+      gap: 0.5rem;
+      padding: 0 0 0.25rem;
     }
 
     /* Icon-only chevron; "Class Planner" beside it already says where you are. */
@@ -1475,7 +1481,7 @@
     /* One line; the full text and the save note are a tap away. */
     .planner-disclaimer {
       min-height: 2rem;
-      padding: 0.25rem 0.625rem;
+      padding: 0.5rem 0.75rem;
       font-size: 0.8125rem;
     }
 
@@ -1486,7 +1492,7 @@
     }
 
     .planner-save-note {
-      padding: 0 0.625rem 0.5rem;
+      padding: 0 0.75rem 0.5rem;
       font-size: 0.8125rem;
     }
 
@@ -1528,13 +1534,13 @@
     }
 
     .planner-conflict-badge {
-      padding: 0.375rem 0.625rem;
+      padding: 0.25rem 0.75rem;
       font-size: 0.8125rem;
     }
 
     .planner-body {
       gap: 0.75rem;
-      padding: 0.625rem 0.625rem calc(1rem + env(safe-area-inset-bottom, 0px));
+      padding: 0.75rem 0.75rem calc(1rem + env(safe-area-inset-bottom, 0px));
     }
 
     .planner-side__heading {
@@ -1560,13 +1566,13 @@
       align-items: center;
       justify-content: center;
       min-height: 2.25rem;
-      padding: 0.375rem 0.75rem;
+      padding: 0.5rem 0.75rem;
       border: 1px solid var(--theme-accent-border, hsl(0, 60%, 80%));
       font-size: 0.875rem;
     }
 
     .planner-plain-list {
-      gap: 0.375rem;
+      gap: 0.5rem;
       font-size: 0.9375rem;
     }
 

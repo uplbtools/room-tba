@@ -95,10 +95,10 @@
     z-index: 4;
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
+    gap: 0.5rem;
     flex-shrink: 0;
-    padding-top: 0.125rem;
-    padding-bottom: 0.25rem;
+    padding-top: 0.25rem;
+    padding-bottom: 0.5rem;
     background: var(--entity-sheet-bg, var(--theme-surface, #fff));
     /* Paint the sheet's side gutters too, so rows scrolling under the header
        do not peek out at its edges (the scroll container clips the rest). */
@@ -165,7 +165,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: 0 0.75rem;
+    gap: 0.25rem 0.75rem;
     margin: 0;
     font-size: 0.8125rem;
     line-height: 1.4;
@@ -225,7 +225,7 @@
   .place-sheet-header__actions :global(.editor-toggle--toolbar) {
     box-sizing: border-box;
     min-height: 2.5rem;
-    padding: 0.5rem 0.875rem;
+    padding: 0.5rem 0.75rem;
     font-size: 0.875rem;
     border-radius: 999px;
   }
@@ -234,10 +234,10 @@
   .place-sheet-header__actions :global(a.entity-footer__link--button) {
     box-sizing: border-box;
     align-items: center;
-    gap: 0.375rem;
+    gap: 0.25rem;
     min-height: 2.5rem;
     max-width: none;
-    padding: 0.5rem 0.875rem;
+    padding: 0.5rem 0.75rem;
     border-radius: 999px;
     font-size: 0.875rem;
     white-space: nowrap;
@@ -319,7 +319,7 @@
     .place-sheet-header__actions
     :global(a.entity-footer__link--button) {
     min-height: 2.25rem;
-    padding: 0.375rem 0.75rem;
+    padding: 0.5rem 0.75rem;
     border: 1px solid var(--theme-border-strong, hsl(0, 0%, 52%));
     border-radius: 999px;
     background: transparent;

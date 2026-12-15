@@ -197,11 +197,6 @@ const structuredData = [
 </Layout>
 
 <style is:global>
-  /* Hallmark; genre: editorial; macrostructure: Long Document (articles) +
-     Index-First (hub); nav: N6 masthead; footer: Ft4 dense colophon
-     tone: reference; anchor hue: brick red (brand, preserved)
-     pre-emit critique: P5 H5 E4 S5 R5 V4 */
-
   :root {
     /* Paper and ink. Off-white rather than #fff so the page reads as a printed
        reference sheet instead of a blank canvas. */
@@ -375,8 +370,7 @@ const structuredData = [
     color: var(--wiki-ink-2);
     font-family: inherit;
     font-size: var(--wiki-text-sm);
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
+    font-weight: 600;
   }
 
   .wiki-masthead__nav {
@@ -499,8 +493,6 @@ const structuredData = [
     color: var(--wiki-ink-2);
     font-size: var(--wiki-text-xs);
     font-weight: 600;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
   }
 
   .wiki-title {

@@ -15,6 +15,18 @@
       "schedule": "*/10 * * * *"
     }
   ],
+  "redirects": [
+    {
+      "source": "/wiki",
+      "destination": "https://www.uplb.tools/wiki/",
+      "statusCode": 301
+    },
+    {
+      "source": "/wiki/:path*",
+      "destination": "https://www.uplb.tools/wiki/:path*",
+      "statusCode": 301
+    }
+  ],
   "headers": [
     {
       "source": "/((?!amis-planner/?$).*)",

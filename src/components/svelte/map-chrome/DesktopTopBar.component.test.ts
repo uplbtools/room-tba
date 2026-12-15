@@ -8,6 +8,10 @@ describe("DesktopTopBar", () => {
     expect(screen.getByRole("navigation", { name: "Primary" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Map" })).toBeVisible();
     expect(screen.getByRole("button", { name: "You" })).toBeVisible();
+    expect(screen.getByRole("link", { name: /GradeSim/i })).toHaveAttribute(
+      "href",
+      "https://gradesim.uplb.tools",
+    );
     // Sign in and the Wiki live inside You, once.
     expect(
       screen.queryByRole("button", { name: /^(sign in|account)$/i }),

@@ -6,10 +6,27 @@
 
 declare const __BUILD_ID__: string | undefined;
 
-const UNSTAMPED_BUILD_ID = "__ROOM_TBA_CLIENT_BUILD_HASH__";
+export const UNSTAMPED_BUILD_ID = "__ROOM_TBA_CLIENT_BUILD_HASH__";
 
 export const BUILD_ID: string =
   typeof __BUILD_ID__ === "string" ? __BUILD_ID__ : "dev";
+
+/**
+ * Resolve the build id served by `/api/version`.
+ * Only falls back to Vercel deploy env vars if `__BUILD_ID__` was never
+ * stamped, so the API can never emit the literal placeholder token in prod.
+ */
+export function resolveServerBuildId(
+  buildId: string = BUILD_ID,
+  env: Record<string, string | undefined> = typeof process !== "undefined"
+    ? process.env
+    : {},
+): string {
+  if (buildId !== UNSTAMPED_BUILD_ID) return buildId;
+  const fallback =
+    env.VERCEL_GIT_COMMIT_SHA?.trim() || env.VERCEL_DEPLOYMENT_ID?.trim();
+  return fallback || "dev";
+}
 
 function isRealBuildId(id: string | null): id is string {
   return id !== null && id !== "dev" && id !== UNSTAMPED_BUILD_ID;
