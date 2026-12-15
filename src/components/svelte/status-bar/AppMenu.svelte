@@ -23,6 +23,7 @@
   import Trophy from "@lucide/svelte/icons/trophy";
   import PencilLine from "@lucide/svelte/icons/pencil-line";
   import Globe from "@lucide/svelte/icons/globe";
+  import GraduationCap from "@lucide/svelte/icons/graduation-cap";
   import Info from "@lucide/svelte/icons/info";
   import Shield from "@lucide/svelte/icons/shield";
   import Scale from "@lucide/svelte/icons/scale";
@@ -482,6 +483,25 @@
             />
           </SettingsSection>
 
+          <SettingsSection variant="list" title="UPLB Tools">
+            <SettingsRow
+              icon={GraduationCap}
+              label="GradeSim"
+              supporting="Plan grades and compute GWA"
+              href={GRADESIM_URL}
+              external
+            />
+            <SettingsRow
+              icon={Globe}
+              label="UPLB Tools"
+              supporting="More student apps for UPLB"
+              href={UPLB_TOOLS_URL}
+              external
+            >
+              {#snippet leading()}<img src="/uplb-tools.png" alt="" width="24" height="28" />{/snippet}
+            </SettingsRow>
+          </SettingsSection>
+
           <section class="app-menu__group" aria-label="Settings">
             <SettingsRow
               icon={SettingsIcon}
@@ -542,20 +562,6 @@
               href={DISCORD_URL}
               external
             />
-            <SettingsRow
-              icon={Globe}
-              label="GradeSim"
-              href={GRADESIM_URL}
-              external
-            />
-            <SettingsRow
-              icon={Globe}
-              label="UPLB Tools"
-              href={UPLB_TOOLS_URL}
-              external
-            >
-              {#snippet leading()}<img src="/uplb-tools.png" alt="" width="24" height="28" />{/snippet}
-            </SettingsRow>
           </SettingsSection>
 
           <SettingsSection variant="list" title="About">
@@ -711,7 +717,7 @@
   .app-menu__group {
     display: flex;
     flex-direction: column;
-    padding: 0.25rem 0;
+    padding: 0.5rem 0;
   }
 
   .app-menu__appearance {
@@ -727,7 +733,7 @@
   .app-menu__appearance-label {
     display: inline-flex;
     align-items: center;
-    gap: 1rem;
+    gap: 0.75rem;
     font-size: 1rem;
     color: var(--theme-text, hsl(5 20% 18%));
   }
@@ -755,7 +761,7 @@
     display: flex;
     align-items: center;
     min-height: 0;
-    padding: 0.5rem 1rem 1rem;
+    padding: 0.75rem 1rem 1rem;
     font-size: 0.875rem;
     color: var(--theme-text-2, hsl(0, 0%, 40%));
   }

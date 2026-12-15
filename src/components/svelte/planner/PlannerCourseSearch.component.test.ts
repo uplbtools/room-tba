@@ -69,9 +69,11 @@ describe("PlannerCourseSearch", () => {
     plannerStore.activePlanIdByTerm = {};
   });
 
-  test("starts with a search hint instead of listing the whole term", async () => {
+  test("starts empty instead of listing the whole term", async () => {
     render(PlannerCourseSearch);
-    expect(screen.getByText(/Type a course code/)).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Browse all courses" }),
+    ).toBeVisible();
     expect(screen.queryByRole("button", { name: /CMSC 12/ })).toBeNull();
     await fireEvent.click(
       screen.getByRole("button", { name: "Browse all courses" }),

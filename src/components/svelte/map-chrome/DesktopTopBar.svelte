@@ -1,7 +1,9 @@
 <script lang="ts">
   import { sidebarStore } from "@lib/store.svelte";
   import AppMenu from "../status-bar/AppMenu.svelte";
-  import { UPLB_TOOLS_URL } from "@constants/community-links";
+  import { GRADESIM_URL, UPLB_TOOLS_URL } from "@constants/community-links";
+  import GraduationCap from "@lucide/svelte/icons/graduation-cap";
+  import ArrowUpRight from "@lucide/svelte/icons/arrow-up-right";
   import ThemeSwitch from "../ThemeSwitch.svelte";
 
   type NavId = "map" | "planner" | "finals";
@@ -41,7 +43,23 @@
     <span class="desktop-top-bar__title">Room TBA</span>
   </button>
 
-  <a class="family" href={UPLB_TOOLS_URL} target="_blank" rel="noopener"><img src="/uplb-tools.png" alt="" width="18" height="22" />by UPLB Tools</a>
+  <div class="desktop-top-bar__ecosystem">
+    <a class="family" href={UPLB_TOOLS_URL} target="_blank" rel="noopener">
+      <img src="/uplb-tools.png" alt="" width="18" height="22" />
+      <span>by UPLB Tools</span>
+    </a>
+    <a
+      class="desktop-top-bar__gradesim"
+      href={GRADESIM_URL}
+      target="_blank"
+      rel="noopener"
+      title="Open Elbi GradeSim to plan grades and compute GWA"
+    >
+      <GraduationCap size={14} aria-hidden="true" />
+      <span>GradeSim</span>
+      <ArrowUpRight size={13} aria-hidden="true" />
+    </a>
+  </div>
   <nav class="desktop-top-bar__nav" aria-label="Primary">
     {#each links as link (link.id)}
       <button
@@ -62,8 +80,57 @@
 </header>
 
 <style>
-  .family { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; margin-right: auto; color: var(--theme-text); font: inherit; font-size: 0.75rem; text-decoration: none; }
-  .family img { object-fit: contain; }
+  .desktop-top-bar__ecosystem {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-right: auto;
+    min-width: 0;
+  }
+
+  .family {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2rem;
+    padding: 0.25rem 0;
+    color: var(--theme-text);
+    font: inherit;
+    font-size: 0.75rem;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .family img {
+    object-fit: contain;
+  }
+
+  .desktop-top-bar__gradesim {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 2rem;
+    padding: 0.25rem 0.75rem;
+    border: 1px solid var(--theme-accent-border, hsl(5 40% 80%));
+    border-radius: 999px;
+    background: var(--theme-surface, #fff);
+    color: var(--theme-accent-text, #7e272c);
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .desktop-top-bar__gradesim:hover,
+  .desktop-top-bar__gradesim:focus-visible {
+    background: var(--theme-accent-soft, #feeaea);
+  }
+
+  .desktop-top-bar__gradesim:focus-visible {
+    outline: 2px solid var(--theme-accent-text, #7e272c);
+    outline-offset: 2px;
+  }
   .desktop-top-bar {
     pointer-events: auto;
     display: flex;
@@ -111,13 +178,13 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: flex-end;
-    gap: 4px;
+    gap: 0.25rem;
     min-width: 0;
   }
 
   .desktop-top-bar__link {
     margin: 0;
-    padding: 0.45rem clamp(0.5rem, 0.9vw, 0.75rem);
+    padding: 0.5rem 0.75rem;
     border: none;
     border-radius: 10px;
     background: transparent;
