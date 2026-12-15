@@ -1,0 +1,48 @@
+name: Wrong room code
+description: Duplicate, misspelled, or inconsistent room code (spacing, case, separators)
+title: "[DATA] Room code: "
+labels:
+  - data
+body:
+  - type: markdown
+    value: |
+      **No pull request required.** Maintainers triage these reports into [#161 (duplicate detection and room code normalization)](https://github.com/uplbtools/room-tba/issues/161).
+
+      Examples: `ABC 162a` vs `ABC162a`, `AFBED Physlab` vs `AFBED PHYSLAB`, `AFBED_LR1` vs `AFBED LR1`, or a combined code like `ASI B-126 / ASI 333`.
+  - type: input
+    id: room_code_seen
+    attributes:
+      label: Room code as shown in the app
+      description: Copy it exactly, including spaces, case, and punctuation
+      placeholder: ABC162a
+    validations:
+      required: true
+  - type: input
+    id: room_code_expected
+    attributes:
+      label: Correct or matching room code
+      description: The code it should be, or the other spelling it duplicates
+      placeholder: ABC 162a
+    validations:
+      required: true
+  - type: dropdown
+    id: problem_type
+    attributes:
+      label: What kind of problem is it?
+      options:
+        - Duplicate (same room, different spelling)
+        - Typo or wrong code
+        - Combined codes in one entry
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: building
+    attributes:
+      label: Building (optional)
+      placeholder: PSLH
+  - type: textarea
+    id: verified
+    attributes:
+      label: How did you verify?
+      description: Door sign, SAIS/CRS listing, org page, photo, etc. Links to the affected pages help.

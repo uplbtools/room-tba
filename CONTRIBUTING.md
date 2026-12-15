@@ -23,7 +23,8 @@ Use this when a schedule, pin, direction, or building name is wrong.
 
 1. **In the app:** open the room or building → **Suggest an edit** (if you have contributor access).
 2. **On GitHub:** [New data correction issue](https://github.com/uplbtools/room-tba/issues/new?template=data_correction.yml).
-3. **Chat:** [Discord](https://discord.uplbtools.me) or [Messenger](https://messenger.uplbtools.me/contribute) if GitHub is awkward.
+3. **Wrong or duplicate room code:** [New room code report](https://github.com/uplbtools/room-tba/issues/new?template=room_code_report.yml) (maintainers triage these into [#161](https://github.com/uplbtools/room-tba/issues/161)).
+4. **Chat:** [Discord](https://discord.uplbtools.me) or [Messenger](https://messenger.uplbtools.me/contribute) if GitHub is awkward.
 
 Include:
 
