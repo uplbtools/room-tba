@@ -10,6 +10,8 @@ body:
 
       Prefer the [in-app suggest flow](https://room-tba.uplb.tools) if you have contributor access.
 
+      Auditing many building pins at once? Use the [pin audit batch template](https://github.com/uplbtools/room-tba/issues/new?template=pin_audit_batch.yml) and [spreadsheet](https://github.com/uplbtools/room-tba/blob/staging/src/lib/data/building-pin-audit-template.csv) instead.
+
       Collecting **campus gate coordinates** for a batch? Use the [gate coordinates spreadsheet workflow](https://github.com/uplbtools/room-tba/blob/staging/CONTRIBUTING.md#campus-gate-coordinates) instead.
   - type: dropdown
     id: entity_type
