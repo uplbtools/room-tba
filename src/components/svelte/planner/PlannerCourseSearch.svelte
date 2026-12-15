@@ -474,6 +474,8 @@
     align-items: flex-start;
     gap: 0.5rem;
     padding: 0.25rem 0.125rem;
+    min-height: 0;
+    overflow-y: auto;
   }
 
   .course-search__hint {
@@ -777,7 +779,8 @@
       min-height: auto;
     }
 
-    .course-search__list {
+    .course-search__list,
+    .course-search__empty {
       overflow-y: visible;
     }
 

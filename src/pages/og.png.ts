@@ -23,6 +23,8 @@ function h(
 const WIDTH = 1200;
 const HEIGHT = 630;
 const WHITE = "#ffffff";
+const DEFAULT_HOME_TITLE = "UPLB campus map and room finder";
+const DEFAULT_HOME_SUBTITLE = "Find UPLB rooms and plan your classes";
 
 let fontPromise: Promise<ArrayBuffer> | null = null;
 // A static Inter weight (no fvar table) — satori/@vercel/og crash on variable
@@ -42,11 +44,14 @@ function clamp(value: string | null, max: number): string {
 
 export const GET: APIRoute = async ({ url }) => {
   // Exact-URL content is passed by the page: t=title, s=subtitle, k=kicker.
-  // No title param means a page that did not name itself (the homepage).
-  // The wordmark badge already brands the card, so repeating "Room TBA" as
-  // the headline made it appear three times: site name, badge, headline.
-  const title = clamp(url.searchParams.get("t"), 90);
-  const subtitle = clamp(url.searchParams.get("s"), 96);
+  // No title param means the homepage, which gets a clean default headline and
+  // subtitle instead of an empty bottom card.
+  const rawTitle = clamp(url.searchParams.get("t"), 90);
+  const rawSubtitle = clamp(url.searchParams.get("s"), 96);
+  const title = rawTitle || DEFAULT_HOME_TITLE;
+  const subtitle = rawTitle
+    ? rawSubtitle
+    : rawSubtitle || DEFAULT_HOME_SUBTITLE;
   const kicker = clamp(url.searchParams.get("k"), 40);
 
   let font: ArrayBuffer;
@@ -120,22 +125,49 @@ export const GET: APIRoute = async ({ url }) => {
             style: {
               display: "flex",
               alignItems: "center",
-              gap: 18,
-              padding: "10px 14px",
-              backgroundColor: "rgba(28, 8, 7, 0.62)",
-              borderRadius: 18,
-              fontSize: 32,
-              fontWeight: 700,
-              letterSpacing: "-0.02em",
-              color: WHITE,
+              gap: 14,
             },
           },
-          h("img", {
-            src: new URL("/logo.png", url.origin).toString(),
-            width: 50,
-            height: 50,
-          }),
-          "Room TBA",
+          h(
+            "div",
+            {
+              style: {
+                display: "flex",
+                alignItems: "center",
+                gap: 18,
+                padding: "10px 14px",
+                backgroundColor: "rgba(28, 8, 7, 0.62)",
+                borderRadius: 18,
+                fontSize: 32,
+                fontWeight: 700,
+                letterSpacing: "-0.02em",
+                color: WHITE,
+              },
+            },
+            h("img", {
+              src: new URL("/logo.png", url.origin).toString(),
+              width: 50,
+              height: 50,
+            }),
+            "Room TBA",
+          ),
+          h(
+            "div",
+            {
+              style: {
+                display: "flex",
+                alignItems: "center",
+                padding: "10px 18px",
+                backgroundColor: "rgba(28, 8, 7, 0.54)",
+                borderRadius: 999,
+                fontSize: 22,
+                fontWeight: 600,
+                letterSpacing: "-0.01em",
+                color: "rgba(255, 255, 255, 0.88)",
+              },
+            },
+            "by uplb.tools",
+          ),
         ),
         kicker
           ? h(
