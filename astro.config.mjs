@@ -30,12 +30,8 @@ export default defineConfig({
     svelte(),
     clientBuildHashIntegration(),
     AstroPWA({
-      // One-release forced update; revert to "prompt" and drop skipWaiting, clientsClaim, importScripts after release.
-      registerType: "autoUpdate",
+      registerType: "prompt",
       workbox: {
-        skipWaiting: true,
-        clientsClaim: true,
-        importScripts: ["/sw-reload-clients.js"],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         // The Vercel adapter otherwise points globDirectory at dist/server,
         // so nothing client-side gets precached and the app can't load
@@ -62,7 +58,6 @@ export default defineConfig({
         // instead, via the runtimeCaching rule below.
         globIgnores: [
           "**/desktop-only*",
-          "sw-reload-clients.js",
           // Photos and share images, not needed to boot.
           "developers/**",
           "contributors/**",
