@@ -77,6 +77,7 @@ Use this when you can test the live or staging app on a real device.
 
 1. [New campus QA issue](https://github.com/uplbtools/room-tba/issues/new?template=campus_qa.yml)
 2. Label `qa` is applied automatically.
+3. Add a screenshot if you can: [docs/qa-screenshots.md](docs/qa-screenshots.md).
 
 Helpful checks: search a room you know, open schedules for the current term, try offline mode after loading once, check layout at narrow phone width.
 
