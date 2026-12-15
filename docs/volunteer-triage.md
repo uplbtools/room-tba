@@ -52,4 +52,5 @@ gh pr list --state open --base staging
 
 - [Issue hygiene](issue-hygiene.md)
 - [Volunteer triage](volunteer-triage.md)
+- [Batch building pin audit](../CONTRIBUTING.md#batch-building-pin-audit) — [`src/lib/data/building-pin-audit-template.csv`](../src/lib/data/building-pin-audit-template.csv) + [batch issue template](https://github.com/uplbtools/room-tba/issues/new?template=pin_audit_batch.yml) ([#228](https://github.com/uplbtools/room-tba/issues/228))
 - [Campus gate coordinates](../CONTRIBUTING.md#campus-gate-coordinates) — [`data/campus-gate-coordinates-template.csv`](../data/campus-gate-coordinates-template.csv) + [batch issue template](https://github.com/uplbtools/room-tba/issues/new?template=gate_coordinates_batch.yml) ([#249](https://github.com/uplbtools/room-tba/issues/249) / [#157](https://github.com/uplbtools/room-tba/issues/157))

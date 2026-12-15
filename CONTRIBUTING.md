@@ -7,6 +7,7 @@ Thanks for helping UPLB students find rooms. You do **not** need to clone this r
 | Path | Who | What to do | Open a PR? |
 | ------------------------------------------------------------------------------------------------------------ | ----------------- | --------------------------------------- | ---------- |
 | [Report wrong data](#report-wrong-data) | Anyone on campus | File a data issue or use in-app suggest | No |
+| [Batch pin audit](#batch-building-pin-audit) | Data volunteers | Fill pin audit spreadsheet, file batch issue | No |
 | [Campus gate coordinates](#campus-gate-coordinates) | Data volunteers | Fill gate spreadsheet, file batch issue | No |
 | [Campus QA](#campus-qa) | Testers | Verify the app on your phone | No |
 | [Developers](#developers-no-ai-required) | Coders | Branch, code, PR to `staging` | Yes |
@@ -35,6 +36,17 @@ Include:
 **You do not need to open a pull request.** Someone else will ship the fix and reply on the issue.
 
 Approved suggest-edits for campus map entities (buildings, rooms, pins, and similar fields) are licensed **[CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/)**. Class schedules imported from AMIS/CRS are not re-licensed that way. Details: [Terms — Data licenses](https://room-tba.uplb.tools/terms#data-licenses).
+
+### Batch building pin audit
+
+Use this when you are checking many building map pins at once.
+
+1. Download [`src/lib/data/building-pin-audit-template.csv`](src/lib/data/building-pin-audit-template.csv) from this repo.
+2. Copy it into Google Sheets: [sheets.new](https://sheets.new) → **File → Import → Upload**. One row per building. Delete the two `EXAMPLE` rows.
+3. For each building, search it in the app and compare the pin with where you stand or satellite view. Set `pin_status` to `ok`, `wrong`, `missing`, or `not_found`. If the pin is wrong, put the correct coordinates in `verified_lat` / `verified_lon` and say how you checked in `verified_how`. Spell `building_name` as the app search shows it.
+4. Open a [Building pin audit (batch)](https://github.com/uplbtools/room-tba/issues/new?template=pin_audit_batch.yml) issue. Share the Sheet (anyone with the link can view) or attach the CSV export.
+
+**You do not need to open a pull request.** A developer imports verified fixes from your sheet.
 
 ---
 
