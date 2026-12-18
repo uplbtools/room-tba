@@ -383,7 +383,9 @@
 </script>
 
 {#snippet diffValue(text: string | null, id: number | undefined)}
-	{text ?? '—'}{#if id != null}<small class="entity-review-diff-id">#{id}</small>{/if}
+	{text ?? '—'}{#if id != null}<small
+			class="entity-review-diff-id ml-1 text-[0.6875rem] font-normal">#{id}</small
+		>{/if}
 {/snippet}
 
 {#if adminAuthStore.canReview}
@@ -396,10 +398,12 @@
 		</div>
 
 		{#if proposalsStore.proposals.length > 0}
-			<p class="entity-review-shortcuts">
+			<p class="entity-review-shortcuts m-0 mb-2 flex flex-wrap gap-x-2.5 gap-y-1 text-[0.75rem]">
 				{#each REVIEW_SHORTCUT_HINTS as hint (hint.keys)}
-					<span class="entity-review-shortcut">
-						<kbd>{hint.keys}</kbd>
+					<span class="inline-flex items-center gap-1 whitespace-nowrap">
+						<kbd class="rounded-sm px-[0.3rem] py-[0.05rem] text-[0.6875rem] font-bold"
+							>{hint.keys}</kbd
+						>
 						{hint.description}
 					</span>
 				{/each}
@@ -407,15 +411,22 @@
 		{/if}
 
 		{#if heldApproval}
-			<div class="entity-review-undo" role="status">
-				<span class="entity-review-undo-text">
+			<div
+				class="entity-review-undo mb-2 flex flex-wrap items-center justify-between gap-1.5 rounded-lg px-[0.6rem] py-[0.4rem] text-[0.8125rem]"
+				role="status"
+			>
+				<span class="min-w-0">
 					Approved <strong>{heldApproval.label}</strong>, publishing in {undoSecondsLeft}s
 				</span>
-				<div class="entity-review-undo-actions">
-					<button type="button" onclick={undoHeldApproval}>Undo</button>
+				<div class="entity-review-undo-actions flex shrink-0 gap-1">
 					<button
 						type="button"
-						class="entity-review-undo-now"
+						class="cursor-pointer rounded-full px-[0.65rem] py-1"
+						onclick={undoHeldApproval}>Undo</button
+					>
+					<button
+						type="button"
+						class="entity-review-undo-now cursor-pointer rounded-full px-[0.65rem] py-1"
 						onclick={() => void commitHeldApproval()}
 					>
 						Publish now
@@ -431,8 +442,12 @@
 		{:else if proposalsStore.proposals.length === 0}
 			<p class="entity-review-empty">There are no pending suggestions.</p>
 		{:else}
-			<div class="entity-review-batch">
-				<label class="entity-review-select-all">
+			<div
+				class="entity-review-batch mb-2 flex flex-wrap items-center justify-between gap-1.5 rounded-lg px-2 py-1.5"
+			>
+				<label
+					class="entity-review-select-all inline-flex min-w-0 cursor-pointer items-center gap-1.5 text-[0.8rem] font-semibold"
+				>
 					<input
 						type="checkbox"
 						checked={allSelected}
@@ -440,14 +455,14 @@
 						aria-label="Select all"
 					/>
 					Select all
-					<span class="entity-review-selected-count">
+					<span class="entity-review-selected-count font-medium">
 						{selectedIds.size} selected
 					</span>
 				</label>
-				<div class="entity-review-batch-actions">
+				<div class="entity-review-batch-actions flex flex-wrap gap-1">
 					<button
 						type="button"
-						class="entity-review-batch-approve"
+						class="entity-review-batch-approve cursor-pointer rounded-full px-[0.6rem] py-[0.3rem] disabled:cursor-not-allowed disabled:opacity-50"
 						disabled={selectedIds.size === 0 || batchRunning}
 						onclick={() => runBatch('approve')}
 					>
@@ -455,6 +470,7 @@
 					</button>
 					<button
 						type="button"
+						class="cursor-pointer rounded-full px-[0.6rem] py-[0.3rem] disabled:cursor-not-allowed disabled:opacity-50"
 						disabled={selectedIds.size === 0 || batchRunning}
 						onclick={() => (bulkAction = 'request-changes')}
 					>
@@ -462,7 +478,7 @@
 					</button>
 					<button
 						type="button"
-						class="entity-review-batch-reject"
+						class="entity-review-batch-reject cursor-pointer rounded-full px-[0.6rem] py-[0.3rem] disabled:cursor-not-allowed disabled:opacity-50"
 						disabled={selectedIds.size === 0 || batchRunning}
 						onclick={() => (bulkAction = 'reject')}
 					>
@@ -472,7 +488,7 @@
 			</div>
 
 			{#if bulkAction}
-				<div class="entity-review-bulk-note">
+				<div class="entity-review-bulk-note mb-2 rounded-lg p-2">
 					<EntityEditorFormField
 						label={`Note for ${selectedIds.size} selected`}
 						inputId="proposal-bulk-note"
@@ -510,11 +526,13 @@
 				</div>
 			{/if}
 
-			<ul class="entity-review-list">
+			<ul class="entity-review-list max-h-[22rem]">
 				{#each groups as group (group.submitterName)}
-					<li class="entity-review-group">
-						<div class="entity-review-group-head">
-							<label class="entity-review-select-all">
+					<li class="flex flex-col gap-1">
+						<div class="flex flex-wrap items-center justify-between gap-1 px-0.5 pt-0.5 pb-0">
+							<label
+								class="entity-review-select-all inline-flex min-w-0 cursor-pointer items-center gap-1.5 text-[0.8rem] font-semibold"
+							>
 								<input
 									type="checkbox"
 									checked={groupSelected(group.proposals)}
@@ -529,29 +547,35 @@
 							</span>
 						</div>
 
-						<ul class="entity-review-list entity-review-sublist">
+						<ul class="entity-review-list entity-review-sublist max-h-[22rem]">
 							{#each group.proposals as proposal (proposal.id)}
 								{@const diffs = diffsFor(proposal)}
 								{@const stale = isStale(proposal)}
 								{@const pinChange = proposalPinChange(proposal)}
 								<li
-									class="entity-review-item"
+									class={[
+										'entity-review-item',
+										focusedProposal?.id === proposal.id && 'outline-offset-1'
+									]}
 									class:entity-review-item--focused={focusedProposal?.id === proposal.id}
 									data-proposal-row={proposal.id}
 								>
-									<div class="entity-review-row">
+									<div class="entity-review-row flex min-w-0 items-start gap-1.5">
 										<input
 											type="checkbox"
+											class="mt-[0.3rem] shrink-0"
 											checked={selectedIds.has(proposal.id)}
 											onchange={() => toggleSelected(proposal.id)}
 											aria-label={`Select ${proposal.entityLabel} for batch review`}
 										/>
-										<details bind:open={openById[proposal.id]}>
-											<summary>
+										<details class="min-w-0 flex-1" bind:open={openById[proposal.id]}>
+											<summary
+												class="flex cursor-pointer flex-wrap items-baseline gap-x-1.5 gap-y-1 rounded-md px-0 py-0.5 focus-visible:outline-offset-2"
+											>
 												<span class="entity-review-entity">
 													{proposal.entityLabel}
 												</span>
-												<span class="entity-review-summary-meta">
+												<span class="entity-review-summary-meta text-[0.75rem]">
 													{proposal.entityType} · {diffs.length} field{diffs.length === 1
 														? ''
 														: 's'}
@@ -560,16 +584,25 @@
 													{/if}
 												</span>
 												{#if proposal.status === 'needs_changes'}
-													<span class="entity-review-badge">needs changes</span>
+													<span
+														class="entity-review-badge rounded-full px-[0.3125rem] py-0 text-[0.6875rem] font-bold"
+														>needs changes</span
+													>
 												{/if}
 												{#if stale}
-													<span class="entity-review-badge stale">stale</span>
+													<span
+														class="entity-review-badge stale rounded-full px-[0.3125rem] py-0 text-[0.6875rem] font-bold"
+														>stale</span
+													>
 												{/if}
 											</summary>
 
 											{#if openById[proposal.id]}
 												{#if stale}
-													<p class="entity-review-stale" role="alert">
+													<p
+														class="entity-review-stale mx-0 my-[0.35rem] rounded-md px-2 py-[0.35rem] text-[0.8rem] leading-[1.35]"
+														role="alert"
+													>
 														Published data changed since this was submitted. Compare carefully,
 														because approving may conflict.
 													</p>
@@ -577,12 +610,16 @@
 
 												<ul class="entity-review-changes">
 													{#each diffs as diff (diff.field)}
-														<li class="entity-review-diff">
-															<span class="entity-review-diff-label">{diff.label}</span>
-															<span class="entity-review-diff-values">
+														<li
+															class="flex flex-wrap gap-x-2 gap-y-[0.15rem] text-[0.85rem] leading-[1.4]"
+														>
+															<span class="font-semibold">{diff.label}</span>
+															<span class="inline-flex min-w-0 flex-wrap gap-[0.35rem]">
 																<span
-																	class="entity-review-diff-old"
-																	class:entity-review-diff-before={diff.before != null}
+																	class={[
+																		'entity-review-diff-old wrap-anywhere',
+																		diff.before != null && 'line-through'
+																	]}
 																>
 																	{#if proposal.currentValues == null && proposal.entityType.startsWith('create_')}
 																		New entry
@@ -591,7 +628,7 @@
 																	{/if}
 																</span>
 																<span aria-hidden="true">→</span>
-																<span class="entity-review-diff-after">
+																<span class="font-semibold wrap-anywhere">
 																	{@render diffValue(diff.after, diff.afterId)}
 																</span>
 															</span>
@@ -600,10 +637,10 @@
 												</ul>
 
 												{#if pinChange}
-													<div class="entity-review-preview">
+													<div class="mx-0 mt-1.5 mb-0">
 														<button
 															type="button"
-															class="entity-review-preview-toggle"
+															class="entity-review-preview-toggle cursor-pointer rounded-full px-[0.55rem] py-[0.2rem]"
 															aria-expanded={previewOpenById[proposal.id] === true}
 															onclick={() =>
 																(previewOpenById[proposal.id] = !previewOpenById[proposal.id])}
@@ -617,12 +654,18 @@
                                    review modal's bundle for reviewers who never
                                    ask for a preview. -->
 															{#await import('#lib/components/editor/ProposalPinPreview.svelte')}
-																<p class="entity-review-preview-loading">Loading map preview…</p>
+																<p
+																	class="entity-review-preview-loading mx-0 mt-1.5 mb-0 text-[0.8rem]"
+																>
+																	Loading map preview…
+																</p>
 															{:then previewModule}
 																{@const Preview = previewModule.default}
 																<Preview change={pinChange} label={proposal.entityLabel} />
 															{:catch}
-																<p class="entity-review-preview-loading">
+																<p
+																	class="entity-review-preview-loading mx-0 mt-1.5 mb-0 text-[0.8rem]"
+																>
 																	Map preview couldn't load.
 																</p>
 															{/await}
@@ -631,7 +674,9 @@
 												{/if}
 
 												{#if bundledRoomsSummary(proposal.entityType as ProposalEntityType, proposal.proposedPatch as Record<string, unknown>)}
-													<p class="entity-review-bundled">
+													<p
+														class="mx-0 mt-[0.35rem] mb-0 text-[0.85rem] leading-[1.35] font-semibold"
+													>
 														{bundledRoomsSummary(
 															proposal.entityType as ProposalEntityType,
 															proposal.proposedPatch as Record<string, unknown>
@@ -640,7 +685,9 @@
 												{/if}
 
 												{#if proposal.submitterNote}
-													<p class="entity-review-submitter-note">
+													<p
+														class="entity-review-submitter-note mx-0 mt-1.5 mb-0 rounded-md px-2 py-[0.35rem] text-[0.8125rem] leading-[1.4]"
+													>
 														<strong>Note from {proposal.submitterName}:</strong>
 														{proposal.submitterNote}
 													</p>
@@ -712,68 +759,30 @@
 
 <style>
 	.entity-review-shortcuts {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.25rem 0.625rem;
-		margin: 0 0 0.5rem;
-		font-size: 0.75rem;
 		color: var(--theme-text-muted, hsl(0, 0%, 42%));
 	}
 
-	.entity-review-shortcut {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.25rem;
-		white-space: nowrap;
-	}
-
 	.entity-review-shortcuts kbd {
-		padding: 0.05rem 0.3rem;
 		border: 1px solid var(--theme-border, hsl(0, 0%, 80%));
 		border-bottom-width: 2px;
-		border-radius: 4px;
 		background: var(--theme-surface, hsl(0, 0%, 98%));
 		font-family: inherit;
-		font-size: 0.6875rem;
-		font-weight: 700;
 		color: var(--theme-text-2, hsl(0, 0%, 28%));
 	}
 
 	.entity-review-undo {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		flex-wrap: wrap;
-		gap: 0.375rem;
-		margin-bottom: 0.5rem;
-		padding: 0.4rem 0.6rem;
 		border: 1px solid hsl(140, 40%, 70%);
-		border-radius: 8px;
 		background: hsl(140, 50%, 96%);
-		font-size: 0.8125rem;
 		color: hsl(140, 60%, 18%);
 	}
 
-	.entity-review-undo-text {
-		min-width: 0;
-	}
-
-	.entity-review-undo-actions {
-		display: flex;
-		flex-shrink: 0;
-		gap: 0.25rem;
-	}
-
 	.entity-review-undo-actions button {
-		padding: 0.25rem 0.65rem;
 		border: 1px solid hsl(140, 35%, 55%);
-		border-radius: 999px;
 		background: var(--theme-surface, white);
 		color: hsl(140, 60%, 20%);
 		font: inherit;
 		font-size: 0.75rem;
 		font-weight: 700;
-		cursor: pointer;
 	}
 
 	.entity-review-undo-actions button:hover {
@@ -788,23 +797,15 @@
 	.entity-review-item--focused {
 		border-radius: 6px;
 		outline: 2px solid var(--theme-accent-text, hsl(5, 53%, 40%));
-		outline-offset: 1px;
-	}
-
-	.entity-review-preview {
-		margin: 0.375rem 0 0;
 	}
 
 	.entity-review-preview-toggle {
-		padding: 0.2rem 0.55rem;
 		border: 1px solid var(--theme-border, hsl(0, 0%, 78%));
-		border-radius: 999px;
 		background: var(--theme-surface, white);
 		color: var(--theme-text, hsl(0, 0%, 22%));
 		font: inherit;
 		font-size: 0.75rem;
 		font-weight: 700;
-		cursor: pointer;
 	}
 
 	.entity-review-preview-toggle:hover {
@@ -812,45 +813,21 @@
 	}
 
 	.entity-review-preview-loading {
-		margin: 0.375rem 0 0;
-		font-size: 0.8rem;
 		color: var(--theme-text-muted, hsl(0, 0%, 40%));
 	}
 
 	.entity-review-batch {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		flex-wrap: wrap;
-		gap: 0.375rem;
-		margin-bottom: 0.5rem;
-		padding: 0.375rem 0.5rem;
 		border: 1px solid var(--theme-border, hsl(0, 0%, 88%));
-		border-radius: 8px;
 		background: var(--theme-surface, hsl(0, 0%, 98%));
 	}
 
-	.entity-review-batch-actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.25rem;
-	}
-
 	.entity-review-batch-actions button {
-		padding: 0.3rem 0.6rem;
 		border: 1px solid var(--theme-border, hsl(0, 0%, 78%));
-		border-radius: 999px;
 		background: var(--theme-surface, white);
 		color: var(--theme-text, hsl(0, 0%, 16%));
 		font: inherit;
 		font-size: 0.8rem;
 		font-weight: 700;
-		cursor: pointer;
-	}
-
-	.entity-review-batch-actions button:disabled {
-		opacity: 0.5;
-		cursor: not-allowed;
 	}
 
 	.entity-review-batch-actions .entity-review-batch-approve {
@@ -869,96 +846,34 @@
 	}
 
 	.entity-review-select-all {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.375rem;
-		font-size: 0.8rem;
-		font-weight: 600;
 		color: var(--theme-text-2, hsl(0, 0%, 30%));
-		cursor: pointer;
-		min-width: 0;
 	}
 
 	.entity-review-selected-count {
-		font-weight: 500;
 		color: var(--theme-text-muted, hsl(0, 0%, 42%));
 	}
 
 	.entity-review-bulk-note {
-		margin-bottom: 0.5rem;
-		padding: 0.5rem;
 		border: 1px solid var(--theme-border, hsl(0, 0%, 88%));
-		border-radius: 8px;
 	}
 
-	.entity-review-group {
-		display: flex;
-		flex-direction: column;
-		gap: 0.25rem;
-	}
-
-	.entity-review-group-head {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		flex-wrap: wrap;
-		gap: 0.25rem;
-		padding: 0.125rem 0.125rem 0;
-	}
-
+	/* The global .entity-review-list sets overflow-y: auto, which a utility
+	   could not override. */
 	.entity-review-sublist {
-		max-height: none;
 		overflow: visible;
-	}
-
-	.entity-review-list {
-		max-height: 22rem;
-	}
-
-	.entity-review-row {
-		display: flex;
-		align-items: flex-start;
-		gap: 0.375rem;
-		min-width: 0;
-	}
-
-	.entity-review-row > input {
-		margin-top: 0.3rem;
-		flex-shrink: 0;
-	}
-
-	.entity-review-row > details {
-		flex: 1;
-		min-width: 0;
-	}
-
-	.entity-review-row summary {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: baseline;
-		gap: 0.25rem 0.375rem;
-		cursor: pointer;
-		padding: 0.125rem 0;
-		border-radius: 0.375rem;
 	}
 
 	.entity-review-row summary:focus-visible {
 		outline: 2px solid var(--theme-accent-text, hsl(5, 53%, 40%));
-		outline-offset: 2px;
 	}
 
 	.entity-review-summary-meta {
-		font-size: 0.75rem;
 		color: var(--theme-text-muted, hsl(0, 0%, 40%));
 	}
 
 	.entity-review-badge {
-		padding: 0 0.3125rem;
-		border-radius: 999px;
 		background: var(--theme-surface-2, hsl(0, 0%, 92%));
 		color: var(--theme-text-2, hsl(0, 0%, 25%));
-		font-size: 0.6875rem;
-		font-weight: 700;
 	}
 
 	.entity-review-badge.stale {
@@ -969,71 +884,22 @@
 	/* Matches .entity-review-stale's shape so the two reviewer callouts read as
      one family. */
 	.entity-review-submitter-note {
-		margin: 0.375rem 0 0;
-		padding: 0.35rem 0.5rem;
 		border: 1px solid hsl(210, 45%, 82%);
-		border-radius: 6px;
 		background: hsl(210, 60%, 97%);
-		font-size: 0.8125rem;
-		line-height: 1.4;
 		color: hsl(210, 40%, 22%);
 	}
 
-	.entity-review-bundled {
-		margin: 0.35rem 0 0;
-		font-size: 0.85rem;
-		font-weight: 600;
-		line-height: 1.35;
-	}
-
 	.entity-review-stale {
-		margin: 0.35rem 0;
-		padding: 0.35rem 0.5rem;
-		border-radius: 6px;
 		background: hsl(40 90% 92%);
 		border: 1px solid hsl(40 70% 70%);
 		color: hsl(30 60% 25%);
-		font-size: 0.8rem;
-		line-height: 1.35;
-	}
-
-	.entity-review-diff {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.15rem 0.5rem;
-		font-size: 0.85rem;
-		line-height: 1.4;
-	}
-
-	.entity-review-diff-label {
-		font-weight: 600;
-	}
-
-	.entity-review-diff-values {
-		display: inline-flex;
-		flex-wrap: wrap;
-		gap: 0.35rem;
-		min-width: 0;
 	}
 
 	.entity-review-diff-old {
 		color: var(--theme-text-muted, hsl(0 0% 45%));
-		overflow-wrap: anywhere;
-	}
-
-	.entity-review-diff-before {
-		text-decoration: line-through;
-	}
-
-	.entity-review-diff-after {
-		font-weight: 600;
-		overflow-wrap: anywhere;
 	}
 
 	.entity-review-diff-id {
-		margin-left: 0.25rem;
-		font-weight: 400;
-		font-size: 0.6875rem;
 		color: var(--theme-text-muted, hsl(0, 0%, 50%));
 	}
 </style>

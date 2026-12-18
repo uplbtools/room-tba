@@ -48,16 +48,20 @@
 	}
 </script>
 
-<div class="invite-card">
+<div class="mx-auto my-0 flex max-w-[24rem] flex-col gap-3">
 	{#if !token || !invite}
 		<EntityEditorMessage
 			variant="error"
 			message="This invite link is invalid, already used, or expired. Ask the admin who invited you for a new one."
 		/>
-		<a class="invite-link" href="/map">Back to Room TBA</a>
+		<a class="invite-link self-start font-semibold underline underline-offset-2" href="/map"
+			>Back to Room TBA</a
+		>
 	{:else if done}
 		<EntityEditorMessage variant="success" message="Your account is ready and you're signed in." />
-		<a class="invite-link" href="/map">Open the map</a>
+		<a class="invite-link self-start font-semibold underline underline-offset-2" href="/map"
+			>Open the map</a
+		>
 	{:else}
 		<p>
 			You were invited as <strong>{invite.role}</strong> with <strong>{invite.email}</strong>.
@@ -128,18 +132,7 @@
 </div>
 
 <style>
-	.invite-card {
-		max-width: 24rem;
-		margin: 0 auto;
-		display: flex;
-		flex-direction: column;
-		gap: 0.75rem;
-	}
 	.invite-link {
-		align-self: flex-start;
 		color: var(--theme-accent-text, hsl(5, 53%, 32%));
-		font-weight: 600;
-		text-decoration: underline;
-		text-underline-offset: 2px;
 	}
 </style>

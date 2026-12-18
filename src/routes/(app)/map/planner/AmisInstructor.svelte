@@ -24,11 +24,7 @@
 	data-dd-privacy="hidden"
 ></span>
 {#if initials}
-	<span class="amis-initials block text-[0.8125rem] leading-normal">{initials}</span>
+	<span class="block text-[0.8125rem] leading-normal [.amis-instructor:not(:empty)+&]:hidden"
+		>{initials}</span
+	>
 {/if}
-
-<style>
-	.amis-instructor:not(:empty) + .amis-initials {
-		display: none;
-	}
-</style>

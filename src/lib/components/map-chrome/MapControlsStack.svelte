@@ -73,14 +73,16 @@
 </script>
 
 <div
-	class="map-controls-stack"
-	class:map-controls-stack--mobile={hideCompass}
+	class={[
+		'pointer-events-auto flex flex-col items-center',
+		hideCompass ? 'gap-2 [--map-ctrl-size:2.75rem] [--map-ctrl-zoom-h:5.5rem]' : 'gap-1.5'
+	]}
 	aria-label="Map controls"
 >
 	{#if !hideCompass}
 		<button
 			type="button"
-			class="map-ctrl map-ctrl--compass"
+			class="map-ctrl map-ctrl--compass m-0 box-border inline-flex h-[var(--map-ctrl-compass,2.5rem)] w-[var(--map-ctrl-compass,2.5rem)] cursor-pointer items-center justify-center overflow-hidden rounded-full border-none p-0"
 			aria-label="Reset map north"
 			title="Reset north"
 			onclick={() => map.resetNorth()}
@@ -90,7 +92,7 @@
 				alt=""
 				width="64"
 				height="64"
-				class="map-ctrl__compass-img"
+				class="map-ctrl__compass-img block h-full w-full max-w-none origin-center"
 				style={`transform: rotate(${northRotation}deg)`}
 				decoding="async"
 				aria-hidden="true"
@@ -100,8 +102,10 @@
 
 	<button
 		type="button"
-		class="map-ctrl"
-		class:map-ctrl--round={hideCompass}
+		class={[
+			'map-ctrl m-0 box-border inline-flex h-[var(--map-ctrl-size,2.25rem)] w-[var(--map-ctrl-size,2.25rem)] cursor-pointer items-center justify-center border-none p-0',
+			hideCompass ? 'rounded-full' : 'rounded-[0.625rem]'
+		]}
 		class:map-ctrl--active={followMode !== 'off'}
 		aria-label={locateLabel}
 		title={locateLabel}
@@ -119,8 +123,10 @@
 
 	<button
 		type="button"
-		class="map-ctrl map-ctrl--label"
-		class:map-ctrl--round={hideCompass}
+		class={[
+			'map-ctrl map-ctrl--label m-0 box-border inline-flex h-[var(--map-ctrl-size,2.25rem)] w-[var(--map-ctrl-size,2.25rem)] cursor-pointer items-center justify-center border-none p-0 text-[0.75rem] font-bold',
+			hideCompass ? 'rounded-full' : 'rounded-[0.625rem]'
+		]}
 		class:map-ctrl--active={!is2D}
 		aria-label={is2D ? 'Switch to 3D map' : 'Switch to 2D map'}
 		title={is2D ? '3D' : '2D'}
@@ -130,13 +136,22 @@
 		{is2D ? '2D' : '3D'}
 	</button>
 
-	<div class="map-ctrl-zoom" role="group" aria-label="Zoom">
-		<button type="button" class="map-ctrl-zoom__btn" aria-label="Zoom in" onclick={() => zoomBy(1)}>
+	<div
+		class="map-ctrl-zoom flex h-[var(--map-ctrl-zoom-h,4.875rem)] w-[var(--map-ctrl-size,2.25rem)] flex-col overflow-hidden rounded-xl border-none"
+		role="group"
+		aria-label="Zoom"
+	>
+		<button
+			type="button"
+			class="map-ctrl-zoom__btn m-0 box-border inline-flex w-full flex-1 cursor-pointer items-center justify-center rounded-none border-none p-0 text-center text-[1.05rem] leading-none font-medium"
+			aria-label="Zoom in"
+			onclick={() => zoomBy(1)}
+		>
 			+
 		</button>
 		<button
 			type="button"
-			class="map-ctrl-zoom__btn"
+			class="map-ctrl-zoom__btn m-0 box-border inline-flex w-full flex-1 cursor-pointer items-center justify-center rounded-none border-none p-0 text-center text-[1.05rem] leading-none font-medium"
 			aria-label="Zoom out"
 			onclick={() => zoomBy(-1)}
 		>
@@ -146,38 +161,13 @@
 </div>
 
 <style>
-	.map-controls-stack {
-		pointer-events: auto;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 0.375rem;
-	}
-
 	.map-ctrl {
-		box-sizing: border-box;
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		width: var(--map-ctrl-size, 2.25rem);
-		height: var(--map-ctrl-size, 2.25rem);
-		margin: 0;
-		padding: 0;
-		border: none;
-		border-radius: 0.625rem;
 		background: var(--theme-surface, #fff);
 		color: var(--theme-accent-text, #8d1437);
 		box-shadow: var(--shadow-search, 0 1px 3.5px rgb(58 58 71 / 0.2));
-		cursor: pointer;
 	}
 
 	.map-ctrl--compass {
-		width: var(--map-ctrl-compass, 2.5rem);
-		height: var(--map-ctrl-compass, 2.5rem);
-		padding: 0;
-		overflow: hidden;
-		border: none;
-		border-radius: 999px;
 		background: var(--theme-surface, #fff);
 		box-shadow: var(--shadow-search, 0 1px 3.5px rgb(58 58 71 / 0.2));
 	}
@@ -187,11 +177,6 @@
 	}
 
 	.map-ctrl__compass-img {
-		display: block;
-		width: 100%;
-		height: 100%;
-		max-width: none;
-		transform-origin: center;
 		transition: transform 80ms linear;
 	}
 
@@ -203,19 +188,7 @@
 
 	.map-ctrl--label {
 		font-family: Figtree, system-ui, sans-serif;
-		font-size: 0.75rem;
-		font-weight: 700;
 		color: var(--theme-text, #111);
-	}
-
-	.map-ctrl--round {
-		border-radius: 999px;
-	}
-
-	.map-controls-stack--mobile {
-		--map-ctrl-size: 2.75rem;
-		--map-ctrl-zoom-h: 5.5rem;
-		gap: 0.5rem;
 	}
 
 	.map-ctrl--active {
@@ -224,36 +197,14 @@
 	}
 
 	.map-ctrl-zoom {
-		display: flex;
-		flex-direction: column;
-		width: var(--map-ctrl-size, 2.25rem);
-		height: var(--map-ctrl-zoom-h, 4.875rem);
-		overflow: hidden;
-		border: none;
-		border-radius: 0.75rem;
 		background: var(--theme-surface, #fff);
 		box-shadow: var(--shadow-search, 0 1px 3.5px rgb(58 58 71 / 0.2));
 	}
 
 	.map-ctrl-zoom__btn {
-		box-sizing: border-box;
-		display: inline-flex;
-		flex: 1;
-		align-items: center;
-		justify-content: center;
-		width: 100%;
-		margin: 0;
-		padding: 0;
-		border: none;
-		border-radius: 0;
 		background: transparent;
 		color: var(--theme-text, #111);
 		font-family: inherit;
-		font-size: 1.05rem;
-		font-weight: 500;
-		line-height: 1;
-		text-align: center;
-		cursor: pointer;
 	}
 
 	.map-ctrl-zoom__btn + .map-ctrl-zoom__btn {

@@ -409,13 +409,15 @@
 
 <div
 	bind:this={screenEl}
-	class="planner-screen"
+	class="planner-screen pointer-events-auto flex min-h-0 max-w-full min-w-0 flex-auto flex-col self-stretch overflow-x-clip [@media(max-height:30rem)]:overflow-y-auto [@media(max-height:30rem)]:overscroll-contain [@media(max-width:640px)]:overflow-y-auto [@media(max-width:640px)]:overscroll-contain"
 	role="dialog"
 	aria-modal="true"
 	aria-labelledby="planner-screen-title"
 	in:fly={fullScreenReveal(reducedMotion.current)}
 >
-	<header class="planner-header">
+	<header
+		class="planner-header flex min-w-0 shrink-0 items-center gap-2 px-2.5 pt-[calc(env(safe-area-inset-top,0px)+0.375rem)] pb-1.5 [@media(max-width:640px)]:flex-wrap [@media(max-width:640px)]:gap-x-1.5 [@media(max-width:640px)]:gap-y-1 [@media(max-width:640px)]:pr-2 [@media(max-width:640px)]:pl-1.5"
+	>
 		<button
 			type="button"
 			class="planner-back"
@@ -424,14 +426,23 @@
 			title={embedded ? 'Close planner' : 'Back to map'}
 		>
 			<ChevronLeft size={18} aria-hidden="true" />
-			<span>{embedded ? 'Close planner' : 'Back to map'}</span>
+			<span class="[@media(max-width:640px)]:hidden"
+				>{embedded ? 'Close planner' : 'Back to map'}</span
+			>
 		</button>
-		<h1 class="planner-title" id="planner-screen-title">Class Planner</h1>
+		<h1
+			class="planner-title m-0 min-w-0 flex-auto overflow-hidden text-[0.9375rem] leading-[1.2] font-bold text-ellipsis whitespace-nowrap [@media(max-width:640px)]:flex-none [@media(max-width:640px)]:text-[1rem]"
+			id="planner-screen-title"
+		>
+			Class Planner
+		</h1>
 		{#if termStore.terms.length > 0}
 			<TermSelector variant="chip" />
 		{/if}
 		{#if plan}
-			<div class="planner-actions">
+			<div
+				class="flex flex-none flex-wrap gap-2 [@media(max-width:640px)]:flex-[1_0_100%] [@media(max-width:640px)]:gap-1.5 [@media(max-width:640px)]:px-0.5 [@media(max-width:640px)]:pt-0 [@media(max-width:640px)]:pb-0.5"
+			>
 				<button
 					type="button"
 					class="planner-action"
@@ -458,8 +469,8 @@
 						: 'Add a scheduled class first'}
 				>
 					<GoogleCalendarIcon size={15} />
-					<span class="planner-action__label">Add to Google Calendar</span>
-					<span class="planner-action__short">Calendar</span>
+					<span class="[@media(max-width:640px)]:hidden">Add to Google Calendar</span>
+					<span class="hidden [@media(max-width:640px)]:inline">Calendar</span>
 				</button>
 				<button
 					type="button"
@@ -470,10 +481,10 @@
 					title={hasSchedule ? 'Download the timetable as an image' : 'Add a scheduled class first'}
 				>
 					<ImageDown size={15} aria-hidden="true" />
-					<span class="planner-action__label">
+					<span class="[@media(max-width:640px)]:hidden">
 						{exportingImage ? 'Saving…' : 'Save image'}
 					</span>
-					<span class="planner-action__short">
+					<span class="hidden [@media(max-width:640px)]:inline">
 						{exportingImage ? 'Saving…' : 'Image'}
 					</span>
 				</button>
@@ -492,27 +503,35 @@
 						}}
 					>
 						<GraduationCap size={15} aria-hidden="true" />
-						<span class="planner-action__label">Open in GradeSim</span>
-						<span class="planner-action__short">GradeSim</span>
+						<span class="[@media(max-width:640px)]:hidden">Open in GradeSim</span>
+						<span class="hidden [@media(max-width:640px)]:inline">GradeSim</span>
 					</a>
 				{/if}
 			</div>
 		{/if}
 	</header>
 
-	<details class="planner-notice">
-		<summary class="planner-disclaimer">
-			<span class="planner-disclaimer__text">
+	<details class="planner-notice group/notice shrink-0">
+		<summary
+			class="planner-disclaimer m-0 flex cursor-pointer list-none items-center gap-1.5 px-3 py-1.5 text-[0.8125rem]/[1.35] font-semibold after:ml-auto after:size-[0.4rem] after:flex-none after:[transform:rotate(45deg)_translateY(-0.1rem)] after:content-[''] group-open/notice:after:[transform:rotate(-135deg)] [@media(max-width:640px)]:min-h-8 [@media(max-width:640px)]:px-2.5 [@media(max-width:640px)]:py-1"
+		>
+			<span class="min-w-0 [@media(max-width:640px)]:group-not-open/notice:truncate">
 				{COURSE_CHANGE_DISCLAIMER}{changeOfMatriculationLabel(termStore.activeTermId)
 					? ` (${changeOfMatriculationLabel(termStore.activeTermId)})`
 					: ''}
 			</span>
 		</summary>
-		<p class="planner-save-note" role="note">
+		<p
+			class="planner-save-note m-0 px-3 pt-0 pb-2 text-[0.8125rem]/[1.35] [@media(max-width:640px)]:px-2.5"
+			role="note"
+		>
 			Plans save automatically on this device. Use <strong>Share</strong> to copy a link you can
 			reopen anywhere or send to someone, or <strong>Friends</strong> to compare schedules with a group.
 		</p>
-		<p class="planner-save-note" role="note">
+		<p
+			class="planner-save-note m-0 px-3 pt-0 pb-2 text-[0.8125rem]/[1.35] [@media(max-width:640px)]:px-2.5"
+			role="note"
+		>
 			<strong>Why a class may be missing from your day's stops.</strong>
 			{ROOM_SCHEDULE_SCOPE_NOTE}
 		</p>
@@ -534,10 +553,18 @@
 		<span>Imported names stay on this device.</span>
 	</div>
 
-	<div class="planner-tabs" role="tablist" aria-label="Plans">
+	<div
+		class="planner-tabs flex shrink-0 gap-0.5 overflow-x-auto pt-1 [@media(max-width:640px)]:min-h-11"
+		role="tablist"
+		aria-label="Plans"
+	>
 		{#each plannerStore.plansForTerm as tabPlan (tabPlan.id)}
 			<div
-				class="planner-tab-item"
+				class={[
+					'planner-tab-item flex w-52 max-w-[13rem] min-w-30 flex-[0_1_13rem] items-stretch rounded-t-lg rounded-b-none',
+					tabPlan.id === plan?.id &&
+						'relative z-1 -mb-px [@media(max-width:640px)]:w-auto [@media(max-width:640px)]:max-w-none [@media(max-width:640px)]:flex-none'
+				]}
 				class:planner-tab-item--active={tabPlan.id === plan?.id}
 				{@attach (tab) => {
 					if (tabPlan.id === plan?.id) {
@@ -564,12 +591,23 @@
 						onclick={() => plannerStore.selectPlan(tabPlan.id)}
 						ondblclick={() => startRename(tabPlan)}
 					>
-						<span class="planner-tab__name">{tabPlan.label}</span>
+						<span
+							class={[
+								'block min-w-0 flex-auto truncate',
+								tabPlan.id === plan?.id &&
+									'[@media(max-width:640px)]:max-w-[9.5rem] [@media(max-width:640px)]:min-w-16'
+							]}>{tabPlan.label}</span
+						>
 						{#if sharedPlanIds.has(tabPlan.id)}
 							<Users size={12} class="ml-1.5" aria-label="Shared with friends" />
 						{/if}
 					</button>
-					<div class="planner-tab__actions">
+					<div
+						class={[
+							'flex flex-none items-center gap-[0.05rem] self-center pe-1',
+							tabPlan.id !== plan?.id && '[@media(max-width:640px)]:hidden'
+						]}
+					>
 						<button
 							type="button"
 							class="planner-tab__action"
@@ -601,7 +639,7 @@
 				{/if}
 			</div>
 		{/each}
-		<div class="planner-tab__tools">
+		<div class="flex flex-none items-center gap-2 self-stretch pl-2 text-[0.8125rem]">
 			<button
 				type="button"
 				class="planner-tab__tool--new"
@@ -613,7 +651,14 @@
 		</div>
 	</div>
 
-	<div class="planner-body" class:planner-body--no-side={!plan || plan.sections.length === 0}>
+	<div
+		class={[
+			'grid min-h-0 min-w-0 flex-auto [align-content:start] gap-3 overflow-y-auto overscroll-contain px-2.5 pt-2.5 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] [-webkit-overflow-scrolling:touch] [@media(max-height:30rem)]:flex-none [@media(max-height:30rem)]:overflow-y-visible [@media(max-width:48rem)]:grid-cols-[minmax(0,1fr)] [@media(max-width:640px)]:flex-none [@media(max-width:640px)]:overflow-y-visible [@media(max-width:640px)]:pb-[calc(1rem+env(safe-area-inset-bottom,0px))] [@media(min-width:48.0625rem)_and_(max-width:64rem)]:grid-cols-[15rem_minmax(0,1fr)]',
+			!plan || plan.sections.length === 0
+				? 'grid-cols-[17rem_minmax(auto,80rem)]'
+				: 'grid-cols-[17rem_auto_18rem]'
+		]}
+	>
 		<PlannerCourseSearch {externalProgram} />
 
 		<svelte:boundary>
@@ -641,21 +686,34 @@
 		</svelte:boundary>
 
 		{#if plan && plan.sections.length > 0}
-			<section class="planner-side" aria-label="Plan details">
-				<h2 class="planner-side__heading">
+			<section
+				class="min-w-0 [@media(min-width:48.0625rem)_and_(max-width:64rem)]:col-span-full"
+				aria-label="Plan details"
+			>
+				<h2
+					class="planner-side__heading mx-0 mt-3 mb-1.5 text-[0.875rem] font-bold first:mt-0 [@media(max-width:640px)]:text-[0.9375rem]"
+				>
 					Sections ({offerings.length})
 					{#if plannerStore.conflicts.length > 0}
-						<span class="planner-conflict-badge" role="status">
+						<span
+							class="planner-conflict-badge me-1 ml-auto flex-none self-center rounded-full px-2.5 py-1 text-[0.8125rem] font-bold [@media(max-width:640px)]:py-1.5"
+							role="status"
+						>
 							{conflictPairs.length} conflict{conflictPairs.length === 1 ? '' : 's'}
 						</span>
 					{:else if plan && plan.sections.length > 0}
-						<span class="planner-conflict-badge planner-conflict-badge--clear" role="status">
+						<span
+							class="planner-conflict-badge planner-conflict-badge--clear me-1 ml-auto flex-none self-center rounded-full px-2.5 py-1 text-[0.8125rem] font-bold [@media(max-width:640px)]:py-1.5"
+							role="status"
+						>
 							All clear
 						</span>
 					{/if}
 				</h2>
 				{#if conflictPairs.length > 0}
-					<ul class="planner-conflicts">
+					<ul
+						class="planner-conflicts mx-0 mt-0 mb-2 list-none rounded-lg px-2.5 py-2 text-[0.8125rem]/[1.4] [@media(max-width:640px)]:text-[0.875rem]"
+					>
 						{#each conflictPairs as pair (pair.label)}
 							<li>
 								<strong>{pair.label}</strong>,
@@ -665,20 +723,27 @@
 						{/each}
 					</ul>
 				{/if}
-				<p class="planner-side__hint" role="note">
+				<p class="planner-side__hint mx-0 mt-0 mb-2 text-[0.8125rem]/[1.45]" role="note">
 					Imported professors stay on this device. Notes you type below sync to your account when
 					you're signed in.
 				</p>
-				<ul class="planner-offerings">
+				<ul class="m-0 flex list-none flex-col gap-1.5 p-0">
 					{#each courseGroups as group (group.courseCode)}
-						<li class="planner-offering planner-offering--group">
-							<div class="planner-offering__head">
-								<div class="planner-offering__main">
-									<span class="planner-offering__course">
+						<li
+							class="planner-offering flex flex-col items-stretch justify-between gap-1.5 rounded-lg px-2.5 py-2 [@media(max-width:640px)]:p-3"
+						>
+							<div class="flex items-center justify-between gap-2">
+								<div class="flex min-w-0 flex-col">
+									<span
+										class="planner-offering__course text-[0.875rem] font-bold [@media(max-width:640px)]:text-[0.9375rem]"
+									>
 										{group.courseCode}
 									</span>
 									{#if group.title}
-										<span class="planner-offering__title">{group.title}</span>
+										<span
+											class="planner-offering__title text-[0.8125rem] leading-[1.3] wrap-anywhere [@media(max-width:640px)]:text-[0.875rem]"
+											>{group.title}</span
+										>
 									{/if}
 								</div>
 								<button
@@ -690,11 +755,13 @@
 									Remove
 								</button>
 							</div>
-							<ul class="planner-offering__parts">
+							<ul class="planner-offering__parts m-0 flex list-none flex-col gap-0.5 p-0">
 								{#each group.sections as s (s.type + s.section)}
-									<li class="planner-offering__part planner-offering__part--with-note">
-										<div class="planner-offering__part-head">
-											<span class="planner-offering__part-type">
+									<li
+										class="flex flex-col gap-1 py-1 pr-0 pl-2 text-[0.8125rem] [@media(max-width:640px)]:text-[0.875rem]"
+									>
+										<div class="flex flex-wrap items-baseline gap-x-2 gap-y-0">
+											<span class="planner-offering__part-type min-w-[2.4rem] font-bold">
 												{formatSectionType(s.type)}
 											</span>
 											<span class="planner-offering__part-section">
@@ -717,7 +784,7 @@
 										/>
 										<input
 											type="text"
-											class="planner-offering__part-note"
+											class="planner-offering__part-note m-0 box-border w-full px-0 py-1 text-[0.8125rem] placeholder:italic focus:outline-none [@media(max-width:640px)]:min-h-9 [@media(max-width:640px)]:text-[0.9375rem]"
 											placeholder="Professor (e.g. Dr. Santos)"
 											aria-label="Professor for {group.courseCode} {s.type} {s.section}"
 											value={s.note ?? ''}
@@ -749,8 +816,14 @@
 				{/if}
 
 				{#if unscheduled.length > 0}
-					<h2 class="planner-side__heading">Unscheduled (TBA)</h2>
-					<ul class="planner-plain-list">
+					<h2
+						class="planner-side__heading mx-0 mt-3 mb-1.5 text-[0.875rem] font-bold first:mt-0 [@media(max-width:640px)]:text-[0.9375rem]"
+					>
+						Unscheduled (TBA)
+					</h2>
+					<ul
+						class="planner-plain-list m-0 flex list-none flex-col gap-1 p-0 text-[0.875rem] [@media(max-width:640px)]:gap-1.5 [@media(max-width:640px)]:text-[0.9375rem]"
+					>
 						{#each unscheduled as s (s.courseCode + s.section + s.type)}
 							<li>{s.courseCode} {s.type} {s.section}</li>
 						{/each}
@@ -758,8 +831,14 @@
 				{/if}
 
 				{#if noRoomNeeded.length > 0}
-					<h2 class="planner-side__heading">No room needed</h2>
-					<ul class="planner-plain-list">
+					<h2
+						class="planner-side__heading mx-0 mt-3 mb-1.5 text-[0.875rem] font-bold first:mt-0 [@media(max-width:640px)]:text-[0.9375rem]"
+					>
+						No room needed
+					</h2>
+					<ul
+						class="planner-plain-list m-0 flex list-none flex-col gap-1 p-0 text-[0.875rem] [@media(max-width:640px)]:gap-1.5 [@media(max-width:640px)]:text-[0.9375rem]"
+					>
 						{#each noRoomNeeded as s (s.courseCode + s.section + s.type)}
 							<li>{s.courseCode} {s.type} {s.section}</li>
 						{/each}
@@ -767,8 +846,14 @@
 				{/if}
 
 				{#if staleSections.length > 0}
-					<h2 class="planner-side__heading">Not offered this term</h2>
-					<ul class="planner-plain-list planner-plain-list--stale">
+					<h2
+						class="planner-side__heading mx-0 mt-3 mb-1.5 text-[0.875rem] font-bold first:mt-0 [@media(max-width:640px)]:text-[0.9375rem]"
+					>
+						Not offered this term
+					</h2>
+					<ul
+						class="planner-plain-list planner-plain-list--stale m-0 flex list-none flex-col gap-1 p-0 text-[0.875rem] [@media(max-width:640px)]:gap-1.5 [@media(max-width:640px)]:text-[0.9375rem]"
+					>
 						{#each staleSections as s (s.courseCode + s.section + s.type)}
 							<li>{s.courseCode} {s.type} {s.section}</li>
 						{/each}
@@ -778,9 +863,17 @@
 				<svelte:boundary>
 					{@const exams = planFinals(await finals)}
 					{#if exams.length > 0}
-						<h2 class="planner-side__heading">Final exams</h2>
+						<h2
+							class="planner-side__heading mx-0 mt-3 mb-1.5 text-[0.875rem] font-bold first:mt-0 [@media(max-width:640px)]:text-[0.9375rem]"
+						>
+							Final exams
+						</h2>
 						<FinalExamsList {exams} showRoom={true} />
-						<p class="planner-finals-note">{FINALS_SCOPE_NOTE}</p>
+						<p
+							class="planner-finals-note mx-0 mt-1.5 mb-0 text-[0.75rem] [@media(max-width:640px)]:text-[0.875rem]"
+						>
+							{FINALS_SCOPE_NOTE}
+						</p>
 					{/if}
 				</svelte:boundary>
 			</section>
@@ -794,28 +887,13 @@
        pinned to the viewport, so a shrink-0 child inherits its widest row's
        min-content width and pushes the page sideways on phones. Inner rows
        (tabs, week grid) own their horizontal scrolling; the root never does. */
-		flex: 1 1 auto;
-		align-self: stretch;
-		min-width: 0;
-		min-height: 0;
-		max-width: 100%;
-		overflow-x: clip;
-		display: flex;
-		flex-direction: column;
 		background-color: var(
 			--map-chrome-surface,
 			var(--theme-surface-translucent, rgba(255, 255, 255, 0.98))
 		);
-		pointer-events: auto;
 	}
 
 	.planner-header {
-		display: flex;
-		flex-shrink: 0;
-		align-items: center;
-		gap: 0.5rem;
-		min-width: 0;
-		padding: calc(env(safe-area-inset-top, 0px) + 0.375rem) 0.625rem 0.375rem;
 		border-bottom: 1px solid var(--map-chrome-border, var(--theme-border-strong, hsl(0, 0%, 58%)));
 	}
 
@@ -854,23 +932,7 @@
 	}
 
 	.planner-title {
-		flex: 1 1 auto;
-		min-width: 0;
-		margin: 0;
-		overflow: hidden;
-		font-size: 0.9375rem;
-		font-weight: 700;
-		line-height: 1.2;
 		color: var(--theme-text, hsl(0, 0%, 15%));
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-
-	.planner-actions {
-		display: flex;
-		flex: 0 0 auto;
-		flex-wrap: wrap;
-		gap: 0.5rem;
 	}
 
 	.planner-action {
@@ -908,28 +970,13 @@
 		filter: grayscale(1);
 	}
 
-	.planner-action__short {
-		display: none;
-	}
-
 	.planner-notice {
-		flex-shrink: 0;
 		background: var(--theme-amber-soft, hsl(38, 92%, 95%));
 		border-bottom: 1px solid var(--theme-amber-border, hsl(38, 70%, 85%));
 	}
 
 	.planner-disclaimer {
-		display: flex;
-		align-items: center;
-		gap: 0.375rem;
-		margin: 0;
-		padding: 0.375rem 0.75rem;
 		color: var(--theme-amber-text, hsl(32, 60%, 30%));
-		font-size: 0.8125rem;
-		font-weight: 600;
-		line-height: 1.35;
-		cursor: pointer;
-		list-style: none;
 	}
 
 	.planner-disclaimer::-webkit-details-marker {
@@ -937,30 +984,12 @@
 	}
 
 	.planner-disclaimer::after {
-		content: '';
-		flex: 0 0 auto;
-		width: 0.4rem;
-		height: 0.4rem;
-		margin-left: auto;
 		border-right: 1.5px solid currentColor;
 		border-bottom: 1.5px solid currentColor;
-		transform: rotate(45deg) translateY(-0.1rem);
-	}
-
-	.planner-notice[open] .planner-disclaimer::after {
-		transform: rotate(-135deg);
-	}
-
-	.planner-disclaimer__text {
-		min-width: 0;
 	}
 
 	.planner-save-note {
-		margin: 0;
-		padding: 0 0.75rem 0.5rem;
 		color: var(--theme-text, hsl(32, 30%, 30%));
-		font-size: 0.8125rem;
-		line-height: 1.35;
 	}
 
 	.planner-save-note strong {
@@ -968,26 +997,14 @@
 	}
 
 	.planner-tabs {
-		display: flex;
-		flex-shrink: 0;
-		gap: 0.125rem;
-		padding-top: 0.25rem;
 		border-bottom: 1px solid var(--theme-border, hsl(0, 0%, 86%));
 		background: var(--theme-surface-2, hsl(0, 0%, 94%));
-		overflow-x: auto;
 	}
 
 	/* Prefer a fixed tab width; flex-shrink compresses when the row is tight. */
 	.planner-tab-item {
-		display: flex;
-		align-items: stretch;
-		flex: 0 1 13rem;
-		width: 13rem;
-		min-width: 7.5rem;
-		max-width: 13rem;
 		border: 1px solid transparent;
 		border-bottom: none;
-		border-radius: 0.5rem 0.5rem 0 0;
 		background: transparent;
 		color: var(--theme-text-2, hsl(0, 0%, 35%));
 	}
@@ -998,9 +1015,6 @@
 	}
 
 	.planner-tab-item--active {
-		position: relative;
-		z-index: 1;
-		margin-bottom: -1px;
 		border-color: var(--theme-border, hsl(0, 0%, 86%));
 		background: var(
 			--map-chrome-surface,
@@ -1035,24 +1049,6 @@
 	.planner-tab:focus-visible {
 		outline: 2px solid var(--theme-accent-text, hsl(5, 53%, 32%));
 		outline-offset: -2px;
-	}
-
-	.planner-tab__name {
-		display: block;
-		flex: 1 1 auto;
-		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-
-	.planner-tab__actions {
-		display: flex;
-		flex: 0 0 auto;
-		align-items: center;
-		align-self: center;
-		gap: 0.05rem;
-		padding-inline-end: 0.25rem;
 	}
 
 	.planner-tab__action {
@@ -1132,27 +1128,9 @@
 		outline-offset: 1px;
 	}
 
-	.planner-tab__tools {
-		display: flex;
-		flex: 0 0 auto;
-		align-self: stretch;
-		align-items: center;
-		font-size: 0.8125rem;
-		gap: 0.5rem;
-		padding-left: 0.5rem;
-	}
-
 	.planner-conflict-badge {
-		margin-left: auto;
-		flex: 0 0 auto;
-		align-self: center;
-		margin-inline-end: 0.25rem;
-		padding: 0.25rem 0.625rem;
-		border-radius: 999px;
 		background: var(--theme-accent-soft, hsl(0, 85%, 95%));
 		color: var(--theme-accent-text, hsl(0, 85%, 35%));
-		font-size: 0.8125rem;
-		font-weight: 700;
 	}
 
 	.planner-conflict-badge--clear {
@@ -1160,121 +1138,27 @@
 		color: var(--theme-green-text, hsl(140, 60%, 25%));
 	}
 
-	.planner-body {
-		flex: 1 1 auto;
-		min-height: 0;
-		min-width: 0;
-		overflow-y: auto;
-		overscroll-behavior: contain;
-		padding: 0.625rem 0.625rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
-		display: grid;
-		grid-template-columns: 17rem auto 18rem;
-		gap: 0.75rem;
-		align-content: start;
-		-webkit-overflow-scrolling: touch;
-	}
-
-	.planner-body--no-side {
-		grid-template-columns: 17rem minmax(auto, 80rem);
-	}
-
-	@media (max-width: 48rem) {
-		.planner-body,
-		.planner-body--no-side {
-			grid-template-columns: minmax(0, 1fr);
-		}
-	}
-
-	.planner-side {
-		min-width: 0;
-	}
-
 	.planner-side__heading {
-		margin: 0.75rem 0 0.375rem;
-		font-size: 0.875rem;
-		font-weight: 700;
 		color: var(--theme-text, hsl(0, 0%, 25%));
 	}
 
-	.planner-side__heading:first-child {
-		margin-top: 0;
-	}
-
 	.planner-conflicts {
-		list-style: none;
-		margin: 0 0 0.5rem;
-		padding: 0.5rem 0.625rem;
-		border-radius: 0.5rem;
 		background: var(--theme-accent-soft, hsl(0, 85%, 97%));
 		color: var(--theme-accent-text, hsl(0, 70%, 32%));
-		font-size: 0.8125rem;
-		line-height: 1.4;
 	}
 
 	.planner-side__hint {
-		margin: 0 0 0.5rem;
-		font-size: 0.8125rem;
-		line-height: 1.45;
 		color: var(--theme-text-2, hsl(0, 0%, 38%));
 	}
 
-	.planner-offerings {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: flex;
-		flex-direction: column;
-		gap: 0.375rem;
-	}
-
 	.planner-offering {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.5rem;
-		padding: 0.5rem 0.625rem;
 		border: 1px solid var(--theme-border, hsl(0, 0%, 90%));
-		border-radius: 0.5rem;
 		background: var(--theme-surface, white);
-	}
-
-	.planner-offering--group {
-		flex-direction: column;
-		align-items: stretch;
-		gap: 0.375rem;
-	}
-
-	.planner-offering__head {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.5rem;
 	}
 
 	/* Rail visually links a course's lecture + its lab/recit as one unit. */
 	.planner-offering__parts {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: flex;
-		flex-direction: column;
-		gap: 0.125rem;
 		border-left: 2px solid var(--theme-accent-border, hsl(5, 40%, 82%));
-	}
-
-	.planner-offering__part {
-		display: flex;
-		flex-direction: column;
-		gap: 0.25rem;
-		padding: 0.25rem 0 0.25rem 0.5rem;
-		font-size: 0.8125rem;
-	}
-
-	.planner-offering__part-head {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: baseline;
-		gap: 0 0.5rem;
 	}
 
 	.planner-offering__part-time {
@@ -1282,32 +1166,23 @@
 	}
 
 	.planner-offering__part-note {
-		box-sizing: border-box;
-		width: 100%;
 		background: transparent;
 		border: none;
 		border-bottom: 1px dashed var(--theme-border, hsl(0, 0%, 75%));
-		font-size: 0.8125rem;
 		color: var(--theme-text, hsl(0, 0%, 25%));
-		padding: 0.25rem 0;
-		margin: 0;
 		font-family: inherit;
 	}
 
 	.planner-offering__part-note::placeholder {
 		color: var(--theme-text-muted, hsl(0, 0%, 65%));
-		font-style: italic;
 	}
 
 	.planner-offering__part-note:focus {
-		outline: none;
 		border-bottom: 1px solid var(--theme-accent-text, hsl(5, 53%, 42%));
 		color: var(--theme-text, hsl(0, 0%, 15%));
 	}
 
 	.planner-offering__part-type {
-		min-width: 2.4rem;
-		font-weight: 700;
 		color: var(--theme-accent-text, hsl(5, 53%, 32%));
 	}
 
@@ -1315,24 +1190,13 @@
 		color: var(--theme-text, hsl(0, 0%, 30%));
 	}
 
-	.planner-offering__main {
-		min-width: 0;
-		display: flex;
-		flex-direction: column;
-	}
-
 	.planner-offering__course {
-		font-size: 0.875rem;
-		font-weight: 700;
 		color: var(--theme-text, hsl(0, 0%, 15%));
 	}
 
+	/* Show the full course title (its description) - wrap instead of truncate. */
 	.planner-offering__title {
-		font-size: 0.8125rem;
 		color: var(--theme-text-2, hsl(0, 0%, 40%));
-		line-height: 1.3;
-		/* Show the full course title (its description) - wrap instead of truncate. */
-		overflow-wrap: anywhere;
 	}
 
 	.planner-offering__remove {
@@ -1353,13 +1217,6 @@
 	}
 
 	.planner-plain-list {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: flex;
-		flex-direction: column;
-		gap: 0.25rem;
-		font-size: 0.875rem;
 		color: var(--theme-text-2, hsl(0, 0%, 35%));
 	}
 
@@ -1368,64 +1225,16 @@
 	}
 
 	.planner-finals-note {
-		margin: 0.375rem 0 0;
-		font-size: 0.75rem;
 		color: var(--theme-text-muted, hsl(0, 0%, 50%));
-	}
-
-	@media (min-width: 48.0625rem) and (max-width: 64rem) {
-		.planner-body,
-		.planner-body--no-side {
-			grid-template-columns: 15rem minmax(0, 1fr);
-		}
-
-		.planner-side {
-			grid-column: 1 / -1;
-		}
-	}
-
-	@media (max-height: 30rem), (max-width: 640px) {
-		.planner-screen {
-			overflow-y: auto;
-			overscroll-behavior: contain;
-		}
-
-		.planner-body {
-			flex: 0 0 auto;
-			overflow-y: visible;
-		}
 	}
 
 	/* --- Mobile (phones): designed as its own screen, not the desktop clipped.
      One compact header row (icon-only actions), slim tabs, no hint prose -
      the schedule gets the viewport. --- */
 	@media (max-width: 640px) {
-		.planner-header {
-			flex-wrap: wrap;
-			gap: 0.25rem 0.375rem;
-			padding-left: 0.375rem;
-			padding-right: 0.5rem;
-		}
-
-		.planner-actions {
-			flex: 1 0 100%;
-			gap: 0.375rem;
-			padding: 0 0.125rem 0.125rem;
-		}
-
-		/* Icon-only chevron; "Class Planner" beside it already says where you are. */
 		.planner-back {
 			min-height: 2.5rem;
 			padding: 0.25rem;
-		}
-
-		.planner-back span {
-			display: none;
-		}
-
-		.planner-title {
-			flex: 0 0 auto;
-			font-size: 1rem;
 		}
 
 		.planner-header :global(.term-filter-chip) {
@@ -1443,87 +1252,16 @@
 			font-size: 0.875rem;
 		}
 
-		.planner-action__label {
-			display: none;
-		}
-
-		.planner-action__short {
-			display: inline;
-		}
-
-		.planner-disclaimer {
-			min-height: 2rem;
-			padding: 0.25rem 0.625rem;
-			font-size: 0.8125rem;
-		}
-
-		.planner-notice:not([open]) .planner-disclaimer__text {
-			overflow: hidden;
-			text-overflow: ellipsis;
-			white-space: nowrap;
-		}
-
-		.planner-save-note {
-			padding: 0 0.625rem 0.5rem;
-			font-size: 0.8125rem;
-		}
-
-		.planner-tabs {
-			min-height: 2.75rem;
-		}
-
 		.planner-tab__action,
 		.planner-tab__tool--new {
 			width: 2.5rem;
 			height: 2.75rem;
 		}
 
-		.planner-tab-item:not(.planner-tab-item--active) .planner-tab__actions {
-			display: none;
-		}
-
-		.planner-tab-item--active {
-			flex: 0 0 auto;
-			width: auto;
-			max-width: none;
-		}
-
-		.planner-tab-item--active .planner-tab__name {
-			min-width: 4rem;
-			max-width: 9.5rem;
-		}
-
 		.planner-back {
 			min-width: 2.75rem;
 			min-height: 2.75rem;
 			justify-content: center;
-		}
-
-		.planner-conflict-badge {
-			padding: 0.375rem 0.625rem;
-			font-size: 0.8125rem;
-		}
-
-		.planner-body {
-			gap: 0.75rem;
-			padding: 0.625rem 0.625rem calc(1rem + env(safe-area-inset-bottom, 0px));
-		}
-
-		.planner-side__heading {
-			font-size: 0.9375rem;
-		}
-
-		.planner-offering {
-			padding: 0.75rem;
-		}
-
-		.planner-offering__course {
-			font-size: 0.9375rem;
-		}
-
-		.planner-offering__title,
-		.planner-offering__part {
-			font-size: 0.875rem;
 		}
 
 		.planner-offering__remove {
@@ -1533,24 +1271,6 @@
 			min-height: 2.25rem;
 			padding: 0.375rem 0.75rem;
 			border: 1px solid var(--theme-accent-border, hsl(0, 60%, 80%));
-			font-size: 0.875rem;
-		}
-
-		.planner-plain-list {
-			gap: 0.375rem;
-			font-size: 0.9375rem;
-		}
-
-		.planner-conflicts {
-			font-size: 0.875rem;
-		}
-
-		.planner-offering__part-note {
-			min-height: 2.25rem;
-			font-size: 0.9375rem;
-		}
-
-		.planner-finals-note {
 			font-size: 0.875rem;
 		}
 	}

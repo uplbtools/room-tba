@@ -229,20 +229,24 @@
 	const round = (value: number, places: number) => Number(value.toFixed(places));
 </script>
 
-<div class="fw">
+<div class="fw grid gap-10">
 	<section class="fw__section" aria-labelledby="fw-map-heading">
-		<h2 id="fw-map-heading">1. Point at your campus</h2>
-		<p>
+		<h2 id="fw-map-heading" class="m-0 mb-2 text-[1.35rem]">1. Point at your campus</h2>
+		<p class="m-0 mb-4 max-w-[44rem] leading-normal">
 			Pan and zoom the map to your campus. Click the map to place the campus center, then set the
 			two bound corners — the app never pans outside the bounds. No mouse? The numeric fields below
 			do the same thing.
 		</p>
 
-		<div class="fw__mode" role="group" aria-label="What a map click sets">
-			<span class="fw__mode-label">Map click sets:</span>
+		<div
+			class="mb-3 flex flex-wrap items-center gap-2"
+			role="group"
+			aria-label="What a map click sets"
+		>
+			<span class="text-[0.9rem] font-semibold">Map click sets:</span>
 			<button
 				type="button"
-				class="fw__mode-btn"
+				class="fw__mode-btn cursor-pointer rounded-full px-3 py-[0.35rem] focus-visible:outline-offset-2"
 				aria-pressed={clickMode === 'center'}
 				onclick={() => (clickMode = 'center')}
 			>
@@ -250,7 +254,7 @@
 			</button>
 			<button
 				type="button"
-				class="fw__mode-btn"
+				class="fw__mode-btn cursor-pointer rounded-full px-3 py-[0.35rem] focus-visible:outline-offset-2"
 				aria-pressed={clickMode === 'cornerA'}
 				onclick={() => (clickMode = 'cornerA')}
 			>
@@ -258,7 +262,7 @@
 			</button>
 			<button
 				type="button"
-				class="fw__mode-btn"
+				class="fw__mode-btn cursor-pointer rounded-full px-3 py-[0.35rem] focus-visible:outline-offset-2"
 				aria-pressed={clickMode === 'cornerB'}
 				onclick={() => (clickMode = 'cornerB')}
 			>
@@ -267,12 +271,15 @@
 		</div>
 
 		<div
-			class="fw__map"
+			class="fw__map h-[420px] w-full overflow-hidden rounded-xl [@media(max-width:640px)]:h-[320px]"
 			bind:this={mapContainer}
 			aria-label="Map for picking the campus center and bounds. Use the numeric fields below as the keyboard alternative."
 		></div>
 
-		<p class="fw__readout" aria-live="polite">
+		<p
+			class="fw__readout m-0 mb-4 max-w-[44rem] text-[0.85rem] leading-normal tabular-nums"
+			aria-live="polite"
+		>
 			Center: {round(centerLat, 6)}, {round(centerLng, 6)} · Bounds: [{round(west, 4)}, {round(
 				south,
 				4
@@ -280,123 +287,186 @@
 			{round(mapZoom, 2)}
 		</p>
 
-		<fieldset class="fw__coords">
-			<legend>Center (keyboard alternative to clicking)</legend>
-			<label>
+		<fieldset class="fw__coords m-0 mb-4 flex flex-wrap gap-x-4 gap-y-3 rounded-xl px-4 py-3">
+			<legend class="px-[0.35rem] py-0 text-[0.85rem] font-semibold"
+				>Center (keyboard alternative to clicking)</legend
+			>
+			<label class="grid gap-1 text-[0.85rem] font-semibold">
 				Latitude
 				<input
 					type="number"
 					step="any"
+					class="rounded-lg px-[0.65rem] py-2 focus-visible:outline-offset-2"
 					value={centerLat}
 					oninput={numberInput((v) => (centerLat = v))}
 				/>
 			</label>
-			<label>
+			<label class="grid gap-1 text-[0.85rem] font-semibold">
 				Longitude
 				<input
 					type="number"
 					step="any"
+					class="rounded-lg px-[0.65rem] py-2 focus-visible:outline-offset-2"
 					value={centerLng}
 					oninput={numberInput((v) => (centerLng = v))}
 				/>
 			</label>
 		</fieldset>
 
-		<fieldset class="fw__coords">
-			<legend>Bounds (west/south/east/north)</legend>
-			<label>
+		<fieldset class="fw__coords m-0 mb-4 flex flex-wrap gap-x-4 gap-y-3 rounded-xl px-4 py-3">
+			<legend class="px-[0.35rem] py-0 text-[0.85rem] font-semibold"
+				>Bounds (west/south/east/north)</legend
+			>
+			<label class="grid gap-1 text-[0.85rem] font-semibold">
 				West
-				<input type="number" step="any" value={west} oninput={numberInput((v) => (west = v))} />
+				<input
+					type="number"
+					step="any"
+					class="rounded-lg px-[0.65rem] py-2 focus-visible:outline-offset-2"
+					value={west}
+					oninput={numberInput((v) => (west = v))}
+				/>
 			</label>
-			<label>
+			<label class="grid gap-1 text-[0.85rem] font-semibold">
 				South
-				<input type="number" step="any" value={south} oninput={numberInput((v) => (south = v))} />
+				<input
+					type="number"
+					step="any"
+					class="rounded-lg px-[0.65rem] py-2 focus-visible:outline-offset-2"
+					value={south}
+					oninput={numberInput((v) => (south = v))}
+				/>
 			</label>
-			<label>
+			<label class="grid gap-1 text-[0.85rem] font-semibold">
 				East
-				<input type="number" step="any" value={east} oninput={numberInput((v) => (east = v))} />
+				<input
+					type="number"
+					step="any"
+					class="rounded-lg px-[0.65rem] py-2 focus-visible:outline-offset-2"
+					value={east}
+					oninput={numberInput((v) => (east = v))}
+				/>
 			</label>
-			<label>
+			<label class="grid gap-1 text-[0.85rem] font-semibold">
 				North
-				<input type="number" step="any" value={north} oninput={numberInput((v) => (north = v))} />
+				<input
+					type="number"
+					step="any"
+					class="rounded-lg px-[0.65rem] py-2 focus-visible:outline-offset-2"
+					value={north}
+					oninput={numberInput((v) => (north = v))}
+				/>
 			</label>
 		</fieldset>
 	</section>
 
 	<section class="fw__section" aria-labelledby="fw-form-heading">
-		<h2 id="fw-form-heading">2. Name it</h2>
+		<h2 id="fw-form-heading" class="m-0 mb-2 text-[1.35rem]">2. Name it</h2>
 
-		<div class="fw__form">
-			<label>
+		<div class="grid max-w-[34rem] gap-4">
+			<label class="grid gap-[0.3rem] text-[0.95rem] font-semibold">
 				Campus name
-				<input type="text" required placeholder="e.g. Visayas State University" bind:value={name} />
+				<input
+					type="text"
+					required
+					placeholder="e.g. Visayas State University"
+					class="rounded-lg px-[0.65rem] py-2 focus-visible:outline-offset-2"
+					bind:value={name}
+				/>
 			</label>
-			<label>
+			<label class="grid gap-[0.3rem] text-[0.95rem] font-semibold">
 				Short name (slug)
-				<input type="text" value={slug} oninput={(e) => (slugOverride = e.currentTarget.value)} />
-				<span class="fw__hint">
+				<input
+					type="text"
+					class="rounded-lg px-[0.65rem] py-2 focus-visible:outline-offset-2"
+					value={slug}
+					oninput={(e) => (slugOverride = e.currentTarget.value)}
+				/>
+				<span class="fw__hint text-[0.8rem] font-normal">
 					This is filled in from the name and used as the Vercel project name.
 				</span>
 			</label>
-			<label>
+			<label class="grid gap-[0.3rem] text-[0.95rem] font-semibold">
 				Site URL
 				<input
 					type="url"
+					class="rounded-lg px-[0.65rem] py-2 focus-visible:outline-offset-2"
 					value={siteUrl}
 					oninput={(e) => (siteUrlOverride = e.currentTarget.value)}
 				/>
-				<span class="fw__hint">
+				<span class="fw__hint text-[0.8rem] font-normal">
 					This is where the fork will live. The Vercel default works until you have a domain.
 				</span>
 			</label>
-			<label>
+			<label class="grid gap-[0.3rem] text-[0.95rem] font-semibold">
 				Default zoom
 				<input
 					type="number"
 					step="0.01"
 					min="1"
 					max="22"
+					class="rounded-lg px-[0.65rem] py-2 focus-visible:outline-offset-2"
 					value={zoom}
 					oninput={numberInput((v) => (zoomOverride = v))}
 				/>
-				<span class="fw__hint">Follows the map zoom until you edit it.</span>
+				<span class="fw__hint text-[0.8rem] font-normal"
+					>Follows the map zoom until you edit it.</span
+				>
 			</label>
-			<label class="fw__check">
-				<input type="checkbox" bind:checked={transitOverlay} />
+			<label class="flex items-center gap-2 text-[0.95rem] font-semibold">
+				<input
+					type="checkbox"
+					class="focus-visible:outline-offset-2"
+					bind:checked={transitOverlay}
+				/>
 				Transit overlay (campus routes drawn on the map)
 			</label>
-			<label>
+			<label class="grid gap-[0.3rem] text-[0.95rem] font-semibold">
 				Transit overlay label
-				<input type="text" bind:value={transitLabel} disabled={!transitOverlay} />
-				<span class="fw__hint">
+				<input
+					type="text"
+					class="rounded-lg px-[0.65rem] py-2 focus-visible:outline-offset-2"
+					bind:value={transitLabel}
+					disabled={!transitOverlay}
+				/>
+				<span class="fw__hint text-[0.8rem] font-normal">
 					This is what the toggle is called in your app, for example "Jeepney routes" or "Shuttle
 					lines".
 				</span>
 			</label>
-			<label class="fw__check">
-				<input type="checkbox" bind:checked={terrain} />
+			<label class="flex items-center gap-2 text-[0.95rem] font-semibold">
+				<input type="checkbox" class="focus-visible:outline-offset-2" bind:checked={terrain} />
 				3D terrain (needs a MapTiler key on your deployment)
 			</label>
 		</div>
 	</section>
 
 	<section class="fw__section" aria-labelledby="fw-output-heading">
-		<h2 id="fw-output-heading">3. Take your config and deploy</h2>
+		<h2 id="fw-output-heading" class="m-0 mb-2 text-[1.35rem]">3. Take your config and deploy</h2>
 
 		{#if errors.length > 0}
-			<ul class="fw__errors" aria-label="Fix before the config is ready">
+			<ul
+				class="fw__errors m-0 rounded-lg py-3 pr-4 pl-8"
+				aria-label="Fix before the config is ready"
+			>
 				{#each errors as error (error)}
 					<li>{error}</li>
 				{/each}
 			</ul>
 		{:else}
-			<div class="fw__output-actions">
-				<button type="button" class="fw__copy" onclick={copyConfig}> Copy config </button>
-				<span class="fw__copy-status" role="status" aria-live="polite">
+			<div class="mb-3 flex flex-wrap items-center gap-3">
+				<button
+					type="button"
+					class="fw__copy cursor-pointer rounded-lg px-4 py-2 focus-visible:outline-offset-2"
+					onclick={copyConfig}
+				>
+					Copy config
+				</button>
+				<span class="fw__copy-status min-w-16 text-[0.85rem]" role="status" aria-live="polite">
 					{copyStatus}
 				</span>
 				<a
-					class="fw__deploy"
+					class="fw__deploy rounded-lg px-4 py-2 font-semibold no-underline focus-visible:outline-offset-2"
 					data-testid="fork-deploy-link"
 					href={deployUrl}
 					target="_blank"
@@ -405,41 +475,54 @@
 					Deploy with Vercel
 				</a>
 			</div>
-			<pre class="fw__config" data-testid="fork-config"><code>{configText}</code></pre>
+			<pre
+				class="fw__config m-0 mb-6 max-h-[26rem] overflow-auto rounded-xl p-4 text-[0.8rem] leading-normal"
+				data-testid="fork-config"><code class="rounded-sm px-[0.3rem] py-[0.1rem] text-[0.85em]"
+					>{configText}</code
+				></pre>
 
 			<h3>Next steps</h3>
-			<ol class="fw__next">
-				<li>
+			<ol class="fw__next m-0 mt-2 max-w-[44rem] pl-5 leading-[1.6]">
+				<li class="mb-[0.35rem]">
 					<a
 						href="https://github.com/uplbtools/room-tba/fork"
 						target="_blank"
-						rel="noopener noreferrer">Fork the repo on GitHub</a
+						rel="noopener noreferrer"
+						class="focus-visible:outline-offset-2">Fork the repo on GitHub</a
 					>.
 				</li>
-				<li>
-					Paste the config above over <code>src/campus.config.ts</code> in your fork.
+				<li class="mb-[0.35rem]">
+					Paste the config above over <code class="rounded-sm px-[0.3rem] py-[0.1rem] text-[0.85em]"
+						>src/campus.config.ts</code
+					> in your fork.
 				</li>
-				<li>
-					Seed a starter dataset with <code>bun run seed:sample</code>, then import your class
-					schedule with <code>bun run import:classes-generic</code>.
+				<li class="mb-[0.35rem]">
+					Seed a starter dataset with <code class="rounded-sm px-[0.3rem] py-[0.1rem] text-[0.85em]"
+						>bun run seed:sample</code
+					>, then import your class schedule with
+					<code class="rounded-sm px-[0.3rem] py-[0.1rem] text-[0.85em]"
+						>bun run import:classes-generic</code
+					>.
 				</li>
-				<li>
+				<li class="mb-[0.35rem]">
 					Click "Deploy with Vercel" above. It prompts for the env vars the app needs (<code
-						>DATABASE_URL</code
+						class="rounded-sm px-[0.3rem] py-[0.1rem] text-[0.85em]">DATABASE_URL</code
 					>
 					and friends, see
-					<code>.env.example</code>).
+					<code class="rounded-sm px-[0.3rem] py-[0.1rem] text-[0.85em]">.env.example</code>).
 				</li>
-				<li>
+				<li class="mb-[0.35rem]">
 					Read the
 					<a
 						href="https://github.com/uplbtools/room-tba#fork-this-for-your-campus"
 						target="_blank"
-						rel="noopener noreferrer">README fork section</a
+						rel="noopener noreferrer"
+						class="focus-visible:outline-offset-2">README fork section</a
 					>
 					and the
-					<a href="/wiki/fork-for-your-campus">full fork guide</a> for the rest (data, aliases, the painful
-					parts).
+					<a href="/wiki/fork-for-your-campus" class="focus-visible:outline-offset-2"
+						>full fork guide</a
+					> for the rest (data, aliases, the painful parts).
 				</li>
 			</ol>
 		{/if}
@@ -447,43 +530,11 @@
 </div>
 
 <style>
-	.fw {
-		display: grid;
-		gap: 2.5rem;
-	}
-
-	.fw__section h2 {
-		margin: 0 0 0.5rem;
-		font-size: 1.35rem;
-	}
-
-	.fw__section > p {
-		max-width: 44rem;
-		margin: 0 0 1rem;
-		line-height: 1.5;
-	}
-
-	.fw__mode {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.5rem;
-		margin-bottom: 0.75rem;
-	}
-
-	.fw__mode-label {
-		font-size: 0.9rem;
-		font-weight: 600;
-	}
-
 	.fw__mode-btn {
-		padding: 0.35rem 0.75rem;
 		border: 1px solid var(--theme-border-strong, #c9b7b4);
-		border-radius: 999px;
 		background: var(--theme-surface, #fff);
 		font: inherit;
 		font-size: 0.9rem;
-		cursor: pointer;
 	}
 
 	.fw__mode-btn[aria-pressed='true'] {
@@ -494,72 +545,24 @@
 
 	.fw__mode-btn:focus-visible {
 		outline: 2px solid var(--theme-accent-text, #8c231c);
-		outline-offset: 2px;
 	}
 
 	.fw__map {
-		width: 100%;
-		height: 420px;
 		border: 1px solid var(--theme-border-strong, #c9b7b4);
-		border-radius: 0.75rem;
-		overflow: hidden;
 	}
 
 	.fw__readout {
-		margin: 0.5rem 0 1rem;
-		font-size: 0.85rem;
-		font-variant-numeric: tabular-nums;
 		color: var(--theme-text-2, #5c4a47);
 	}
 
 	.fw__coords {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.75rem 1rem;
-		margin: 0 0 1rem;
-		padding: 0.75rem 1rem;
 		border: 1px solid var(--theme-border, #e0d5d2);
-		border-radius: 0.75rem;
-	}
-
-	.fw__coords legend {
-		padding: 0 0.35rem;
-		font-size: 0.85rem;
-		font-weight: 600;
-	}
-
-	.fw__coords label {
-		display: grid;
-		gap: 0.25rem;
-		font-size: 0.85rem;
-		font-weight: 600;
-	}
-
-	.fw__form {
-		display: grid;
-		gap: 1rem;
-		max-width: 34rem;
-	}
-
-	.fw__form label {
-		display: grid;
-		gap: 0.3rem;
-		font-size: 0.95rem;
-		font-weight: 600;
-	}
-
-	.fw__form label.fw__check {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
 	}
 
 	.fw input[type='text'],
 	.fw input[type='url'],
 	.fw input[type='number'] {
-		padding: 0.5rem 0.65rem;
 		border: 1px solid var(--theme-border-strong, #c9b7b4);
-		border-radius: 0.5rem;
 		font: inherit;
 		font-weight: 400;
 	}
@@ -568,7 +571,6 @@
 	.fw a:focus-visible,
 	.fw button:focus-visible {
 		outline: 2px solid var(--theme-accent-text, #8c231c);
-		outline-offset: 2px;
 	}
 
 	.fw input:disabled {
@@ -577,89 +579,40 @@
 	}
 
 	.fw__hint {
-		font-size: 0.8rem;
-		font-weight: 400;
 		color: var(--theme-text-2, #5c4a47);
 	}
 
 	.fw__errors {
-		margin: 0;
-		padding: 0.75rem 1rem 0.75rem 2rem;
 		border: 1px solid var(--theme-accent-border, #d9a29c);
-		border-radius: 0.5rem;
 		background: var(--theme-accent-soft, #fbeeec);
 		color: var(--theme-accent-text, #6d1b15);
 	}
 
-	.fw__output-actions {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.75rem;
-		margin-bottom: 0.75rem;
-	}
-
 	.fw__copy {
-		padding: 0.5rem 1rem;
 		border: 1px solid var(--theme-accent-text, #8c231c);
-		border-radius: 0.5rem;
 		background: var(--theme-surface, #fff);
 		color: var(--theme-accent-text, #8c231c);
 		font: inherit;
 		font-weight: 600;
-		cursor: pointer;
 	}
 
 	.fw__copy-status {
-		min-width: 4rem;
-		font-size: 0.85rem;
 		color: #065f46;
 	}
 
 	.fw__deploy {
-		padding: 0.5rem 1rem;
-		border-radius: 0.5rem;
 		background: #000;
 		color: #fff;
-		font-weight: 600;
-		text-decoration: none;
 	}
 
 	.fw__config {
-		max-height: 26rem;
-		margin: 0 0 1.5rem;
-		padding: 1rem;
-		overflow: auto;
 		border: 1px solid var(--theme-border, #e0d5d2);
-		border-radius: 0.75rem;
 		background: #241d1c;
 		color: #f4ece9;
-		font-size: 0.8rem;
-		line-height: 1.5;
-	}
-
-	.fw__next {
-		max-width: 44rem;
-		margin: 0.5rem 0 0;
-		padding-left: 1.25rem;
-		line-height: 1.6;
-	}
-
-	.fw__next li {
-		margin-bottom: 0.35rem;
 	}
 
 	.fw__next code,
 	.fw__section code {
-		padding: 0.1rem 0.3rem;
-		border-radius: 0.25rem;
 		background: #f1ebe9;
-		font-size: 0.85em;
-	}
-
-	@media (max-width: 640px) {
-		.fw__map {
-			height: 320px;
-		}
 	}
 </style>

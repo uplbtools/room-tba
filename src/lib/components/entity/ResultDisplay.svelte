@@ -112,9 +112,12 @@
 				icon={roomsEmptyIcon}
 			/>
 		{:else}
-			<div class="building-groups">
+			<div class="flex flex-[1_0_0] flex-col gap-3">
 				{#each buildingGroups as group (group.key)}
-					<section class="building-group" aria-label={group.buildingName ?? 'Unassigned rooms'}>
+					<section
+						class="flex flex-col gap-1.5"
+						aria-label={group.buildingName ?? 'Unassigned rooms'}
+					>
 						{#if group.buildingName}
 							<button
 								type="button"
@@ -124,9 +127,11 @@
 								{group.buildingName}
 							</button>
 						{:else}
-							<p class="building-group__label">No building assigned</p>
+							<p class="building-group__label m-0 px-2 py-0 text-[0.8125rem] font-semibold">
+								No building assigned
+							</p>
 						{/if}
-						<div class="room-list room-list--nested">
+						<div class="flex flex-[0_0_auto] flex-col gap-1">
 							{#each group.rooms as room (room.id)}
 								<RoomDisplay {room} searchInput="" classCount={classCounts?.get(room.id)} />
 							{/each}
@@ -136,7 +141,7 @@
 			</div>
 		{/if}
 	{:else}
-		<div class="room-list">
+		<div class="flex flex-[1_0_0] flex-col gap-1">
 			{#each paginatedRooms as room (room.id)}
 				<RoomDisplay {room} searchInput="" classCount={classCounts?.get(room.id)} />
 			{/each}
@@ -172,35 +177,7 @@
 		gap: 0.5rem;
 	}
 
-	.room-list {
-		display: flex;
-		flex-direction: column;
-		gap: 0.25rem;
-		flex: 1 0 0;
-	}
-
-	.building-groups {
-		display: flex;
-		flex-direction: column;
-		gap: 0.75rem;
-		flex: 1 0 0;
-	}
-
-	.building-group {
-		display: flex;
-		flex-direction: column;
-		gap: 0.375rem;
-	}
-
 	.building-group__label {
-		margin: 0;
-		padding: 0 0.5rem;
-		font-size: 0.8125rem;
-		font-weight: 600;
 		color: var(--theme-text-muted, #71717a);
-	}
-
-	.room-list--nested {
-		flex: 0 0 auto;
 	}
 </style>

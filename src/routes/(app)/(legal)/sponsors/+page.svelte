@@ -36,16 +36,25 @@
 	<h2>Gold</h2>
 	{#each gold as sponsor (sponsor.id)}
 		<a
-			class="card card--gold"
+			class="card card--gold mt-3 flex items-center gap-3.5 rounded-xl p-4 no-underline"
 			href={sponsor.url}
 			target="_blank"
 			rel="noopener noreferrer sponsored"
 			aria-label="Visit {sponsor.name}, sponsor"
 		>
-			<img src={sponsor.logo} alt="" width="64" height="64" loading="lazy" />
-			<span class="card__body">
-				<span class="card__name">{sponsor.name}</span>
-				{#if sponsor.tagline}<span class="card__tagline">{sponsor.tagline}</span>{/if}
+			<img
+				src={sponsor.logo}
+				alt=""
+				width="64"
+				height="64"
+				loading="lazy"
+				class="shrink-0 rounded-lg object-contain"
+			/>
+			<span class="flex min-w-0 flex-col gap-0.5">
+				<span class="card__name font-bold">{sponsor.name}</span>
+				{#if sponsor.tagline}<span class="card__tagline text-[0.875rem] font-normal"
+						>{sponsor.tagline}</span
+					>{/if}
 			</span>
 		</a>
 	{/each}
@@ -53,19 +62,28 @@
 
 {#if silver.length > 0}
 	<h2>Silver</h2>
-	<div class="grid">
+	<div class="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-3">
 		{#each silver as sponsor (sponsor.id)}
 			<a
-				class="card"
+				class="card mt-3 flex items-center gap-3.5 rounded-xl p-4 no-underline"
 				href={sponsor.url}
 				target="_blank"
 				rel="noopener noreferrer sponsored"
 				aria-label="Visit {sponsor.name}, sponsor"
 			>
-				<img src={sponsor.logo} alt="" width="48" height="48" loading="lazy" />
-				<span class="card__body">
-					<span class="card__name">{sponsor.name}</span>
-					{#if sponsor.tagline}<span class="card__tagline">{sponsor.tagline}</span>{/if}
+				<img
+					src={sponsor.logo}
+					alt=""
+					width="48"
+					height="48"
+					loading="lazy"
+					class="shrink-0 rounded-lg object-contain"
+				/>
+				<span class="flex min-w-0 flex-col gap-0.5">
+					<span class="card__name font-bold">{sponsor.name}</span>
+					{#if sponsor.tagline}<span class="card__tagline text-[0.875rem] font-normal"
+							>{sponsor.tagline}</span
+						>{/if}
 				</span>
 			</a>
 		{/each}
@@ -123,15 +141,8 @@
 
 <style>
 	.card {
-		display: flex;
-		align-items: center;
-		gap: 0.875rem;
-		margin-top: 0.75rem;
-		padding: 1rem;
-		border-radius: 0.75rem;
 		border: 1px solid hsl(5 30% 88%);
 		background: var(--theme-surface, hsl(5 20% 98%));
-		text-decoration: none;
 		color: inherit;
 	}
 
@@ -140,33 +151,11 @@
 		background: hsl(42 80% 97%);
 	}
 
-	.card img {
-		border-radius: 0.5rem;
-		object-fit: contain;
-		flex-shrink: 0;
-	}
-
-	.card__body {
-		display: flex;
-		flex-direction: column;
-		gap: 0.125rem;
-		min-width: 0;
-	}
-
 	.card__name {
-		font-weight: 700;
 		color: var(--theme-accent-text, hsl(5, 53%, 32%));
 	}
 
 	.card__tagline {
-		font-size: 0.875rem;
-		font-weight: 400;
 		color: var(--theme-text-2, hsl(0, 0%, 38%));
-	}
-
-	.grid {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
-		gap: 0.75rem;
 	}
 </style>

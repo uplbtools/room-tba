@@ -18,23 +18,25 @@
 </script>
 
 <InfoPanel>
-	<section class="map-browse">
-		<h2 class="map-browse__heading">{heading}</h2>
+	<section class="flex flex-col gap-2 overflow-y-auto p-3">
+		<h2 class="m-0 text-[0.9375rem] font-bold">{heading}</h2>
 		{#if entries.length === 0}
 			{#if empty}
 				{@render empty()}
 			{:else}
-				<p class="map-browse__empty">
+				<p class="map-browse__empty m-0 text-[0.8125rem]/[1.5]">
 					Campus data is still syncing. This list fills in once the offline cache has caught up.
 				</p>
 			{/if}
 		{:else}
-			<ul class="map-browse__list">
+			<ul class="map-browse__list m-0 flex list-none flex-col gap-1.5 p-0">
 				{#each entries as entry, i (entry.href)}
-					<li>
-						<a href={entry.href}>{@render leading?.(i)}{entry.label}</a>
+					<li class="flex flex-col gap-0.5">
+						<a href={entry.href} class="text-[0.875rem] font-semibold no-underline"
+							>{@render leading?.(i)}{entry.label}</a
+						>
 						{#if entry.description}
-							<span class="map-browse__description">{entry.description}</span>
+							<span class="map-browse__description text-[0.75rem]">{entry.description}</span>
 						{/if}
 					</li>
 				{/each}
@@ -44,51 +46,15 @@
 </InfoPanel>
 
 <style>
-	.map-browse {
-		display: flex;
-		flex-direction: column;
-		gap: 0.5rem;
-		overflow-y: auto;
-		padding: 0.75rem;
-	}
-
-	.map-browse__heading {
-		margin: 0;
-		font-size: 0.9375rem;
-		font-weight: 700;
-	}
-
 	.map-browse__empty {
-		margin: 0;
 		color: var(--theme-text-muted, hsl(0, 0%, 45%));
-		font-size: 0.8125rem;
-		line-height: 1.5;
-	}
-
-	.map-browse__list {
-		display: flex;
-		flex-direction: column;
-		gap: 0.375rem;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-
-	.map-browse__list li {
-		display: flex;
-		flex-direction: column;
-		gap: 0.125rem;
 	}
 
 	.map-browse__list a {
 		color: var(--theme-accent-text, hsl(5, 53%, 32%));
-		font-size: 0.875rem;
-		font-weight: 600;
-		text-decoration: none;
 	}
 
 	.map-browse__description {
 		color: var(--theme-text-muted, hsl(0, 0%, 45%));
-		font-size: 0.75rem;
 	}
 </style>

@@ -163,7 +163,9 @@
 			{#if place.description}
 				<p class="text-sm text-neutral-800">{place.description}</p>
 			{/if}
-			<ul class="place-facts">
+			<ul
+				class="place-facts mx-0 mt-2 mb-3 flex list-none flex-col gap-1.5 p-0 text-[0.875rem]/[1.5]"
+			>
 				{#if place.hours}
 					<li><strong>Hours:</strong> {place.hours}</li>
 				{/if}
@@ -225,20 +227,12 @@
 		{/if}
 	</div>
 {:else}
-	<p class="place-empty">Select a place on the map to see details.</p>
+	<p class="place-empty p-4">Select a place on the map to see details.</p>
 {/if}
 
 <style>
 	/* @import './entity-detail.css'; */
 	.place-facts {
-		list-style: none;
-		padding: 0;
-		margin: 0.5rem 0 0.75rem;
-		display: flex;
-		flex-direction: column;
-		gap: 0.375rem;
-		font-size: 0.875rem;
-		line-height: 1.5;
 		color: var(--theme-text, #27272a);
 	}
 	.place-form {
@@ -289,7 +283,6 @@
 		background: var(--theme-accent-soft, #fdf3f3);
 	}
 	.place-empty {
-		padding: 1rem;
 		color: var(--theme-text-muted, hsl(0, 0%, 45%));
 	}
 </style>

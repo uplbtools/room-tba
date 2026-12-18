@@ -136,8 +136,13 @@
 	}
 </script>
 
-<aside class="course-search" aria-label="Search courses">
-	<label class="course-search__box">
+<aside
+	class="flex min-h-0 min-w-0 flex-col gap-2 [@media(max-width:48rem)]:min-h-auto"
+	aria-label="Search courses"
+>
+	<label
+		class="course-search__box flex flex-[0_0_auto] items-center gap-1.5 rounded-lg px-2.5 py-1.5 [@media(max-width:640px)]:px-3 [@media(max-width:640px)]:py-2.5"
+	>
 		<Search size={14} aria-hidden="true" />
 		<input
 			id="planner-course-search"
@@ -149,13 +154,15 @@
 	</label>
 
 	{#if !courseCode || termId == null}
-		<div class="course-search__empty">
-			<p class="course-search__hint">
+		<div class="flex flex-col items-start gap-2 px-0.5 py-1">
+			<p
+				class="course-search__hint m-0 text-[0.875rem] leading-[1.4] [@media(max-width:640px)]:text-[0.9375rem]"
+			>
 				Type a course code to see its sections, e.g. <strong>CMSC 12</strong> or
 				<strong>MATH 27</strong>.
 			</p>
 			{#if planCourses.length > 0}
-				<div class="course-search__chips" aria-label="Courses in this plan">
+				<div class="flex flex-wrap gap-1.5" aria-label="Courses in this plan">
 					{#each planCourses as code (code)}
 						<button type="button" class="course-search__chip" onclick={() => searchCourse(code)}>
 							{code}
@@ -170,9 +177,15 @@
 				{@const programCourses =
 					program?.courses.filter((code) => !planCourses.includes(code)) ?? []}
 				{#if programs.length > 0}
-					<label class="course-search__program">
+					<label
+						class="course-search__program flex w-full flex-col gap-1 text-[0.8125rem] font-semibold"
+					>
 						Your program
-						<select value={programCode} onchange={(e) => pickProgram(e.currentTarget.value)}>
+						<select
+							class="min-h-11 rounded-lg px-2 py-0"
+							value={programCode}
+							onchange={(e) => pickProgram(e.currentTarget.value)}
+						>
 							<option value="">Pick your program</option>
 							{#each programs as p (p.code)}
 								<option value={p.code}>{p.name}</option>
@@ -180,7 +193,7 @@
 						</select>
 					</label>
 					{#if program && programCourses.length > 0}
-						<div class="course-search__chips" aria-label="Courses in {program.name}">
+						<div class="flex flex-wrap gap-1.5" aria-label="Courses in {program.name}">
 							{#each programCourses as code (code)}
 								<button
 									type="button"
@@ -198,23 +211,35 @@
 	{:else}
 		<svelte:boundary>
 			{#snippet pending()}
-				<p class="course-search__note">Searching…</p>
+				<p
+					class="course-search__note sticky bottom-0 m-0 px-1.5 py-2 text-[0.875rem] font-semibold [@media(max-width:48rem)]:static [@media(max-width:640px)]:text-[0.9375rem]"
+				>
+					Searching…
+				</p>
 			{/snippet}
 			{#snippet failed()}
-				<p class="course-search__note">Could not load classes.</p>
+				<p
+					class="course-search__note sticky bottom-0 m-0 px-1.5 py-2 text-[0.875rem] font-semibold [@media(max-width:48rem)]:static [@media(max-width:640px)]:text-[0.9375rem]"
+				>
+					Could not load classes.
+				</p>
 			{/snippet}
-			<div class="course-search__list">
-				<div class="course-search__list-container">
+			<div
+				class="m-0 min-h-0 gap-1.5 overflow-y-auto p-0 [@media(max-width:48rem)]:overflow-y-visible"
+			>
+				<div class="flex flex-col gap-1.5">
 					{#each groupCourses(await plannerStore.classesByCourseCode(termId, courseCode)) as course (course.key)}
 						{@const picked = selectedCount(course)}
-						<div class="course-item">
+						<div class="course-item overflow-hidden rounded-lg">
 							<button
 								type="button"
 								class="course-item__header"
 								aria-expanded={expanded.has(course.key)}
 								onclick={() => toggleExpanded(course.key)}
 							>
-								<span class="course-item__code">
+								<span
+									class="course-item__code text-[0.875rem] font-bold [@media(max-width:640px)]:text-[0.9375rem]"
+								>
 									{#if course.courseCode.includes('HK 12')}
 										{course.courseCode}
 										{#if stripHk12Title(course.title)}
@@ -224,27 +249,40 @@
 										{course.courseCode}
 									{/if}
 								</span>
-								<span class="course-item__meta">
+								<span
+									class="course-item__meta float-right inline-flex items-center gap-1.5 text-[0.75rem] [@media(max-width:640px)]:text-[0.8125rem]"
+								>
 									{#if picked > 0}
-										<span class="course-item__picked">{picked} in plan</span>
+										<span class="course-item__picked rounded-full px-1.5 py-[0.0625rem] font-bold"
+											>{picked} in plan</span
+										>
 									{/if}
 									{course.offerings.length}
 									section{course.offerings.length === 1 ? '' : 's'}
 								</span>
 								{#if course.title}
-									<span class="course-item__title">
+									<span
+										class="course-item__title mt-0.5 block overflow-hidden text-[0.8125rem] text-ellipsis whitespace-nowrap [@media(max-width:640px)]:text-[0.875rem]"
+									>
 										{course.title}
 									</span>
 								{/if}
 							</button>
 							{#if expanded.has(course.key)}
-								<ul class="course-item__sections">
+								<ul
+									class="course-item__sections m-0 flex list-none flex-col gap-1 px-2.5 pt-1 pb-2 [@media(max-width:640px)]:gap-2 [@media(max-width:640px)]:px-3 [@media(max-width:640px)]:pt-2 [@media(max-width:640px)]:pb-3"
+								>
 									{#each course.offerings as offering (offering.key)}
 										{@const key = offeringGroupKey(offering.courseCode, offering.section)}
 										{@const added = plannerStore.addedKeys.has(key ?? '')}
-										<li class="section-row">
-											<div class="section-row__main">
-												<span class="section-row__name">{offering.section}</span>
+										<li
+											class="flex items-center justify-between gap-2 [@media(max-width:640px)]:gap-3"
+										>
+											<div class="flex min-w-0 flex-col">
+												<span
+													class="section-row__name text-[0.8125rem] font-semibold [@media(max-width:640px)]:text-[0.9375rem]"
+													>{offering.section}</span
+												>
 												{#each offering.sections as row (row.id)}
 													<AmisInstructor
 														term={termId}
@@ -255,7 +293,10 @@
 													/>
 												{/each}
 												{#each offeringParts(offering) as part, i (i)}
-													<span class="section-row__schedule">{part}</span>
+													<span
+														class="section-row__schedule text-[0.75rem] [@media(max-width:640px)]:text-[0.875rem]"
+														>{part}</span
+													>
 												{/each}
 											</div>
 											<button
@@ -276,7 +317,11 @@
 							{/if}
 						</div>
 					{:else}
-						<p class="course-search__note">No courses found this term.</p>
+						<p
+							class="course-search__note sticky bottom-0 m-0 px-1.5 py-2 text-[0.875rem] font-semibold [@media(max-width:48rem)]:static [@media(max-width:640px)]:text-[0.9375rem]"
+						>
+							No courses found this term.
+						</p>
 					{/each}
 				</div>
 			</div>
@@ -285,30 +330,18 @@
 </aside>
 
 <style>
-	.course-search {
-		display: flex;
-		flex-direction: column;
-		gap: 0.5rem;
-		min-width: 0;
-		min-height: 0;
-	}
-
 	.course-search__box {
-		display: flex;
-		align-items: center;
-		gap: 0.375rem;
-		padding: 0.375rem 0.625rem;
 		border: 1px solid var(--theme-border, hsl(0, 0%, 85%));
-		border-radius: 0.5rem;
 		background: var(--theme-surface, white);
 		color: var(--theme-text-muted, hsl(0, 0%, 45%));
-		flex: 0 0 auto;
 	}
 
 	.course-search__box:focus-within {
 		border-color: var(--theme-accent-text, hsl(5, 53%, 42%));
 	}
 
+	/* Rules that start with all: unset stay whole here: unlayered, it would
+	   override any utility on the same element. */
 	.course-search__box input {
 		all: unset;
 		flex: 1;
@@ -317,47 +350,21 @@
 		color: var(--theme-text, hsl(0, 0%, 15%));
 	}
 
-	.course-search__empty {
-		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-		gap: 0.5rem;
-		padding: 0.25rem 0.125rem;
-	}
-
 	.course-search__hint {
-		margin: 0;
-		font-size: 0.875rem;
-		line-height: 1.4;
 		color: var(--theme-text-2, hsl(0, 0%, 35%));
 	}
 
 	.course-search__program {
-		display: flex;
-		flex-direction: column;
-		gap: 0.25rem;
-		width: 100%;
-		font-size: 0.8125rem;
-		font-weight: 600;
 		color: var(--theme-text-2, hsl(0, 0%, 35%));
 	}
 
 	.course-search__program select {
-		min-height: 2.75rem;
-		padding: 0 0.5rem;
 		border: 1px solid var(--theme-border, hsl(0, 0%, 85%));
-		border-radius: 0.5rem;
 		background: var(--theme-surface, white);
 		color: var(--theme-text, hsl(0, 0%, 15%));
 		font: inherit;
 		font-size: 0.875rem;
 		font-weight: 400;
-	}
-
-	.course-search__chips {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.375rem;
 	}
 
 	.course-search__chip {
@@ -378,36 +385,14 @@
 	}
 
 	.course-search__note {
-		position: sticky;
-		bottom: 0;
-		margin: 0;
-		padding: 0.5rem 0.375rem;
-		font-size: 0.875rem;
-		font-weight: 600;
 		color: var(--theme-text-2, hsl(0, 0%, 28%));
 		background: var(--theme-surface, hsl(0, 0%, 100%));
 		border-top: 1px solid var(--theme-border, hsl(0, 0%, 90%));
 	}
 
-	.course-search__list {
-		margin: 0;
-		padding: 0;
-		gap: 0.375rem;
-		overflow-y: auto;
-		min-height: 0;
-	}
-
-	.course-search__list-container {
-		display: flex;
-		flex-direction: column;
-		gap: 0.375rem;
-	}
-
 	.course-item {
 		border: 1px solid var(--theme-border, hsl(0, 0%, 90%));
-		border-radius: 0.5rem;
 		background: var(--theme-surface, white);
-		overflow: hidden;
 	}
 
 	.course-item__header {
@@ -425,69 +410,31 @@
 	}
 
 	.course-item__code {
-		font-size: 0.875rem;
-		font-weight: 700;
 		color: var(--theme-text, hsl(0, 0%, 12%));
 	}
 
 	.course-item__meta {
-		float: right;
-		font-size: 0.75rem;
 		color: var(--theme-text-muted, hsl(0, 0%, 50%));
-		display: inline-flex;
-		align-items: center;
-		gap: 0.375rem;
 	}
 
 	.course-item__picked {
-		padding: 0.0625rem 0.375rem;
-		border-radius: 999px;
 		background: hsl(140, 60%, 94%);
 		color: hsl(140, 60%, 25%);
-		font-weight: 700;
 	}
 
 	.course-item__title {
-		display: block;
-		margin-top: 0.125rem;
-		font-size: 0.8125rem;
 		color: var(--theme-text-muted, hsl(0, 0%, 40%));
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 
 	.course-item__sections {
-		list-style: none;
-		margin: 0;
-		padding: 0.25rem 0.625rem 0.5rem;
-		display: flex;
-		flex-direction: column;
-		gap: 0.25rem;
 		border-top: 1px solid var(--theme-border, hsl(0, 0%, 93%));
 	}
 
-	.section-row {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.5rem;
-	}
-
-	.section-row__main {
-		min-width: 0;
-		display: flex;
-		flex-direction: column;
-	}
-
 	.section-row__name {
-		font-size: 0.8125rem;
-		font-weight: 600;
 		color: var(--theme-text, hsl(0, 0%, 20%));
 	}
 
 	.section-row__schedule {
-		font-size: 0.75rem;
 		color: var(--theme-text-muted, hsl(0, 0%, 45%));
 	}
 
@@ -523,50 +470,13 @@
      field, course headers, and Add/✓ toggles. --- */
 	@media (max-width: 640px) {
 		/* 1rem input avoids the iOS focus zoom; roomier field overall. */
-		.course-search__box {
-			padding: 0.625rem 0.75rem;
-		}
-
 		.course-search__box input {
 			font-size: 1rem;
-		}
-
-		.course-search__note {
-			font-size: 0.9375rem;
 		}
 
 		.course-item__header {
 			min-height: 2.75rem;
 			padding: 0.75rem;
-		}
-
-		.course-item__code {
-			font-size: 0.9375rem;
-		}
-
-		.course-item__meta {
-			font-size: 0.8125rem;
-		}
-
-		.course-item__title {
-			font-size: 0.875rem;
-		}
-
-		.course-item__sections {
-			gap: 0.5rem;
-			padding: 0.5rem 0.75rem 0.75rem;
-		}
-
-		.section-row {
-			gap: 0.75rem;
-		}
-
-		.section-row__name {
-			font-size: 0.9375rem;
-		}
-
-		.section-row__schedule {
-			font-size: 0.875rem;
 		}
 
 		.section-row__toggle {
@@ -577,10 +487,6 @@
 			min-height: 2.5rem;
 			padding: 0 0.875rem;
 			font-size: 0.875rem;
-		}
-
-		.course-search__hint {
-			font-size: 0.9375rem;
 		}
 
 		.course-search__chip {
@@ -595,19 +501,10 @@
      results take their natural height so the grid cannot paint over a course
      header and capture its tap. The planner body owns vertical scrolling. */
 	@media (max-width: 48rem) {
-		.course-search {
-			min-height: auto;
-		}
-
-		.course-search__list {
-			overflow-y: visible;
-		}
-
 		/* With the list unscrolled, sticky would pin the "Showing X of Y" note to
        the planner-body scrollport and paint it over course rows; keep it in
        flow at the end of the list instead. */
 		.course-search__note {
-			position: static;
 			border-top: 0;
 		}
 	}

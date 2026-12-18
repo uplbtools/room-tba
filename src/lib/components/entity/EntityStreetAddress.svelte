@@ -23,15 +23,12 @@
 
 {#await address then value}
 	{#if value}
-		<p class="entity-street-address">{value}</p>
+		<p class="entity-street-address m-0 text-[0.8125rem]/[1.4]">{value}</p>
 	{/if}
 {/await}
 
 <style>
 	.entity-street-address {
-		margin: 0;
-		font-size: 0.8125rem;
-		line-height: 1.4;
 		color: var(--theme-text-2, hsl(0, 0%, 38%));
 	}
 </style>

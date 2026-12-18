@@ -36,12 +36,12 @@
 </script>
 
 {#if formatted || (entityType && entityId)}
-	<p class="entity-last-updated">
+	<p class="entity-last-updated mx-0 mt-[0.35rem] mb-0 text-[0.8rem]/[1.3]">
 		{#if formatted}{label}: {formatted}{attribution}.{/if}
 		{#if entityType && entityId}
 			<button
 				type="button"
-				class="entity-last-updated__history"
+				class="entity-last-updated__history -mx-1.5 -my-3.5 inline-block cursor-pointer border-none px-1.5 py-3.5 underline"
 				onclick={() =>
 					modalStore.openModal('entity-history', { entityType, entityId, name: entityName })}
 				>Edit history</button
@@ -52,21 +52,12 @@
 
 <style>
 	.entity-last-updated {
-		margin: 0.35rem 0 0;
-		font-size: 0.8rem;
 		color: var(--text-muted, var(--theme-text-muted, #64748b));
-		line-height: 1.3;
 	}
 
 	.entity-last-updated__history {
-		display: inline-block;
 		background: none;
-		border: none;
-		padding: 0.875rem 0.375rem;
-		margin: -0.875rem -0.375rem;
 		font: inherit;
 		color: inherit;
-		text-decoration: underline;
-		cursor: pointer;
 	}
 </style>

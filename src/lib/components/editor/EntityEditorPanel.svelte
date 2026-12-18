@@ -86,7 +86,7 @@
 	}
 </script>
 
-<div class="entity-editor-panel" class:contributor-form={!canPublish}>
+<div class="entity-editor-panel flex flex-col" class:contributor-form={!canPublish}>
 	<div class="editor-heading">
 		<span>{canPublish ? 'Editor' : 'Spot something off?'}</span>
 	</div>
@@ -165,9 +165,9 @@
 </div>
 
 <style>
+	/* Stays unlayered: .contributor-form (entity-editor.css) sets gap: 0.625rem on
+     this same element, and this scoped rule has to keep winning. */
 	.entity-editor-panel {
-		display: flex;
-		flex-direction: column;
 		gap: 0.5rem;
 	}
 </style>

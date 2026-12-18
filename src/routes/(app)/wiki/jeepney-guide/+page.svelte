@@ -93,7 +93,9 @@
 			{#if ROUTE_BOARDING_NOTES[route.id]}
 				<p>{ROUTE_BOARDING_NOTES[route.id]}</p>
 			{/if}
-			<ol class="stop-list">
+			<ol
+				class="stop-list grid grid-cols-2 gap-x-6 gap-y-[0.2rem] [@media(max-width:36rem)]:grid-cols-[1fr]"
+			>
 				{#each route.stops as stop}
 					<li>{stop.name}</li>
 				{/each}
@@ -174,16 +176,7 @@
 
 <style>
 	.stop-list {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 0.2rem 1.5rem;
 		font-size: var(--wiki-text-md);
 		line-height: 1.55;
-	}
-
-	@media (max-width: 36rem) {
-		.stop-list {
-			grid-template-columns: 1fr;
-		}
 	}
 </style>

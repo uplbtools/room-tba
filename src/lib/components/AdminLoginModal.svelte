@@ -175,18 +175,21 @@
 
 <svelte:window onkeydown={handleKeydown} />
 
-<div class="login-overlay" transition:fade={overlayFade(reducedMotion.current)}>
+<div
+	class="login-overlay fixed inset-0 z-[var(--z-login-modal,200)] flex items-center justify-center p-4"
+	transition:fade={overlayFade(reducedMotion.current)}
+>
 	<div
 		bind:this={loginFrameEl}
-		class="login-frame"
+		class="login-frame w-[min(22rem,100%)] overflow-hidden rounded-xl"
 		role="dialog"
 		aria-modal="true"
 		aria-labelledby="admin-login-title"
 		in:fly={modalContentReveal(reducedMotion.current)}
 		out:fly={modalContentDismiss(reducedMotion.current)}
 	>
-		<header class="login-header">
-			<div class="login-title" id="admin-login-title">
+		<header class="login-header flex items-center justify-between px-4 py-3">
+			<div class="login-title flex items-center gap-2 font-semibold" id="admin-login-title">
 				<Lock size={16} aria-hidden="true" />
 				<span>
 					{isSignup ? 'Create contributor account' : 'Contributor sign in'}
@@ -196,10 +199,10 @@
 				<X size={18} aria-hidden="true" />
 			</IconButton>
 		</header>
-		<form class="login-body entity-editor-form" onsubmit={submit}>
+		<form class="login-body entity-editor-form p-4" onsubmit={submit}>
 			{#if !showForgotPassword}
 				{#if isSignup}
-					<p class="login-lead">
+					<p class="login-lead mx-0 mt-0 mb-1 text-[0.8125rem]/[1.45]">
 						Create a free contributor account so your proposals are credited to you and your
 						username is reserved. Editors and admins sign in here too.
 					</p>
@@ -262,7 +265,7 @@
 				{:else}
 					<button
 						type="button"
-						class="forgot-password-link"
+						class="forgot-password-link cursor-pointer self-start border-none p-0 text-[0.75rem] font-semibold underline underline-offset-2"
 						onclick={() => (showForgotPassword = true)}
 					>
 						Forgot password?
@@ -285,22 +288,30 @@
 					saving={adminAuthStore.loading}
 					disabled={turnstileEnabled && !turnstileToken}
 				/>
-				<p class="login-mode-toggle">
+				<p class="login-mode-toggle mx-0 mt-1 mb-0 text-center text-[0.8125rem]/[1.45]">
 					{#if isSignup}
 						Already have an account?
-						<button type="button" class="login-mode-btn" onclick={() => switchMode('signin')}>
+						<button
+							type="button"
+							class="login-mode-btn ml-1 cursor-pointer border-none p-0 font-semibold underline underline-offset-2"
+							onclick={() => switchMode('signin')}
+						>
 							Sign in
 						</button>
 					{:else}
 						No account yet?
-						<button type="button" class="login-mode-btn" onclick={() => switchMode('signup')}>
+						<button
+							type="button"
+							class="login-mode-btn ml-1 cursor-pointer border-none p-0 font-semibold underline underline-offset-2"
+							onclick={() => switchMode('signup')}
+						>
 							Sign up
 						</button>
 					{/if}
 				</p>
 			{/if}
 			{#if showForgotPassword}
-				<div class="forgot-password-panel">
+				<div class="flex flex-col gap-2">
 					{#if forgotPasswordSent}
 						<EntityEditorMessage
 							variant="success"
@@ -308,7 +319,7 @@
 						/>
 						<button
 							type="button"
-							class="forgot-password-link"
+							class="forgot-password-link cursor-pointer self-start border-none p-0 text-[0.75rem] font-semibold underline underline-offset-2"
 							onclick={() => {
 								showForgotPassword = false;
 								forgotPasswordSent = false;
@@ -332,7 +343,7 @@
 						{#if forgotPasswordError}
 							<EntityEditorMessage variant="error" message={forgotPasswordError} />
 						{/if}
-						<div class="forgot-password-actions">
+						<div class="flex flex-wrap items-center gap-3">
 							<EntityEditorSubmitButton
 								label="Send reset link"
 								savingLabel="Sending…"
@@ -342,7 +353,7 @@
 							/>
 							<button
 								type="button"
-								class="forgot-password-link"
+								class="forgot-password-link cursor-pointer self-start border-none p-0 text-[0.75rem] font-semibold underline underline-offset-2"
 								onclick={() => (showForgotPassword = false)}
 							>
 								Cancel
@@ -352,10 +363,15 @@
 				</div>
 			{/if}
 			{#if googleEnabled && !showForgotPassword}
-				<div class="login-divider" aria-hidden="true">or</div>
+				<div
+					class="login-divider mx-0 my-1 flex items-center gap-2 text-[0.75rem] before:flex-1 before:content-[''] after:flex-1 after:content-['']"
+					aria-hidden="true"
+				>
+					or
+				</div>
 				<button
 					type="button"
-					class="google-login-btn"
+					class="google-login-btn box-border flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg px-3 py-2 text-[0.875rem] font-semibold focus-visible:outline-offset-1 disabled:cursor-not-allowed disabled:opacity-60 [&:hover:not(:disabled)]:outline-offset-1"
 					onclick={signInWithGoogle}
 					disabled={googleLoading || adminAuthStore.loading}
 				>
@@ -381,13 +397,13 @@
 				</button>
 			{/if}
 		</form>
-		<p class="login-footer">
+		<p class="login-footer m-0 px-4 pt-3 pb-4 text-center text-[0.8125rem]/[1.5]">
 			Need editor access?
 			<a
 				href={MESSENGER_MAINTAIN_TARGET}
 				target="_blank"
 				rel="noopener noreferrer external"
-				class="login-footer-link"
+				class="login-footer-link ml-1 inline-flex items-center gap-1.5 font-semibold no-underline [&:focus-visible]:underline [&:focus-visible]:underline-offset-2 [&:hover]:underline [&:hover]:underline-offset-2"
 			>
 				<CommunityBrandIcon brand="messenger" size={14} />
 				Message maintainers
@@ -398,154 +414,61 @@
 
 <style>
 	.login-overlay {
-		position: fixed;
-		inset: 0;
 		background-color: rgba(8, 12, 22, 0.55);
-		z-index: var(--z-login-modal, 200);
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		padding: 1rem;
 	}
 	.login-frame {
-		width: min(22rem, 100%);
 		background: var(--theme-surface, white);
-		border-radius: 0.75rem;
 		box-shadow: 0 18px 38px rgba(0, 0, 0, 0.3);
-		overflow: hidden;
 	}
 	.login-header {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		padding: 0.75rem 1rem;
 		border-bottom: 1px solid var(--theme-border, hsl(0, 0%, 92%));
 	}
 	.login-title {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-		font-weight: 600;
 		color: var(--theme-text, hsl(0, 0%, 15%));
-	}
-	.login-body {
-		padding: 1rem;
 	}
 	.login-body :global(.entity-editor-submit) {
 		width: 100%;
 	}
 	.login-lead {
-		margin: 0 0 0.25rem;
-		font-size: 0.8125rem;
-		line-height: 1.45;
 		color: var(--theme-text-2, hsl(0, 0%, 38%));
 	}
 	.login-mode-toggle {
-		margin: 0.25rem 0 0;
-		font-size: 0.8125rem;
 		color: var(--theme-text-2, hsl(0, 0%, 38%));
-		text-align: center;
-		line-height: 1.45;
 	}
 	.login-mode-btn {
-		margin-left: 0.25rem;
-		padding: 0;
-		border: none;
 		background: none;
 		color: var(--theme-accent-text, hsl(5, 53%, 32%));
-		font-weight: 600;
-		cursor: pointer;
-		text-decoration: underline;
-		text-underline-offset: 2px;
 	}
 	.login-mode-btn:hover,
 	.login-mode-btn:focus-visible {
 		color: var(--theme-accent-text, hsl(5, 53%, 24%));
 	}
 	.login-footer {
-		margin: 0;
-		padding: 0.75rem 1rem 1rem;
 		border-top: 1px solid var(--theme-border, hsl(0, 0%, 92%));
-		font-size: 0.8125rem;
 		color: var(--theme-text-2, hsl(0, 0%, 38%));
-		line-height: 1.5;
-		text-align: center;
 	}
 	.login-footer-link {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.375rem;
-		margin-left: 0.25rem;
 		color: var(--theme-accent-text, hsl(5, 53%, 32%));
-		font-weight: 600;
-		text-decoration: none;
-	}
-	.login-footer-link:hover,
-	.login-footer-link:focus-visible {
-		text-decoration: underline;
-		text-underline-offset: 2px;
 	}
 	.login-divider {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
 		color: var(--theme-text-muted, hsl(0, 0%, 55%));
-		font-size: 0.75rem;
-		margin: 0.25rem 0;
 	}
 	.login-divider::before,
 	.login-divider::after {
-		content: '';
-		flex: 1;
 		border-top: 1px solid var(--theme-border, hsl(0, 0%, 90%));
 	}
 	.google-login-btn {
-		box-sizing: border-box;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		gap: 0.5rem;
-		width: 100%;
-		padding: 0.5rem 0.75rem;
 		border: 1px solid var(--theme-border, hsl(0, 0%, 82%));
-		border-radius: 0.5rem;
 		background: var(--theme-surface, white);
-		font-size: 0.875rem;
-		font-weight: 600;
 		color: var(--theme-text-2, hsl(0, 0%, 25%));
-		cursor: pointer;
 	}
 	.google-login-btn:hover:not(:disabled),
 	.google-login-btn:focus-visible {
 		background: var(--theme-surface-2, hsl(0, 0%, 97%));
 		outline: 2px solid var(--theme-accent-text, hsl(5, 53%, 32%));
-		outline-offset: 1px;
-	}
-	.google-login-btn:disabled {
-		opacity: 0.6;
-		cursor: not-allowed;
 	}
 	.forgot-password-link {
-		align-self: flex-start;
 		background: none;
-		border: none;
-		padding: 0;
 		color: var(--theme-accent-text, hsl(5, 53%, 32%));
-		font-weight: 600;
-		font-size: 0.75rem;
-		cursor: pointer;
-		text-decoration: underline;
-		text-underline-offset: 2px;
-	}
-	.forgot-password-panel {
-		display: flex;
-		flex-direction: column;
-		gap: 0.5rem;
-	}
-	.forgot-password-actions {
-		display: flex;
-		align-items: center;
-		gap: 0.75rem;
-		flex-wrap: wrap;
 	}
 </style>

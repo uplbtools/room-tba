@@ -497,7 +497,7 @@
 
 	<section aria-labelledby="last-cycle">
 		<h2 id="last-cycle">What last cycle looked like at UPLB</h2>
-		<p class="warning-line">
+		<p class="warning-line px-[0.85rem] py-[0.7rem]">
 			Everything in this section describes the <strong>previous</strong> exam, held August 2 and 3,
 			2025. It’s here to set your expectations about the shape of the day. It’s <strong>not</strong> a
 			prediction, and none of these buildings or gates is confirmed for 2026. Don’t go to any of them
@@ -509,18 +509,18 @@
 			<strong>UPLB doesn’t run the UPCAT in one hall.</strong> The advisory marked testing centers at
 			ten separate locations spread across the campus.
 		</p>
-		<ul class="chip-list">
+		<ul class="chip-list flex flex-wrap gap-[0.4rem]">
 			{#each lastCycleBuildings as b}
-				<li>{b}</li>
+				<li class="px-2 py-[0.2rem] text-(length:--wiki-text-md)">{b}</li>
 			{/each}
 		</ul>
 		<p>
 			It also named four gates as entrances and exits, and closed a list of interior campus roads
 			for the weekend.
 		</p>
-		<ul class="chip-list">
+		<ul class="chip-list flex flex-wrap gap-[0.4rem]">
 			{#each lastCycleGates as g}
-				<li>{g}</li>
+				<li class="px-2 py-[0.2rem] text-(length:--wiki-text-md)">{g}</li>
 			{/each}
 		</ul>
 		<p>
@@ -600,19 +600,23 @@
 			Type the name into the search bar. All 52 UPLB buildings in the app carry written walking
 			directions from a person who knows the campus, not generated text. They read like this.
 		</p>
-		<blockquote class="quote">
+		<blockquote class="quote mx-0 mt-4 mb-0 max-w-(--wiki-measure) py-[0.4rem] pr-0 pl-4">
 			<p>
 				"In front of CAS Annex 1, to the left of SEARCA. Has multiple wings housing the Institute of
 				Biological Sciences and the Institute of Weed Science, Entomology, and Plant Pathology."
 			</p>
-			<footer>Biological Sciences Building</footer>
+			<footer class="mt-[0.35rem] text-(length:--wiki-text-sm) font-semibold">
+				Biological Sciences Building
+			</footer>
 		</blockquote>
-		<blockquote class="quote">
+		<blockquote class="quote mx-0 mt-4 mb-0 max-w-(--wiki-measure) py-[0.4rem] pr-0 pl-4">
 			<p>
 				"From the main gate, walk towards the Oblation statue. The Physical Sciences Building is the
 				wide building to the right of Oble."
 			</p>
-			<footer>Francisco O. Santos Hall</footer>
+			<footer class="mt-[0.35rem] text-(length:--wiki-text-sm) font-semibold">
+				Francisco O. Santos Hall
+			</footer>
 		</blockquote>
 		<p>
 			The app also holds 79 name aliases, so the nickname or acronym you were given resolves to the
@@ -858,7 +862,6 @@
 <style>
 	.wiki-article .warning-line {
 		max-width: var(--wiki-measure);
-		padding: 0.7rem 0.85rem;
 		border: 1px solid var(--wiki-rule-strong);
 		background: var(--wiki-accent-soft);
 		color: var(--wiki-ink);
@@ -866,9 +869,6 @@
 	}
 
 	.chip-list {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.4rem;
 		max-width: var(--wiki-measure);
 		margin: 0.85rem 0 0;
 		padding: 0;
@@ -877,17 +877,12 @@
 
 	.chip-list li {
 		margin: 0;
-		padding: 0.2rem 0.5rem;
 		border: 1px solid var(--wiki-rule);
 		background: var(--wiki-paper-2);
 		color: var(--wiki-ink);
-		font-size: var(--wiki-text-md);
 	}
 
 	.quote {
-		max-width: var(--wiki-measure);
-		margin: 1rem 0 0;
-		padding: 0.4rem 0 0.4rem 1rem;
 		border-left: 2px solid var(--wiki-rule-strong);
 	}
 
@@ -897,10 +892,7 @@
 	}
 
 	.quote footer {
-		margin-top: 0.35rem;
 		color: var(--wiki-ink-2);
-		font-size: var(--wiki-text-sm);
-		font-weight: 600;
 	}
 
 	.article-callout--stale {

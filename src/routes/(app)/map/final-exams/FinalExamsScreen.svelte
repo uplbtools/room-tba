@@ -57,13 +57,13 @@
 
 <div
 	bind:this={screenEl}
-	class="finals-screen"
+	class="finals-screen pointer-events-auto z-150 flex min-h-0 min-w-0 flex-[1_1_auto] flex-col gap-3 self-stretch overflow-hidden"
 	role="dialog"
 	aria-modal="true"
 	aria-labelledby="finals-screen-title"
 	in:fly={fullScreenReveal(reducedMotion.current)}
 >
-	<header class="finals-header">
+	<header class="-ml-2 flex items-center gap-1">
 		<button
 			type="button"
 			class="finals-back"
@@ -73,30 +73,37 @@
 		>
 			<ChevronLeft size={22} aria-hidden="true" />
 		</button>
-		<h1 class="finals-title" id="finals-screen-title">Final exams</h1>
+		<h1 class="finals-title m-0 text-[1.25rem] font-extrabold" id="finals-screen-title">
+			Final exams
+		</h1>
 	</header>
 
-	<div class="finals-toolbar">
+	<div class="flex max-w-[52rem] flex-wrap items-center gap-x-3 gap-y-2">
 		{#if termStore.terms.length > 0}
 			<TermSelector variant="chip" />
 		{/if}
-		<details class="finals-about">
-			<summary>About these times</summary>
-			<p role="note">{FINALS_SCOPE_NOTE}</p>
+		<details class="finals-about text-[0.8125rem]">
+			<summary
+				class="inline-flex min-h-11 cursor-pointer items-center font-semibold focus-visible:outline-offset-2"
+				>About these times</summary
+			>
+			<p class="mx-0 mt-0 mb-1 max-w-[52rem]" role="note">{FINALS_SCOPE_NOTE}</p>
 		</details>
 	</div>
 
 	<svelte:boundary>
 		{#snippet pending()}
-			<p class="finals-status" role="status">Loading final exams…</p>
+			<p class="finals-status m-0 text-[0.875rem]" role="status">Loading final exams…</p>
 		{/snippet}
 		{#snippet failed()}
-			<p class="finals-status" role="alert">Final exams could not load.</p>
+			<p class="finals-status m-0 text-[0.875rem]" role="alert">Final exams could not load.</p>
 		{/snippet}
 		{@const rows = await exams}
 		{@const byDate = groupByDate(rows, filter.trim().toUpperCase())}
 		{#if rows.length > 0}
-			<label class="finals-search">
+			<label
+				class="finals-search flex max-w-[26rem] items-center gap-2 rounded-[0.625rem] px-3 py-2"
+			>
 				<Search size={16} aria-hidden="true" />
 				<input
 					type="search"
@@ -107,26 +114,28 @@
 			</label>
 		{/if}
 
-		<div class="finals-body">
+		<div class="flex flex-1 flex-col gap-4 overflow-y-auto pb-4">
 			{#if rows.length === 0}
-				<div class="finals-empty">
+				<div
+					class="finals-empty mx-0 my-auto flex flex-col items-center gap-2 px-4 py-8 text-center"
+				>
 					<CalendarX size={32} aria-hidden="true" />
-					<h2 class="finals-empty__title">No schedule published yet</h2>
-					<p class="finals-status">
+					<h2 class="finals-empty__title m-0 text-[1rem] font-bold">No schedule published yet</h2>
+					<p class="finals-status m-0 max-w-[24rem] text-[0.875rem]">
 						The registrar hasn't released final exams for this term.{#if finalsWindow}{' '}The
 							academic calendar sets them for
-							<span class="finals-nowrap">{finalsWindow}</span>.{/if}
+							<span class="whitespace-nowrap">{finalsWindow}</span>.{/if}
 					</p>
 					<a class="finals-empty__action" href="/map/calendar">See academic calendar</a>
 				</div>
 			{:else if byDate.length === 0}
-				<p class="finals-status">No exams match “{filter}”.</p>
+				<p class="finals-status m-0 text-[0.875rem]">No exams match “{filter}”.</p>
 			{:else}
 				{#each byDate as [date, dayExams] (date)}
-					<section class="finals-day" aria-label={formatExamDate(date)}>
-						<h2 class="finals-day__heading">
+					<section class="flex max-w-[52rem] flex-col gap-2" aria-label={formatExamDate(date)}>
+						<h2 class="finals-day__heading sticky top-0 m-0 px-0 py-1 text-[0.9375rem] font-bold">
 							{formatExamDate(date)}
-							<span class="finals-day__count">({dayExams.length})</span>
+							<span class="finals-day__count font-medium">({dayExams.length})</span>
 						</h2>
 						<FinalExamsList exams={dayExams} showRoom={true} />
 					</section>
@@ -138,27 +147,12 @@
 
 <style>
 	.finals-screen {
-		z-index: 150;
-		display: flex;
-		flex-direction: column;
-		gap: 0.75rem;
 		padding: 1rem 1.25rem calc(1rem + env(safe-area-inset-bottom, 0px));
 		background: var(--theme-surface, hsl(0, 0%, 98%));
-		flex: 1 1 auto;
-		align-self: stretch;
-		min-width: 0;
-		min-height: 0;
-		pointer-events: auto;
-		overflow: hidden;
 	}
 
-	.finals-header {
-		display: flex;
-		align-items: center;
-		gap: 0.25rem;
-		margin-left: -0.5rem;
-	}
-
+	/* Rules that start with all: unset stay whole here: unlayered, it would
+	   override any utility on the same element. */
 	.finals-back {
 		all: unset;
 		box-sizing: border-box;
@@ -182,52 +176,23 @@
 	}
 
 	.finals-title {
-		margin: 0;
-		font-size: 1.25rem;
-		font-weight: 800;
 		color: var(--theme-text, hsl(0, 0%, 12%));
 	}
 
-	.finals-toolbar {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.5rem 0.75rem;
-		max-width: 52rem;
-	}
-
 	.finals-about {
-		font-size: 0.8125rem;
 		color: var(--theme-text-2, hsl(0, 0%, 40%));
 	}
 
 	.finals-about summary {
-		display: inline-flex;
-		align-items: center;
-		min-height: 2.75rem;
-		font-weight: 600;
 		color: var(--theme-accent-text, hsl(5, 53%, 32%));
-		cursor: pointer;
 	}
 
 	.finals-about summary:focus-visible {
 		outline: 2px solid var(--theme-accent-text, hsl(5, 53%, 32%));
-		outline-offset: 2px;
-	}
-
-	.finals-about p {
-		margin: 0 0 0.25rem;
-		max-width: 52rem;
 	}
 
 	.finals-search {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-		max-width: 26rem;
-		padding: 0.5rem 0.75rem;
 		border: 1px solid var(--theme-border, hsl(0, 0%, 85%));
-		border-radius: 0.625rem;
 		background: var(--theme-surface, white);
 		color: var(--theme-text-2, hsl(0, 0%, 45%));
 	}
@@ -243,44 +208,15 @@
 		color: var(--theme-text, hsl(0, 0%, 12%));
 	}
 
-	.finals-body {
-		flex: 1;
-		overflow-y: auto;
-		display: flex;
-		flex-direction: column;
-		gap: 1rem;
-		padding-bottom: 1rem;
-	}
-
 	.finals-status {
-		margin: 0;
-		font-size: 0.875rem;
 		color: var(--theme-text-2, hsl(0, 0%, 40%));
 	}
 
 	.finals-empty {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 0.5rem;
-		margin: auto 0;
-		padding: 2rem 1rem;
-		text-align: center;
 		color: var(--theme-text-2, hsl(0, 0%, 45%));
 	}
 
-	.finals-empty .finals-status {
-		max-width: 24rem;
-	}
-
-	.finals-nowrap {
-		white-space: nowrap;
-	}
-
 	.finals-empty__title {
-		margin: 0;
-		font-size: 1rem;
-		font-weight: 700;
 		color: var(--theme-text, hsl(0, 0%, 15%));
 	}
 
@@ -309,29 +245,17 @@
 		outline-offset: 2px;
 	}
 
-	.finals-day {
-		display: flex;
-		flex-direction: column;
-		gap: 0.5rem;
-		max-width: 52rem;
-	}
-
 	.finals-day__heading {
-		margin: 0;
-		font-size: 0.9375rem;
-		font-weight: 700;
 		color: var(--theme-text, hsl(0, 0%, 20%));
-		position: sticky;
-		top: 0;
 		background: var(--theme-surface, hsl(0, 0%, 98%));
-		padding: 0.25rem 0;
 	}
 
 	.finals-day__count {
-		font-weight: 500;
 		color: var(--theme-text-2, hsl(0, 0%, 45%));
 	}
 
+	/* Padding stays here: Entry.svelte's unlayered `.ui-layer > :global(.finals-screen)`
+	   also sets padding-bottom on mobile. */
 	@media (max-width: 48rem) {
 		.finals-screen {
 			padding: 0.75rem 0.75rem calc(0.75rem + env(safe-area-inset-bottom, 0px));

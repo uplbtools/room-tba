@@ -12,8 +12,9 @@
 	const { note, onfollow }: Props = $props();
 </script>
 
-<p class="follow-updates__note">{note}</p>
-<ul class="follow-updates__links">
+<p class="follow-updates__note text-[0.8125rem]/[1.5] text-pretty">{note}</p>
+<!-- Column gap only: the 44px rows already carry the vertical rhythm. -->
+<ul class="follow-updates__links flex flex-wrap items-center gap-x-4 gap-y-0">
 	<li>
 		<CommunityPlatformLink
 			brand="facebook"
@@ -33,20 +34,14 @@
 </ul>
 
 <style>
+	/* margin, padding and list-style stay here: the (legal) layout's [&_p]/[&_ul]
+     variants would out-specify utilities. */
 	.follow-updates__note {
 		margin: 0;
-		font-size: 0.8125rem;
-		line-height: 1.5;
 		color: var(--theme-text, hsl(0, 0%, 28%));
-		text-wrap: pretty;
 	}
 
 	.follow-updates__links {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		/* Column gap only: the 44px rows already carry the vertical rhythm. */
-		gap: 0 1rem;
 		margin: 0;
 		padding: 0;
 		list-style: none;

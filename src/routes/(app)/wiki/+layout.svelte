@@ -90,16 +90,26 @@
 	{/if}
 
 	{#if data.sponsors.length > 0}
-		<aside class="sponsor-strip" aria-label="Sponsors">
-			<span class="sponsor-strip__lede">Room TBA is supported by</span>
-			<span class="sponsor-strip__logos">
+		<aside
+			class="sponsor-strip mt-10 flex flex-wrap items-center gap-x-3 gap-y-2 text-[0.8125rem]"
+			aria-label="Sponsors"
+		>
+			<span class="font-semibold">Room TBA is supported by</span>
+			<span class="inline-flex flex-wrap items-center gap-x-3 gap-y-1.5">
 				{#each data.sponsors as sponsor (sponsor.id)}
 					<a
 						href="/sponsors"
-						class="sponsor-strip__sponsor"
+						class="sponsor-strip__sponsor inline-flex items-center gap-1.5 font-semibold no-underline [&:is(:hover,:focus-visible)_span]:underline [&:is(:hover,:focus-visible)_span]:underline-offset-2"
 						title={`${sponsor.name} (see all sponsors)`}
 					>
-						<img src={sponsor.logo} alt={sponsor.name} width="24" height="24" loading="lazy" />
+						<img
+							src={sponsor.logo}
+							alt={sponsor.name}
+							width="24"
+							height="24"
+							loading="lazy"
+							class="max-h-[1.5rem] max-w-[1.5rem] rounded-sm object-contain"
+						/>
 						<span>{sponsor.name}</span>
 					</a>
 				{/each}
@@ -107,123 +117,84 @@
 		</aside>
 	{/if}
 
-	<footer class="site-footer">
-		<nav class="site-footer__nav" aria-label="Site links">
-			<span class="site-footer__group">
-				<a href="/wiki">Wiki</a>
+	<footer class="site-footer mt-10 flex flex-col gap-2.5 pt-5 text-[0.8125rem]/[1.5]">
+		<nav class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5" aria-label="Site links">
+			<span class="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+				<a
+					class="font-semibold no-underline [&:is(:hover,:focus-visible)]:underline [&:is(:hover,:focus-visible)]:underline-offset-2"
+					href="/wiki">Wiki</a
+				>
 				{#each LEGAL_LINKS as link (link.href)}
-					<a href={link.href}>{link.label}</a>
+					<a
+						class="font-semibold no-underline [&:is(:hover,:focus-visible)]:underline [&:is(:hover,:focus-visible)]:underline-offset-2"
+						href={link.href}>{link.label}</a
+					>
 				{/each}
-				<a href="/sponsors">Sponsors</a>
-				<a href={DONATE_URL}>Donate</a>
+				<a
+					class="font-semibold no-underline [&:is(:hover,:focus-visible)]:underline [&:is(:hover,:focus-visible)]:underline-offset-2"
+					href="/sponsors">Sponsors</a
+				>
+				<a
+					class="font-semibold no-underline [&:is(:hover,:focus-visible)]:underline [&:is(:hover,:focus-visible)]:underline-offset-2"
+					href={DONATE_URL}>Donate</a
+				>
 			</span>
-			<span class="site-footer__sep" aria-hidden="true">/</span>
-			<span class="site-footer__group">
-				<a href={UPLB_TOOLS_URL} target="_blank" rel="noopener noreferrer">UPLB Tools</a>
+			<span class="site-footer__sep select-none" aria-hidden="true">/</span>
+			<span class="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+				<a
+					class="font-semibold no-underline [&:is(:hover,:focus-visible)]:underline [&:is(:hover,:focus-visible)]:underline-offset-2"
+					href={UPLB_TOOLS_URL}
+					target="_blank"
+					rel="noopener noreferrer">UPLB Tools</a
+				>
 				{#each externalCommunityLinks as link (link.href)}
-					<a href={link.href} target="_blank" rel="noopener noreferrer">{link.label}</a>
+					<a
+						class="font-semibold no-underline [&:is(:hover,:focus-visible)]:underline [&:is(:hover,:focus-visible)]:underline-offset-2"
+						href={link.href}
+						target="_blank"
+						rel="noopener noreferrer">{link.label}</a
+					>
 				{/each}
 			</span>
 		</nav>
-		<p class="site-footer__note">
+		<p class="m-0 max-w-[36rem]">
 			Room TBA is a student-run project under
-			<a href={UPLB_TOOLS_URL} target="_blank" rel="noopener noreferrer">UPLB Tools</a>. It isn't an
-			official UPLB website.
+			<a
+				class="font-semibold no-underline [&:is(:hover,:focus-visible)]:underline [&:is(:hover,:focus-visible)]:underline-offset-2"
+				href={UPLB_TOOLS_URL}
+				target="_blank"
+				rel="noopener noreferrer">UPLB Tools</a
+			>. It isn't an official UPLB website.
 		</p>
-		<p class="site-footer__note">
+		<p class="m-0 max-w-[36rem]">
 			{CAMPUS_DATA_LICENSE_SUMMARY}
-			<a href={DATA_LICENSE_FAQ_PATH}>Data licenses</a>
+			<a
+				class="font-semibold no-underline [&:is(:hover,:focus-visible)]:underline [&:is(:hover,:focus-visible)]:underline-offset-2"
+				href={DATA_LICENSE_FAQ_PATH}>Data licenses</a
+			>
 		</p>
 	</footer>
 </div>
 
 <style>
 	.sponsor-strip {
-		margin-top: 2.5rem;
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.5rem 0.75rem;
-		font-size: 0.8125rem;
 		color: var(--wiki-ink-2);
-	}
-
-	.sponsor-strip__lede {
-		font-weight: 600;
-	}
-
-	.sponsor-strip__logos {
-		display: inline-flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.375rem 0.75rem;
 	}
 
 	.sponsor-strip__sponsor {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.375rem;
 		color: var(--wiki-accent);
-		font-weight: 600;
-		text-decoration: none;
-	}
-
-	.sponsor-strip__sponsor img {
-		max-width: 1.5rem;
-		max-height: 1.5rem;
-		border-radius: 0.25rem;
-		object-fit: contain;
-	}
-
-	.sponsor-strip__sponsor:hover span,
-	.sponsor-strip__sponsor:focus-visible span {
-		text-decoration: underline;
-		text-underline-offset: 2px;
 	}
 
 	.site-footer {
-		margin-top: 2.5rem;
-		padding-top: 1.25rem;
 		border-top: 1px solid var(--wiki-rule);
-		display: flex;
-		flex-direction: column;
-		gap: 0.625rem;
-		font-size: 0.8125rem;
-		line-height: 1.5;
 		color: var(--wiki-ink-2);
-	}
-
-	.site-footer__nav,
-	.site-footer__group {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.375rem 0.625rem;
-	}
-
-	.site-footer__group {
-		display: inline-flex;
 	}
 
 	.site-footer__sep {
 		color: var(--wiki-rule-strong);
-		user-select: none;
 	}
 
 	.site-footer a {
 		color: var(--wiki-accent);
-		font-weight: 600;
-		text-decoration: none;
-	}
-
-	.site-footer a:hover,
-	.site-footer a:focus-visible {
-		text-decoration: underline;
-		text-underline-offset: 2px;
-	}
-
-	.site-footer__note {
-		margin: 0;
-		max-width: 36rem;
 	}
 </style>

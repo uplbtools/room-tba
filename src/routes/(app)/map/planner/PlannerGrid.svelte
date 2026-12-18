@@ -350,55 +350,88 @@
 </script>
 
 <div>
-	<div class="planner-legend" aria-label="Block colors">
-		<span class="planner-legend__item">
-			<span class="planner-legend__dot" style:background-color={getPlannerBlockColor('LEC')}></span>
+	<div
+		class="planner-legend flex flex-wrap gap-x-4 gap-y-1 px-0.5 py-1.5 text-[0.75rem] [@media(max-width:640px)]:gap-x-5 [@media(max-width:640px)]:gap-y-1.5 [@media(max-width:640px)]:text-[0.8125rem]"
+		aria-label="Block colors"
+	>
+		<span class="inline-flex items-center gap-1.5 font-semibold">
+			<span
+				class="size-3 flex-none rounded-[0.1875rem] [@media(max-width:640px)]:size-3.5"
+				style:background-color={getPlannerBlockColor('LEC')}
+			></span>
 			Lecture
 		</span>
-		<span class="planner-legend__item">
-			<span class="planner-legend__dot" style:background-color={getPlannerBlockColor('LAB')}></span>
+		<span class="inline-flex items-center gap-1.5 font-semibold">
+			<span
+				class="size-3 flex-none rounded-[0.1875rem] [@media(max-width:640px)]:size-3.5"
+				style:background-color={getPlannerBlockColor('LAB')}
+			></span>
 			Lab
 		</span>
-		<span class="planner-legend__item">
-			<span class="planner-legend__dot" style:background-color={getPlannerBlockColor('RCT')}></span>
+		<span class="inline-flex items-center gap-1.5 font-semibold">
+			<span
+				class="size-3 flex-none rounded-[0.1875rem] [@media(max-width:640px)]:size-3.5"
+				style:background-color={getPlannerBlockColor('RCT')}
+			></span>
 			Recitation
 		</span>
 	</div>
 
 	{#if overflows}
-		<p class="planner-grid__scroll-hint" aria-hidden="true">Swipe for more days →</p>
+		<p
+			class="planner-grid__scroll-hint m-0 hidden items-center justify-end px-0.5 pt-0 pb-1.5 text-[0.75rem] font-semibold [@media(max-width:640px)]:flex"
+			aria-hidden="true"
+		>
+			Swipe for more days →
+		</p>
 	{/if}
-	<p class="planner-grid__drag-hint" role="note">
+	<p class="planner-grid__drag-hint m-0 px-0.5 pt-0 pb-1.5 text-[0.75rem]" role="note">
 		Tap a class for details. Hold and drag it onto a dashed section to switch.
 	</p>
 	<div
-		class="planner-grid-scroll"
-		class:planner-grid-scroll--overflow={overflows}
+		class={[overflows && 'overflow-x-auto [-webkit-overflow-scrolling:touch]']}
 		bind:clientWidth={scrollWidth}
 	>
+		<!-- Mobile (phones): 3.5rem rows fit a three-line label in a 1-hour block. -->
 		<div
-			class="planner-grid"
-			class:planner-grid--dragging={drag}
+			class="planner-grid grid grid-cols-[3rem_repeat(var(--days,6),minmax(4.5rem,1fr))] overflow-clip rounded-lg [--row:3rem] [@media(max-width:640px)]:grid-cols-[2.75rem_repeat(var(--days,6),minmax(3.5rem,1fr))] [@media(max-width:640px)]:[--row:3.5rem]"
 			style:--days={dayCount}
 			style:--hours={END_HOUR - START_HOUR}
 			bind:offsetWidth={gridWidth}
 		>
-			<div class="planner-grid__time" aria-hidden="true">
+			<div class="planner-grid__time sticky left-0 z-7 flex flex-col pt-6" aria-hidden="true">
 				{#each HOURS as hour (hour)}
-					<div class="planner-grid__hour">{hourLabel(hour)}</div>
+					<div
+						class="planner-grid__hour flex flex-1 items-start justify-center pt-1 text-[0.6875rem] font-semibold [@media(max-width:640px)]:text-[0.75rem]"
+					>
+						{hourLabel(hour)}
+					</div>
 				{/each}
 			</div>
 			{#each DAYS.slice(0, dayCount) as day, dayIndex (day)}
-				<div class="planner-grid__day">
-					<div class="planner-grid__day-label">{DAY_NAMES[dayIndex]}</div>
-					<div class="planner-grid__day-body">
+				<div class="planner-grid__day flex min-w-0 flex-col">
+					<div
+						class="planner-grid__day-label sticky -top-2.5 z-6 flex h-6 items-center justify-center text-[0.75rem] font-bold [@media(max-height:30rem),(max-width:640px)]:top-0 [@media(max-width:640px)]:text-[0.875rem]"
+					>
+						{DAY_NAMES[dayIndex]}
+					</div>
+					<div class="planner-grid__day-body relative h-[calc(var(--hours,13)*var(--row))]">
 						{#each blocksByDay[dayIndex] as block (block.key)}
+							<!-- While dragging, other blocks stop intercepting hit-tests so
+							     elementFromPoint resolves to the ghost drop targets under the pointer.
+							     The dragged block keeps pointer-events so its captured pointer stream
+							     (move/up) keeps flowing — it only ever covers its own cell, never a ghost. -->
 							<div
-								class="planner-block"
+								class={[
+									'planner-block absolute box-border flex [touch-action:pan-x_pan-y] flex-col',
+									selectedKey === block.key && 'z-2',
+									drag &&
+										(drag.fromKey === block.key
+											? 'pointer-events-auto opacity-40'
+											: 'pointer-events-none')
+								]}
 								class:planner-block--conflict={block.conflicted}
 								class:planner-block--lane={block.colCount > 1}
-								class:planner-block--selected={selectedKey === block.key}
-								class:planner-block--dragging={drag?.fromKey === block.key}
 								style:top="{topPct(block.boxTop)}%"
 								style:height="{heightPct(block.boxTop, block.boxBottom)}%"
 								style:left="calc({(block.col / block.colCount) * 100}% + 1px)"
@@ -421,25 +454,44 @@
 									onpointerup={onBlockPointerUp}
 									onpointercancel={() => cleanup()}
 								>
-									<span class="planner-block__title">
-										<span class="planner-block__course">{block.courseCode}</span>
-										<span class="planner-block__section">{block.section}</span>
+									<span
+										class={[
+											'block text-[0.8125rem] leading-[1.15] font-bold',
+											block.colCount > 1 ? 'wrap-anywhere' : 'wrap-break-word'
+										]}
+									>
+										<span>{block.courseCode}</span>
+										<span class={[block.colCount > 1 && 'hidden']}>{block.section}</span>
 									</span>
 									{#if block.roomCode}
-										<span class="planner-block__room">{block.roomCode}</span>
+										<span
+											class={[
+												'text-[0.75rem] leading-[1.15] wrap-anywhere [@media(max-width:640px)]:text-[0.8125rem]',
+												block.colCount > 1 ? 'hidden' : 'block'
+											]}
+										>
+											{block.roomCode}
+										</span>
 									{/if}
 								</button>
 								{#if selectedKey === block.key}
 									<div
-										class="planner-block__actions"
-										class:planner-block__actions--end={dayIndex >= 3}
+										class={[
+											'planner-block__actions absolute top-full z-3 flex w-max max-w-[14rem] flex-col gap-1 rounded-md p-1.5 [@media(max-width:640px)]:gap-1.5',
+											dayIndex >= 3 ? 'right-0 left-auto' : 'left-0'
+										]}
 									>
-										<p class="planner-block__detail">
+										<p
+											class="planner-block__detail m-0 px-1 py-0 text-[0.75rem] leading-[1.4] [@media(max-width:640px)]:text-[0.8125rem]"
+										>
 											<strong>{block.courseCode}</strong>
 											{formatSectionType(block.type)}
 											{block.section}
 											{#if block.conflicted}
-												<span class="planner-block__conflict">Conflict</span>
+												<span
+													class="planner-block__conflict ml-1 rounded-full px-1.5 py-0 font-bold"
+													>Conflict</span
+												>
 											{/if}
 											<br />
 											{DAY_NAMES[block.dayIndex]}
@@ -447,7 +499,7 @@
 												? ` in ${block.roomCode}`
 												: ''}
 										</p>
-										<div class="planner-block__buttons">
+										<div class="flex gap-1">
 											<button
 												type="button"
 												onclick={() => onremove(block.courseCode, block.section)}
@@ -468,7 +520,7 @@
 						{#if drag}
 							{#each ghostBlocksByDay[dayIndex] as ghost (ghost.ghostKey + ghost.startMin)}
 								<div
-									class="planner-ghost"
+									class="planner-ghost absolute z-5 box-border flex cursor-copy items-center justify-center rounded-sm"
 									class:planner-ghost--hover={hoverGhost === ghost.ghostKey}
 									data-ghost={ghost.ghostKey}
 									style:top="{topPct(ghost.startMin)}%"
@@ -476,7 +528,9 @@
 									style:left="calc({(ghost.col / ghost.colCount) * 100}% + 1px)"
 									style:width="calc({100 / ghost.colCount}% - 2px)"
 								>
-									<span class="planner-ghost__label">{ghost.ghostKey}</span>
+									<span class="pointer-events-none text-[0.6875rem] font-bold"
+										>{ghost.ghostKey}</span
+									>
 								</div>
 							{/each}
 						{/if}
@@ -489,7 +543,7 @@
 
 {#if drag && pointerPos}
 	<div
-		class="planner-drag-pill"
+		class="planner-drag-pill pointer-events-none fixed z-40 [transform:translate(-50%,calc(-100%_-_0.75rem))] rounded-full px-2 py-1 text-[0.6875rem] font-semibold whitespace-nowrap"
 		style:left="{pointerPos.x}px"
 		style:top="{pointerPos.y}px"
 		aria-hidden="true"
@@ -508,109 +562,43 @@
 {/if}
 
 <style>
-	/* Mobile-only affordance that the week grid scrolls sideways (hidden on
-     desktop, where all six days already fit). */
 	.planner-legend {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.25rem 1rem;
-		padding: 0.375rem 0.125rem;
-		font-size: 0.75rem;
 		color: var(--theme-text-2, hsl(0, 0%, 35%));
 	}
 
-	.planner-legend__item {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.375rem;
-		font-weight: 600;
-	}
-
-	.planner-legend__dot {
-		width: 0.75rem;
-		height: 0.75rem;
-		border-radius: 0.1875rem;
-		flex: 0 0 auto;
-	}
-
+	/* Mobile-only affordance that the week grid scrolls sideways (hidden on
+     desktop, where all six days already fit). */
 	.planner-grid__scroll-hint {
-		display: none;
-		align-items: center;
-		justify-content: flex-end;
-		margin: 0;
-		padding: 0 0.125rem 0.375rem;
 		color: var(--theme-text-2, hsl(0, 0%, 45%));
-		font-size: 0.75rem;
-		font-weight: 600;
 	}
 
 	.planner-grid__drag-hint {
-		margin: 0;
-		padding: 0 0.125rem 0.375rem;
 		color: var(--theme-text-2, hsl(0, 0%, 35%));
-		font-size: 0.75rem;
-	}
-
-	.planner-grid-scroll--overflow {
-		overflow-x: auto;
-		-webkit-overflow-scrolling: touch;
 	}
 
 	.planner-grid {
-		display: grid;
-		--row: 3rem;
-		grid-template-columns: 3rem repeat(var(--days, 6), minmax(4.5rem, 1fr));
 		border: 1px solid var(--theme-border, hsl(0, 0%, 88%));
-		border-radius: 0.5rem;
 		background: var(--theme-surface, white);
-		overflow: clip;
 	}
 
 	.planner-grid__time {
-		position: sticky;
-		left: 0;
-		z-index: 7;
-		display: flex;
-		flex-direction: column;
-		padding-top: 1.5rem;
 		background: var(--theme-accent-fill, hsl(5, 53%, 28%));
 	}
 
 	.planner-grid__hour {
-		flex: 1;
-		display: flex;
-		align-items: flex-start;
-		justify-content: center;
 		color: white;
-		font-size: 0.6875rem;
-		font-weight: 600;
-		padding-top: 0.25rem;
 	}
 
 	.planner-grid__day {
-		display: flex;
-		flex-direction: column;
 		border-left: 1px solid var(--theme-border, hsl(0, 0%, 90%));
-		min-width: 0;
 	}
 
 	.planner-grid__day-label {
-		position: sticky;
-		top: -0.625rem;
-		z-index: 6;
-		height: 1.5rem;
-		display: flex;
-		align-items: center;
-		justify-content: center;
 		background: var(--theme-accent-fill, hsl(5, 53%, 32%));
 		color: white;
-		font-size: 0.75rem;
-		font-weight: 700;
 	}
 
 	.planner-grid__day-body {
-		position: relative;
-		height: calc(var(--hours, 13) * var(--row));
 		background-image:
 			repeating-linear-gradient(
 				to bottom,
@@ -628,27 +616,6 @@
 			);
 	}
 
-	.planner-block {
-		position: absolute;
-		box-sizing: border-box;
-		display: flex;
-		flex-direction: column;
-		touch-action: pan-x pan-y;
-	}
-
-	/* While dragging, other blocks stop intercepting hit-tests so
-     elementFromPoint resolves to the ghost drop targets under the pointer.
-     The dragged block keeps pointer-events so its captured pointer stream
-     (move/up) keeps flowing — it only ever covers its own cell, never a ghost. */
-	.planner-grid--dragging .planner-block {
-		pointer-events: none;
-	}
-
-	.planner-grid--dragging .planner-block--dragging {
-		pointer-events: auto;
-		opacity: 0.4;
-	}
-
 	.planner-block--conflict .planner-block__label {
 		background-image: repeating-linear-gradient(
 			135deg,
@@ -657,23 +624,12 @@
 		);
 	}
 
-	.planner-block--selected {
-		z-index: 2;
-	}
-
 	.planner-block--lane .planner-block__label {
 		padding-inline: 0.125rem;
 	}
 
-	.planner-block--lane .planner-block__section,
-	.planner-block--lane .planner-block__room {
-		display: none;
-	}
-
-	.planner-block--lane .planner-block__title {
-		overflow-wrap: anywhere;
-	}
-
+	/* `all: unset` is unlayered here, so it would override every Tailwind utility
+     on this element; the label's whole rule set stays in this block. */
 	.planner-block__label {
 		all: unset;
 		box-sizing: border-box;
@@ -699,65 +655,22 @@
 		outline-offset: -2px;
 	}
 
-	.planner-block__title {
-		display: block;
-		font-size: 0.8125rem;
-		font-weight: 700;
-		line-height: 1.15;
-		overflow-wrap: break-word;
-	}
-
-	.planner-block__room {
-		display: block;
-		font-size: 0.75rem;
-		line-height: 1.15;
-		overflow-wrap: anywhere;
-	}
-
 	.planner-block__actions {
-		position: absolute;
-		top: 100%;
-		left: 0;
-		z-index: 3;
-		display: flex;
-		flex-direction: column;
-		gap: 0.25rem;
-		width: max-content;
-		max-width: 14rem;
-		padding: 0.375rem;
 		background: var(--theme-surface, white);
 		border: 1px solid var(--theme-border, hsl(0, 0%, 85%));
-		border-radius: 0.375rem;
 		box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
 	}
 
-	.planner-block__actions--end {
-		left: auto;
-		right: 0;
-	}
-
 	.planner-block__detail {
-		margin: 0;
-		padding: 0 0.25rem;
-		font-size: 0.75rem;
-		line-height: 1.4;
 		color: var(--theme-text, hsl(0, 0%, 25%));
 	}
 
 	.planner-block__conflict {
-		margin-left: 0.25rem;
-		padding: 0 0.375rem;
-		border-radius: 999px;
 		background: var(--theme-accent-soft, hsl(0, 85%, 95%));
 		color: var(--theme-accent-text, hsl(0, 85%, 35%));
-		font-weight: 700;
 	}
 
-	.planner-block__buttons {
-		display: flex;
-		gap: 0.25rem;
-	}
-
+	/* Same `all: unset` caveat as .planner-block__label above. */
 	.planner-block__actions button {
 		all: unset;
 		box-sizing: border-box;
@@ -775,18 +688,9 @@
 	}
 
 	.planner-ghost {
-		position: absolute;
-		/* left/width are set inline so same-slot ghosts tile into columns. */
-		box-sizing: border-box;
-		z-index: 5;
-		display: flex;
-		align-items: center;
-		justify-content: center;
 		border: 2px dashed var(--theme-border-strong, hsl(0, 0%, 55%));
-		border-radius: 0.25rem;
 		background: var(--theme-surface-translucent, hsl(0, 0%, 100%, 0.55));
 		color: var(--theme-text, hsl(0, 0%, 25%));
-		cursor: copy;
 	}
 
 	.planner-ghost--hover {
@@ -795,30 +699,9 @@
 		box-shadow: 0 0 0 2px hsl(140, 60%, 35%);
 	}
 
-	.planner-ghost__label {
-		font-size: 0.6875rem;
-		font-weight: 700;
-		pointer-events: none;
-	}
-
 	.planner-drag-pill {
-		position: fixed;
-		z-index: 40;
-		transform: translate(-50%, calc(-100% - 0.75rem));
-		padding: 0.25rem 0.5rem;
-		border-radius: 999px;
 		background: hsl(0, 0%, 12%);
 		color: white;
-		font-size: 0.6875rem;
-		font-weight: 600;
-		white-space: nowrap;
-		pointer-events: none;
-	}
-
-	@media (max-height: 30rem), (max-width: 640px) {
-		.planner-grid__day-label {
-			top: 0;
-		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {
@@ -827,52 +710,9 @@
 		}
 	}
 
-	/* --- Mobile (phones): bigger text, taller rows, wider day columns, and a
-     horizontally-scrollable week grid instead of a squeezed six-up view. --- */
 	@media (max-width: 640px) {
-		.planner-legend {
-			gap: 0.375rem 1.25rem;
-			font-size: 0.8125rem;
-		}
-
-		.planner-legend__dot {
-			width: 0.875rem;
-			height: 0.875rem;
-		}
-
-		.planner-grid__scroll-hint {
-			display: flex;
-		}
-
-		.planner-grid {
-			/* 3.5rem rows fit a three-line label in a 1-hour block. */
-			--row: 3.5rem;
-			grid-template-columns: 2.75rem repeat(var(--days, 6), minmax(3.5rem, 1fr));
-		}
-
-		.planner-grid__day-label {
-			font-size: 0.875rem;
-		}
-
-		.planner-grid__hour {
-			font-size: 0.75rem;
-		}
-
 		.planner-block__label {
 			padding-inline: 0.125rem;
-		}
-
-		.planner-block__room {
-			font-size: 0.8125rem;
-		}
-
-		.planner-block__actions {
-			gap: 0.375rem;
-			padding: 0.375rem;
-		}
-
-		.planner-block__detail {
-			font-size: 0.8125rem;
 		}
 
 		.planner-block__actions button {

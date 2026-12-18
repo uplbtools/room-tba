@@ -817,7 +817,7 @@
 							<td>
 								<span
 									class={[
-										'section-letter',
+										'section-letter inline-grid h-[1.85rem] w-[1.85rem] place-items-center font-bold',
 										row.family === 'WF' && 'section-letter--wf',
 										row.family === 'TTh' && 'section-letter--tth',
 										row.family === 'rare' && 'section-letter--rare'
@@ -853,12 +853,22 @@
 				<tbody>
 					{#each timeBlocks as block}
 						<tr>
-							<td><span class="section-letter section-letter--wf">{block.wf}</span></td>
-							<td><span class="section-letter section-letter--tth">{block.tth}</span></td>
-							<td class="time-code__start">{block.time}</td>
+							<td
+								><span
+									class="section-letter section-letter--wf inline-grid h-[1.85rem] w-[1.85rem] place-items-center font-bold"
+									>{block.wf}</span
+								></td
+							>
+							<td
+								><span
+									class="section-letter section-letter--tth inline-grid h-[1.85rem] w-[1.85rem] place-items-center font-bold"
+									>{block.tth}</span
+								></td
+							>
+							<td class="font-bold whitespace-nowrap">{block.time}</td>
 							<td>{block.windows}</td>
 							<td>
-								<span class="match-pair">
+								<span class="match-pair flex flex-col gap-[0.1rem] whitespace-nowrap tabular-nums">
 									<span>WF {block.wfMatch}%</span>
 									<span>TTh {block.tthMatch}%</span>
 								</span>
@@ -1236,17 +1246,22 @@
 			5:30. Single-day lectures are often three hours (for example 1:00–4:00 PM or 9:00–12:00) on one
 			weekday.
 		</p>
-		<figure class="share-chart">
+		<figure class="mx-0 mt-8 mb-0">
 			<figcaption>LEC day patterns, term 1252 (2,653 slots)</figcaption>
-			<ul class="share-bars">
+			<ul class="share-bars flex flex-col gap-[0.6rem]">
 				{#each dayShare1252 as row}
-					<li>
-						<span class="share-bars__label">{row.label}</span>
-						<span class="share-bars__track" aria-hidden="true">
-							<span class="share-bars__fill share-bars__fill--reg" style={`width: ${row.pct}%`}
-							></span>
+					<li
+						class="grid grid-cols-[7.5rem_1fr_5.5rem] items-center gap-3 [@media(max-width:36rem)]:grid-cols-[1fr] [@media(max-width:36rem)]:gap-[0.2rem]"
+					>
+						<span class="share-bars__label text-[length:var(--wiki-text-sm)] font-semibold"
+							>{row.label}</span
+						>
+						<span class="share-bars__track block h-[0.6rem]" aria-hidden="true">
+							<span class="share-bars__fill--reg block h-full" style={`width: ${row.pct}%`}></span>
 						</span>
-						<span class="share-bars__value">
+						<span
+							class="share-bars__value text-right text-[length:var(--wiki-text-sm)] tabular-nums [@media(max-width:36rem)]:text-left"
+						>
 							{row.pct}% <span class="share-bars__n">({row.n})</span>
 						</span>
 					</li>
@@ -1265,9 +1280,11 @@
 			the regular :00/:30 ladder.
 		</p>
 		<p>Four windows hold most midyear lectures (~61% of LEC slots).</p>
-		<ul class="quartet">
+		<ul
+			class="quartet grid grid-cols-[repeat(2,minmax(0,1fr))] gap-[0.4rem] [@media(max-width:36rem)]:grid-cols-[1fr]"
+		>
 			{#each midyearQuartet as window}
-				<li><code>{window}</code></li>
+				<li class="px-[0.7rem] py-2 text-center"><code>{window}</code></li>
 			{/each}
 		</ul>
 		<p>
@@ -1277,17 +1294,22 @@
 			credit is the same but the calendar is denser. Don’t use A–H / S–Z inference for midyear or
 			for <code>*L</code> labs.
 		</p>
-		<figure class="share-chart">
+		<figure class="mx-0 mt-8 mb-0">
 			<figcaption>LEC day patterns, term 1253 (132 slots)</figcaption>
-			<ul class="share-bars">
+			<ul class="share-bars flex flex-col gap-[0.6rem]">
 				{#each dayShare1253 as row}
-					<li>
-						<span class="share-bars__label">{row.label}</span>
-						<span class="share-bars__track" aria-hidden="true">
-							<span class="share-bars__fill share-bars__fill--mid" style={`width: ${row.pct}%`}
-							></span>
+					<li
+						class="grid grid-cols-[7.5rem_1fr_5.5rem] items-center gap-3 [@media(max-width:36rem)]:grid-cols-[1fr] [@media(max-width:36rem)]:gap-[0.2rem]"
+					>
+						<span class="share-bars__label text-[length:var(--wiki-text-sm)] font-semibold"
+							>{row.label}</span
+						>
+						<span class="share-bars__track block h-[0.6rem]" aria-hidden="true">
+							<span class="share-bars__fill--mid block h-full" style={`width: ${row.pct}%`}></span>
 						</span>
-						<span class="share-bars__value">
+						<span
+							class="share-bars__value text-right text-[length:var(--wiki-text-sm)] tabular-nums [@media(max-width:36rem)]:text-left"
+						>
 							{row.pct}% <span class="share-bars__n">({row.n})</span>
 						</span>
 					</li>
@@ -1444,22 +1466,14 @@
 </article>
 
 <style>
-	.share-chart {
-		margin: 2rem 0 0;
-	}
-
+	/* min-width / font-size stay here: wiki.css sets both on .wiki-article table. */
 	.wiki-article table.dense {
 		min-width: 46rem;
 		font-size: var(--wiki-text-sm);
 	}
 
 	.section-letter {
-		display: inline-grid;
-		width: 1.85rem;
-		height: 1.85rem;
-		place-items: center;
 		color: hsl(0, 0%, 100%);
-		font-weight: 700;
 	}
 
 	.section-letter--wf {
@@ -1474,54 +1488,29 @@
 		background: hsl(20, 6%, 36%);
 	}
 
-	.time-code__start {
-		font-weight: 700;
-		white-space: nowrap;
-	}
-
 	.match-pair {
-		display: flex;
-		flex-direction: column;
-		gap: 0.1rem;
 		color: var(--wiki-ink-2);
-		font-variant-numeric: tabular-nums;
-		white-space: nowrap;
 	}
 
+	/* list-style / margin / padding stay here: wiki.css sets them on .wiki-article ul and li. */
 	.share-bars {
 		list-style: none;
 		margin: 0.75rem 0 0;
 		padding: 0.85rem;
 		border: 1px solid var(--wiki-rule);
 		background: var(--wiki-paper-2);
-		display: flex;
-		flex-direction: column;
-		gap: 0.6rem;
 	}
 
 	.share-bars li {
-		display: grid;
-		grid-template-columns: 7.5rem 1fr 5.5rem;
-		gap: 0.75rem;
-		align-items: center;
 		margin: 0;
 	}
 
 	.share-bars__label {
-		font-size: var(--wiki-text-sm);
-		font-weight: 600;
 		color: var(--wiki-ink);
 	}
 
 	.share-bars__track {
-		display: block;
-		height: 0.6rem;
 		background: var(--wiki-rule);
-	}
-
-	.share-bars__fill {
-		display: block;
-		height: 100%;
 	}
 
 	.share-bars__fill--reg {
@@ -1533,10 +1522,7 @@
 	}
 
 	.share-bars__value {
-		font-size: var(--wiki-text-sm);
-		font-variant-numeric: tabular-nums;
 		color: var(--wiki-ink);
-		text-align: right;
 	}
 
 	.share-bars__n {
@@ -1544,9 +1530,6 @@
 	}
 
 	.quartet {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 0.4rem;
 		margin: 0.85rem 0 0;
 		padding: 0;
 		list-style: none;
@@ -1555,24 +1538,7 @@
 
 	.quartet li {
 		margin: 0;
-		padding: 0.5rem 0.7rem;
 		border: 1px solid var(--wiki-rule);
 		background: var(--wiki-paper-2);
-		text-align: center;
-	}
-
-	@media (max-width: 36rem) {
-		.share-bars li {
-			grid-template-columns: 1fr;
-			gap: 0.2rem;
-		}
-
-		.share-bars__value {
-			text-align: left;
-		}
-
-		.quartet {
-			grid-template-columns: 1fr;
-		}
 	}
 </style>

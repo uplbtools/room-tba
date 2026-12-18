@@ -65,8 +65,8 @@
 </script>
 
 {#if current}
-	<figure class="building-photo">
-		<div class="building-photo__frame">
+	<figure class="m-0">
+		<div class="relative">
 			<img
 				class="entity-image"
 				src={current.src}
@@ -80,7 +80,7 @@
 			{#if images.length > 1}
 				<button
 					type="button"
-					class="building-photo__nav building-photo__nav--prev"
+					class="building-photo__nav absolute top-1/2 left-1.5 flex size-7 [translate:0_-50%] cursor-pointer items-center justify-center rounded-full border-none p-0 focus-visible:outline-offset-1"
 					onclick={prev}
 					aria-label="Previous photo of {name}"
 				>
@@ -88,19 +88,24 @@
 				</button>
 				<button
 					type="button"
-					class="building-photo__nav building-photo__nav--next"
+					class="building-photo__nav absolute top-1/2 right-1.5 flex size-7 [translate:0_-50%] cursor-pointer items-center justify-center rounded-full border-none p-0 focus-visible:outline-offset-1"
 					onclick={next}
 					aria-label="Next photo of {name}"
 				>
 					<ChevronRight size={18} aria-hidden="true" />
 				</button>
-				<span class="building-photo__counter" aria-live="polite">
+				<span
+					class="building-photo__counter absolute right-1.5 bottom-2 rounded-lg px-1.5 py-[0.0625rem] text-[0.6875rem]/[1.4]"
+					aria-live="polite"
+				>
 					{index + 1}/{images.length}
 				</span>
 			{/if}
 		</div>
 		{#if current.credit || capturedLabel}
-			<figcaption class="building-photo__credit">
+			<figcaption
+				class="building-photo__credit flex flex-wrap justify-between gap-[0.4rem] px-[0.1rem] pt-1 pb-0 text-[0.6875rem]/[1.3]"
+			>
 				{#if current.creditUrl}
 					<a href={current.creditUrl} target="_blank" rel="noopener noreferrer">
 						{current.credit}
@@ -109,7 +114,9 @@
 					<span>{current.credit}</span>
 				{/if}
 				{#if capturedLabel}
-					<span class="building-photo__date">{capturedLabel}</span>
+					<!-- The capture date matters here: campus imagery ranges from 2015 to 2026,
+					     and a decade-old photo of a since-renovated building misleads. -->
+					<span class="whitespace-nowrap">{capturedLabel}</span>
 				{/if}
 			</figcaption>
 		{/if}
@@ -117,29 +124,9 @@
 {/if}
 
 <style>
-	.building-photo {
-		margin: 0;
-	}
-
-	.building-photo__frame {
-		position: relative;
-	}
-
 	.building-photo__nav {
-		position: absolute;
-		top: 50%;
-		translate: 0 -50%;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		width: 1.75rem;
-		height: 1.75rem;
-		padding: 0;
-		border: none;
-		border-radius: 50%;
 		background-color: hsla(0, 0%, 100%, 0.85);
 		color: var(--theme-text, hsl(0, 0%, 20%));
-		cursor: pointer;
 		box-shadow: 0 1px 4px hsla(0, 0%, 0%, 0.3);
 	}
 
@@ -149,47 +136,18 @@
 
 	.building-photo__nav:focus-visible {
 		outline: 2px solid var(--theme-accent-text, hsl(5, 53%, 32%));
-		outline-offset: 1px;
-	}
-
-	.building-photo__nav--prev {
-		left: 0.375rem;
-	}
-
-	.building-photo__nav--next {
-		right: 0.375rem;
 	}
 
 	.building-photo__counter {
-		position: absolute;
-		right: 0.375rem;
-		bottom: 0.5rem;
-		padding: 0.0625rem 0.375rem;
-		border-radius: 0.5rem;
 		background-color: hsla(0, 0%, 0%, 0.55);
 		color: white;
-		font-size: 0.6875rem;
-		line-height: 1.4;
 	}
 
 	.building-photo__credit {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.4rem;
-		justify-content: space-between;
-		padding: 0.25rem 0.1rem 0;
 		color: var(--theme-text-muted, #6b6265);
-		font-size: 0.6875rem;
-		line-height: 1.3;
 	}
 
 	.building-photo__credit a {
 		color: inherit;
-	}
-
-	/* The capture date matters here: campus imagery ranges from 2015 to 2026,
-     and a decade-old photo of a since-renovated building misleads. */
-	.building-photo__date {
-		white-space: nowrap;
 	}
 </style>

@@ -39,14 +39,14 @@
 	}
 </script>
 
-<div class="entity-photo-upload">
-	<p class="entity-photo-upload__label">{label}</p>
+<div class="grid gap-2">
+	<p class="entity-photo-upload__label m-0 text-[0.875rem] font-[650]">{label}</p>
 	<p class="entity-editor-muted entity-photo-upload__hint">
 		Add up to {MAX_ENTITY_PHOTOS} photos. Use a JPEG, PNG, or WebP up to 5 MB each.
 	</p>
-	<div class="entity-photo-upload__items">
+	<div class="grid gap-2.5">
 		{#each Array.from({ length: slotCount }) as _, index (index)}
-			<div class="entity-photo-upload__item">
+			<div class="min-w-0">
 				<ImageUpload
 					inputId={`${inputId}-${index + 1}`}
 					label={`Photo ${index + 1}`}
@@ -58,7 +58,7 @@
 					{onuploaded}
 				/>
 				{#if photos[index]?.attributionName}
-					<p class="entity-photo-upload__credit">
+					<p class="entity-photo-upload__credit mx-0 -mt-0.5 mb-0 text-[0.6875rem]">
 						Photo by
 						{#if photos[index]?.attributionProfileUrl}
 							<a
@@ -77,35 +77,17 @@
 </div>
 
 <style>
-	.entity-photo-upload {
-		display: grid;
-		gap: 0.5rem;
-	}
-
 	.entity-photo-upload__label {
-		margin: 0;
 		color: var(--theme-text-2, #3d3437);
-		font-size: 0.875rem;
-		font-weight: 650;
 	}
 
+	/* .entity-editor-muted (entity-editor.css) also sets margin on this element. */
 	.entity-photo-upload__hint {
 		margin: 0;
 	}
 
-	.entity-photo-upload__items {
-		display: grid;
-		gap: 0.625rem;
-	}
-
-	.entity-photo-upload__item {
-		min-width: 0;
-	}
-
 	.entity-photo-upload__credit {
-		margin: -0.125rem 0 0;
 		color: var(--theme-text-muted, #6b6265);
-		font-size: 0.6875rem;
 	}
 
 	.entity-photo-upload__credit a {

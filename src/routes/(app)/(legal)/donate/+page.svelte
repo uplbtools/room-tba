@@ -50,15 +50,21 @@
 	<a href="https://www.uplb.tools/transparency">transparency report</a>.
 </p>
 
-<section class="donate-card" aria-label="Donation form">
+<section class="donate-card mt-8 flex flex-col gap-4 rounded-xl p-5" aria-label="Donation form">
 	{#if status}
-		<p class="status" data-kind={status.kind} role="status">{status.text}</p>
+		<p
+			class="status rounded-lg px-3.5 py-2.5 text-[0.9375rem] font-semibold"
+			data-kind={status.kind}
+			role="status"
+		>
+			{status.text}
+		</p>
 	{/if}
-	<div class="amounts" role="group" aria-label="Choose an amount">
+	<div class="flex flex-wrap items-stretch gap-2" role="group" aria-label="Choose an amount">
 		{#each AMOUNTS as amount (amount)}
 			<button
 				type="button"
-				class="amount"
+				class="amount flex-[1_1_4.5rem] cursor-pointer rounded-[0.625rem] px-4 py-3 text-[1.0625rem] font-bold"
 				class:selected={selected === amount}
 				onclick={() => {
 					selected = amount;
@@ -68,10 +74,13 @@
 				₱{amount}
 			</button>
 		{/each}
-		<label class="custom">
+		<label
+			class="custom flex flex-[1.5_1_7rem] items-center gap-2 rounded-[0.625rem] px-3 text-[0.8125rem] font-semibold"
+		>
 			<span>Custom</span>
 			<input
 				type="number"
+				class="w-full min-w-0 border-none px-0 py-3 text-[1.0625rem] font-bold outline-none"
 				min="10"
 				max="50000"
 				placeholder="₱"
@@ -81,17 +90,28 @@
 			/>
 		</label>
 	</div>
-	<label class="message">
+	<label class="message flex flex-col gap-1.5 text-[0.8125rem] font-semibold">
 		<span>
 			Message (optional). Donations are anonymous by default. Add a message if you want a dedication
 			or to be acknowledged by name.
 		</span>
-		<input type="text" maxlength="200" placeholder="Salamat sa Room TBA!" bind:value={message} />
+		<input
+			type="text"
+			class="rounded-[0.625rem] px-3 py-2.5 text-[0.9375rem]"
+			maxlength="200"
+			placeholder="Salamat sa Room TBA!"
+			bind:value={message}
+		/>
 	</label>
-	<button type="button" class="submit" disabled={submitting} onclick={donate}>
+	<button
+		type="button"
+		class="submit cursor-pointer rounded-[0.625rem] border-none px-4 py-3.5 text-[1.0625rem] font-bold disabled:cursor-wait disabled:opacity-70"
+		disabled={submitting}
+		onclick={donate}
+	>
 		{submitting ? 'Opening checkout…' : 'Donate'}
 	</button>
-	<p class="fineprint">
+	<p class="fineprint text-[0.8125rem]/[1.55]">
 		Payments are processed by
 		<a href="https://www.paymongo.com" target="_blank" rel="noopener noreferrer">PayMongo</a>
 		via QR Ph, which works with GCash, Maya and bank apps. We never see your payment details. The minimum
@@ -101,22 +121,13 @@
 
 <style>
 	.donate-card {
-		display: flex;
-		flex-direction: column;
-		gap: 1rem;
-		margin-top: 2rem;
-		padding: 1.25rem;
-		border-radius: 0.75rem;
 		border: 1px solid hsl(5 30% 88%);
 		background: var(--theme-surface, hsl(5 20% 98%));
 	}
 
+	/* margin stays here: the (legal) layout's [&_p]:mt-3 utility would beat an m-0 utility. */
 	.status {
 		margin: 0;
-		padding: 0.625rem 0.875rem;
-		border-radius: 0.5rem;
-		font-weight: 600;
-		font-size: 0.9375rem;
 	}
 
 	.status[data-kind='success'] {
@@ -134,23 +145,10 @@
 		color: hsl(208, 52%, 30%);
 	}
 
-	.amounts {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.5rem;
-		align-items: stretch;
-	}
-
 	.amount {
-		flex: 1 1 4.5rem;
-		padding: 0.75rem 1rem;
-		border-radius: 0.625rem;
 		border: 1px solid var(--theme-accent-border, hsl(5 30% 80%));
 		background: var(--theme-surface, white);
-		font-size: 1.0625rem;
-		font-weight: 700;
 		color: var(--theme-accent-text, hsl(5, 53%, 32%));
-		cursor: pointer;
 	}
 
 	.amount:hover {
@@ -164,71 +162,35 @@
 	}
 
 	.custom {
-		flex: 1.5 1 7rem;
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-		padding: 0 0.75rem;
-		border-radius: 0.625rem;
 		border: 1px solid var(--theme-accent-border, hsl(5 30% 80%));
 		background: var(--theme-surface, white);
-		font-size: 0.8125rem;
-		font-weight: 600;
 		color: var(--theme-text-muted, hsl(0, 0%, 40%));
 	}
 
 	.custom input {
-		width: 100%;
-		min-width: 0;
-		border: none;
-		outline: none;
-		padding: 0.75rem 0;
-		font-size: 1.0625rem;
-		font-weight: 700;
 		color: var(--theme-accent-text, hsl(5, 53%, 32%));
 		background: transparent;
 	}
 
 	.message {
-		display: flex;
-		flex-direction: column;
-		gap: 0.375rem;
-		font-size: 0.8125rem;
-		font-weight: 600;
 		color: var(--theme-text-muted, hsl(0, 0%, 40%));
 	}
 
 	.message input {
-		padding: 0.625rem 0.75rem;
-		border-radius: 0.625rem;
 		border: 1px solid var(--theme-accent-border, hsl(5 30% 80%));
-		font-size: 0.9375rem;
 	}
 
 	.submit {
-		padding: 0.875rem 1rem;
-		border-radius: 0.625rem;
-		border: none;
 		background: var(--theme-accent-fill, hsl(5, 53%, 32%));
 		color: white;
-		font-size: 1.0625rem;
-		font-weight: 700;
-		cursor: pointer;
 	}
 
 	.submit:hover:not(:disabled) {
 		background: var(--theme-accent-fill, hsl(5, 53%, 40%));
 	}
 
-	.submit:disabled {
-		opacity: 0.7;
-		cursor: wait;
-	}
-
 	.fineprint {
 		margin: 0;
-		font-size: 0.8125rem;
 		color: var(--theme-text-muted, hsl(0, 0%, 40%));
-		line-height: 1.55;
 	}
 </style>
