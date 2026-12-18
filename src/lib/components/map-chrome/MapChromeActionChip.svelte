@@ -35,21 +35,14 @@
 	aria-busy={ariaBusy}
 	title={title ?? ariaLabel}
 >
-	<span class="map-chrome-action-chip__inner">
+	<span
+		class="map-chrome-action-chip__inner inline-flex min-w-0 items-center justify-center gap-1 leading-[1.2]"
+	>
 		{@render children?.()}
 	</span>
 </button>
 
 <style>
-	.map-chrome-action-chip__inner {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		gap: 0.25rem;
-		min-width: 0;
-		line-height: 1.2;
-	}
-
 	.map-chrome-action-chip__inner :global(svg) {
 		display: block;
 		flex-shrink: 0;

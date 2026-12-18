@@ -18,7 +18,7 @@
 
 {#if provenance}
 	<div class="wiki-provenance">
-		<p class="wiki-provenance__line">
+		<p class="wiki-provenance__line flex flex-wrap gap-x-(--wiki-space-md) gap-y-0">
 			{#if provenance.authors.length > 0}
 				<span class="wiki-provenance__authors">
 					By{' '}{#each provenance.authors as author, i}{i > 0 ? ', ' : ''}{#if author.github}<a
@@ -47,7 +47,7 @@
 			>
 		</p>
 		{#if dataProvenance}
-			<p class="wiki-provenance__verify" role="note">
+			<p class="wiki-provenance__verify px-(--wiki-space-sm) py-(--wiki-space-xs)" role="note">
 				<strong>These values need verification.</strong> They come from Room TBA’s own data file,
 				not from a published official notice.
 				{#if dataChangedLabel}
@@ -72,9 +72,6 @@
 
 <style>
 	.wiki-provenance__line {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0 var(--wiki-space-md);
 		margin: var(--wiki-space-md) 0 0;
 		color: var(--wiki-ink-2);
 		font-size: var(--wiki-text-md);
@@ -89,7 +86,6 @@
 	.wiki-provenance__verify {
 		max-width: var(--wiki-measure);
 		margin: var(--wiki-space-sm) 0 0;
-		padding: var(--wiki-space-xs) var(--wiki-space-sm);
 		border-left: 3px solid var(--wiki-accent);
 		background: var(--wiki-accent-soft);
 		color: var(--wiki-ink);

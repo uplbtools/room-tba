@@ -13,7 +13,7 @@
 </script>
 
 <span
-	class="avatar"
+	class="avatar inline-flex shrink-0 items-center justify-center rounded-full leading-none font-bold tracking-[0.02em] select-none"
 	style:width={`${size}px`}
 	style:height={`${size}px`}
 	style:background
@@ -27,15 +27,6 @@
 
 <style>
 	.avatar {
-		display: inline-flex;
-		flex-shrink: 0;
-		align-items: center;
-		justify-content: center;
-		border-radius: 999px;
 		color: white;
-		font-weight: 700;
-		line-height: 1;
-		letter-spacing: 0.02em;
-		user-select: none;
 	}
 </style>

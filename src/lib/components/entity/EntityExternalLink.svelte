@@ -31,7 +31,7 @@
 			alt=""
 			width="16"
 			height="16"
-			class="entity-footer__brand-icon"
+			class="size-4 flex-[0_0_auto] object-contain"
 			aria-hidden="true"
 		/>
 	{/if}
@@ -41,13 +41,6 @@
 
 <style>
 	/* @import './entity-detail.css'; */
-
-	.entity-footer__brand-icon {
-		width: 1rem;
-		height: 1rem;
-		flex: 0 0 auto;
-		object-fit: contain;
-	}
 
 	.entity-footer__link--kubo {
 		--kubo-primary: oklch(0.35 0.08 55);

@@ -17,17 +17,27 @@
 	const onPlanner = $derived(page.route.id?.startsWith('/(app)/map/planner') ?? false);
 </script>
 
-<nav class="mobile-bottom-nav" aria-label="Primary">
+<nav
+	class="mobile-bottom-nav pointer-events-auto box-border grid min-h-[3.75rem] w-full grid-cols-[1fr_1fr_1fr] items-center gap-x-[0.15rem] p-[0.4rem_0.4rem_calc(0.4rem+env(safe-area-inset-bottom,0px))]"
+	aria-label="Primary"
+>
 	{#each links as link (link.href)}
 		{@const active = onPlanner === (link.routeId === '/(app)/map/planner')}
 		<a
 			href={link.href}
-			class="mobile-bottom-nav__item"
+			class="mobile-bottom-nav__item m-0 flex min-h-12 min-w-0 cursor-pointer flex-col items-center justify-center gap-[0.2rem] rounded-xl border-none px-[0.1rem] py-[0.3rem] no-underline"
 			class:mobile-bottom-nav__item--active={active}
 			aria-current={active ? 'page' : undefined}
 		>
-			<img src={link.icon} alt="" width="24" height="24" decoding="async" />
-			<span>{link.label}</span>
+			<img
+				src={link.icon}
+				alt=""
+				width="24"
+				height="24"
+				decoding="async"
+				class="h-6 w-6 opacity-[0.92]"
+			/>
+			<span class="max-w-full overflow-hidden text-ellipsis whitespace-nowrap">{link.label}</span>
 		</a>
 	{/each}
 	<AppMenu />
@@ -35,15 +45,6 @@
 
 <style>
 	.mobile-bottom-nav {
-		pointer-events: auto;
-		box-sizing: border-box;
-		display: grid;
-		grid-template-columns: 1fr 1fr 1fr;
-		align-items: center;
-		column-gap: 0.15rem;
-		width: 100%;
-		min-height: 3.75rem;
-		padding: 0.4rem 0.4rem calc(0.4rem + env(safe-area-inset-bottom, 0px));
 		border: none;
 		border-top: 1px solid var(--theme-border, #f0eaeb);
 		background: var(--theme-surface, #fff);
@@ -51,38 +52,12 @@
 	}
 
 	.mobile-bottom-nav__item {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		justify-content: center;
-		gap: 0.2rem;
-		min-width: 0;
-		min-height: 3rem;
-		margin: 0;
-		padding: 0.3rem 0.1rem;
-		border: none;
-		border-radius: 0.75rem;
 		background: transparent;
 		color: var(--theme-text, #3a3032);
 		font: inherit;
 		font-size: 0.625rem;
 		font-weight: 500;
 		line-height: 1.1;
-		cursor: pointer;
-		text-decoration: none;
-	}
-
-	.mobile-bottom-nav__item img {
-		width: 1.5rem;
-		height: 1.5rem;
-		opacity: 0.92;
-	}
-
-	.mobile-bottom-nav__item span {
-		overflow: hidden;
-		max-width: 100%;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 
 	.mobile-bottom-nav__item--active {

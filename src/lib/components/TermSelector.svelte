@@ -124,35 +124,44 @@
 
 {#if termStore.terms.length > 0}
 	{#if variant === 'inline'}
-		<div class="term-inline" title={active?.label ?? 'Academic term for class schedules'}>
-			<span class="term-inline__label">
+		<div
+			class="term-inline relative flex flex-wrap items-center gap-2 rounded-lg px-2.5 py-2"
+			title={active?.label ?? 'Academic term for class schedules'}
+		>
+			<span
+				class="term-inline__label inline-flex items-center gap-1 text-[0.75rem] font-bold whitespace-nowrap"
+			>
 				<GraduationCap size={14} aria-hidden="true" />
 				Schedule term
 			</span>
 			<button
 				bind:this={triggerEl}
 				type="button"
-				class="term-inline__trigger"
+				class="term-inline__trigger inline-flex max-w-full min-w-0 flex-[1_1_12rem] cursor-pointer items-center gap-1.5 rounded-md px-2 py-1.25 text-left focus-visible:-outline-offset-2"
 				aria-expanded={open}
 				aria-haspopup="listbox"
 				aria-controls="term-picker-inline"
 				aria-label={active?.label ?? 'Academic term for class schedules'}
 				onclick={toggleOpen}
 			>
-				<span class="term-inline__trigger-label">{active?.label ?? 'Select term'}</span>
+				<span class="min-w-0 flex-auto truncate">{active?.label ?? 'Select term'}</span>
 				<ChevronDown size={14} aria-hidden="true" />
 			</button>
 			{#if active && active.classCount > 0}
-				<span class="term-inline__count">{active.classCount} classes campus-wide</span>
+				<span class="term-inline__count text-[0.75rem] font-semibold whitespace-nowrap"
+					>{active.classCount} classes campus-wide</span
+				>
 			{/if}
 			{#if activeDateRange}
-				<span class="term-inline__dates">{activeDateRange}</span>
+				<span class="term-inline__dates basis-full text-[0.6875rem] font-semibold"
+					>{activeDateRange}</span
+				>
 			{/if}
 			{#if open}
 				<div
 					bind:this={panelEl}
 					id="term-picker-inline"
-					class="term-picker-panel map-chrome-popover"
+					class="term-picker-panel map-chrome-popover fixed z-[var(--z-chrome-popover,17)] box-border max-h-[min(16rem,calc(100vh-6rem))]"
 					style={panelStyle}
 					use:portal
 					role="listbox"
@@ -163,20 +172,27 @@
 						{@const dateRange = formatTermDateRange(term)}
 						<button
 							type="button"
-							class="term-picker-option"
+							class="term-picker-option box-border flex w-full min-w-0 cursor-pointer items-center justify-between gap-2.5 rounded-[0.625rem] px-2.5 py-2 text-left"
 							class:term-picker-option--active={isActive}
 							role="option"
 							aria-selected={isActive}
 							onclick={() => selectTerm(term)}
 						>
-							<span class="term-picker-option__copy">
-								<span class="term-picker-option__label">{term.label}</span>
+							<span class="flex min-w-0 flex-auto flex-col gap-0.5">
+								<span class="overflow-visible text-[0.8125rem]/[1.2] font-bold whitespace-normal"
+									>{term.label}</span
+								>
 								{#if dateRange}
-									<span class="term-picker-option__meta">{dateRange}</span>
+									<span class="term-picker-option__meta text-[0.6875rem] font-semibold"
+										>{dateRange}</span
+									>
 								{/if}
 							</span>
 							{#if term.classCount > 0}
-								<span class="term-picker-option__count">{term.classCount}</span>
+								<span
+									class="term-picker-option__count flex-none text-right text-[0.6875rem] font-bold whitespace-nowrap"
+									>{term.classCount}</span
+								>
 							{/if}
 						</button>
 					{/each}
@@ -184,7 +200,7 @@
 			{/if}
 		</div>
 	{:else}
-		<div class="term-filter-chip">
+		<div class="term-filter-chip relative mt-[0vh]">
 			<button
 				bind:this={triggerEl}
 				type="button"
@@ -197,14 +213,14 @@
 				onclick={toggleOpen}
 			>
 				<GraduationCap size={14} aria-hidden="true" />
-				<span class="term-filter-chip__label">{activeChipLabel}</span>
+				<span class="max-w-[11rem] truncate">{activeChipLabel}</span>
 				<ChevronDown size={14} class="term-filter-chip__chevron" aria-hidden="true" />
 			</button>
 			{#if open}
 				<div
 					bind:this={panelEl}
 					id="term-picker-chip"
-					class="term-picker-panel map-chrome-popover"
+					class="term-picker-panel map-chrome-popover fixed z-[var(--z-chrome-popover,17)] box-border max-h-[min(16rem,calc(100vh-6rem))]"
 					style={panelStyle}
 					use:portal
 					role="listbox"
@@ -215,20 +231,25 @@
 						{@const dateRange = formatTermDateRange(term)}
 						<button
 							type="button"
-							class="term-picker-option"
+							class="term-picker-option box-border flex w-full min-w-0 cursor-pointer items-center justify-between gap-2.5 rounded-[0.625rem] px-2.5 py-2 text-left"
 							class:term-picker-option--active={isActive}
 							role="option"
 							aria-selected={isActive}
 							onclick={() => selectTerm(term)}
 						>
-							<span class="term-picker-option__copy">
-								<span class="term-picker-option__label">{term.label}</span>
+							<span class="flex min-w-0 flex-auto flex-col gap-0.5">
+								<span class="overflow-visible text-[0.8125rem]/[1.2] font-bold whitespace-normal"
+									>{term.label}</span
+								>
 								{#if dateRange}
-									<span class="term-picker-option__meta">{dateRange}</span>
+									<span class="term-picker-option__meta text-[0.6875rem] font-semibold"
+										>{dateRange}</span
+									>
 								{/if}
 							</span>
 							{#if term.classCount > 0}
-								<span class="term-picker-option__count"
+								<span
+									class="term-picker-option__count flex-none text-right text-[0.6875rem] font-bold whitespace-nowrap"
 									>{term.classCount} {term.classCount === 1 ? 'class' : 'classes'}</span
 								>
 							{/if}
@@ -242,120 +263,63 @@
 
 <style>
 	.term-filter-chip {
-		position: relative;
 		flex: 0 0 auto;
 		min-width: 0;
 		max-width: min(100%, 15rem);
-		margin-top: 0vh;
 	}
 
 	.term-filter-chip__button {
 		cursor: pointer;
 		max-width: 100%;
 	}
-	.term-filter-chip__button:focus-visible,
-	.term-inline__trigger:focus-visible {
+	.term-filter-chip__button:focus-visible {
 		outline: 2px solid var(--theme-accent-text, hsl(5, 53%, 32%));
 		outline-offset: -2px; /* chips row clips outward rings */
 	}
-
-	.term-filter-chip__label {
-		max-width: 11rem;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+	.term-inline__trigger:focus-visible {
+		outline: 2px solid var(--theme-accent-text, hsl(5, 53%, 32%));
 	}
 
 	.term-inline {
-		position: relative;
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.5rem;
-		padding: 0.5rem 0.625rem;
 		border: 1px solid var(--theme-accent-border, hsl(5, 53%, 88%));
-		border-radius: 0.5rem;
 		background: var(--theme-accent-soft, hsl(5, 53%, 98%));
 	}
 
 	.term-inline__label {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.25rem;
-		font-size: 0.75rem;
-		font-weight: 700;
 		color: var(--theme-accent-text, hsl(5, 53%, 32%));
-		white-space: nowrap;
 	}
 
 	.term-inline__trigger {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.375rem;
-		flex: 1 1 12rem;
-		min-width: 0;
-		max-width: 100%;
-		padding: 0.3125rem 0.5rem;
 		border: 1px solid var(--theme-border, hsl(0, 0%, 82%));
-		border-radius: 0.375rem;
 		background: var(--theme-surface, white);
 		font: inherit;
 		font-size: 0.8125rem;
 		font-weight: 600;
 		color: var(--theme-text, hsl(0, 0%, 16%));
-		cursor: pointer;
-		text-align: left;
-	}
-
-	.term-inline__trigger-label {
-		flex: 1 1 auto;
-		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 
 	.term-inline__count {
-		font-size: 0.75rem;
-		font-weight: 600;
 		color: var(--theme-text-2, hsl(0, 0%, 42%));
-		white-space: nowrap;
 	}
 
 	.term-inline__dates {
-		flex-basis: 100%;
-		font-size: 0.6875rem;
-		font-weight: 600;
 		color: var(--theme-text-2, hsl(0, 0%, 45%));
 	}
 
+	/* display, gap, padding and overflow compete with the unlayered
+	   .map-chrome-popover rule in map-chrome.css, so they stay here. */
 	.term-picker-panel {
-		position: fixed;
-		z-index: var(--z-chrome-popover, 17);
-		box-sizing: border-box;
 		display: flex;
 		flex-direction: column;
 		gap: 0.25rem;
 		padding: 0.375rem;
-		max-height: min(16rem, calc(100vh - 6rem));
 		overflow-x: visible;
 		overflow-y: auto;
 	}
 
 	.term-picker-option {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.625rem;
-		width: 100%;
-		min-width: 0;
-		box-sizing: border-box;
-		padding: 0.5rem 0.625rem;
 		border: 1px solid transparent;
-		border-radius: 0.625rem;
 		background: var(--theme-surface, hsl(0, 0%, 98%));
-		cursor: pointer;
-		text-align: left;
 		font: inherit;
 		transition:
 			background-color 0.15s ease,
@@ -374,35 +338,12 @@
 		color: var(--theme-accent-text, hsl(5, 53%, 22%));
 	}
 
-	.term-picker-option__copy {
-		display: flex;
-		min-width: 0;
-		flex: 1 1 auto;
-		flex-direction: column;
-		gap: 0.125rem;
-	}
-
-	.term-picker-option__label {
-		font-size: 0.8125rem;
-		font-weight: 700;
-		line-height: 1.2;
-		white-space: normal;
-		overflow: visible;
-	}
-
 	.term-picker-option__meta {
-		font-size: 0.6875rem;
-		font-weight: 600;
 		color: var(--theme-text-2, hsl(0, 0%, 45%));
 	}
 
 	.term-picker-option__count {
-		flex: 0 0 auto;
-		font-size: 0.6875rem;
-		font-weight: 700;
 		color: var(--theme-text-2, hsl(0, 0%, 42%));
-		white-space: nowrap;
-		text-align: right;
 	}
 
 	.term-picker-option--active .term-picker-option__count,

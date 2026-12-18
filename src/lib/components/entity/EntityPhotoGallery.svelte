@@ -56,8 +56,8 @@
 </script>
 
 {#if current}
-	<figure class="entity-photo-gallery">
-		<div class="entity-photo-gallery__frame">
+	<figure class="m-0">
+		<div class="relative">
 			<img
 				class="entity-image"
 				src={current.src}
@@ -71,7 +71,7 @@
 			{#if images.length > 1}
 				<button
 					type="button"
-					class="entity-photo-gallery__nav entity-photo-gallery__nav--prev"
+					class="entity-photo-gallery__nav absolute top-1/2 left-1.5 flex size-7 [translate:0_-50%] cursor-pointer items-center justify-center rounded-full border-none p-0 focus-visible:outline-offset-1"
 					onclick={previous}
 					aria-label={`Previous photo of ${name}`}
 				>
@@ -79,19 +79,24 @@
 				</button>
 				<button
 					type="button"
-					class="entity-photo-gallery__nav entity-photo-gallery__nav--next"
+					class="entity-photo-gallery__nav absolute top-1/2 right-1.5 flex size-7 [translate:0_-50%] cursor-pointer items-center justify-center rounded-full border-none p-0 focus-visible:outline-offset-1"
 					onclick={next}
 					aria-label={`Next photo of ${name}`}
 				>
 					<ChevronRight size={18} aria-hidden="true" />
 				</button>
-				<span class="entity-photo-gallery__counter" aria-live="polite">
+				<span
+					class="entity-photo-gallery__counter absolute right-1.5 bottom-2 rounded-lg px-1.5 py-[0.0625rem] text-[0.6875rem]/[1.4]"
+					aria-live="polite"
+				>
 					{index + 1}/{images.length}
 				</span>
 			{/if}
 		</div>
 		{#if current.attributionName}
-			<figcaption class="entity-photo-gallery__credit">
+			<figcaption
+				class="entity-photo-gallery__credit flex flex-wrap gap-1 px-[0.1rem] pt-1 pb-0 text-[0.6875rem]/[1.3]"
+			>
 				Photo by
 				{#if current.attributionProfileUrl}
 					<a href={current.attributionProfileUrl} target="_blank" rel="noopener noreferrer"
@@ -106,29 +111,9 @@
 {/if}
 
 <style>
-	.entity-photo-gallery {
-		margin: 0;
-	}
-
-	.entity-photo-gallery__frame {
-		position: relative;
-	}
-
 	.entity-photo-gallery__nav {
-		position: absolute;
-		top: 50%;
-		translate: 0 -50%;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		width: 1.75rem;
-		height: 1.75rem;
-		padding: 0;
-		border: none;
-		border-radius: 50%;
 		background-color: hsla(0, 0%, 100%, 0.85);
 		color: var(--theme-text, hsl(0, 0%, 20%));
-		cursor: pointer;
 		box-shadow: 0 1px 4px hsla(0, 0%, 0%, 0.3);
 	}
 
@@ -138,37 +123,15 @@
 
 	.entity-photo-gallery__nav:focus-visible {
 		outline: 2px solid var(--theme-accent-text, hsl(5, 53%, 32%));
-		outline-offset: 1px;
-	}
-
-	.entity-photo-gallery__nav--prev {
-		left: 0.375rem;
-	}
-
-	.entity-photo-gallery__nav--next {
-		right: 0.375rem;
 	}
 
 	.entity-photo-gallery__counter {
-		position: absolute;
-		right: 0.375rem;
-		bottom: 0.5rem;
-		padding: 0.0625rem 0.375rem;
-		border-radius: 0.5rem;
 		background-color: hsla(0, 0%, 0%, 0.55);
 		color: white;
-		font-size: 0.6875rem;
-		line-height: 1.4;
 	}
 
 	.entity-photo-gallery__credit {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.25rem;
-		padding: 0.25rem 0.1rem 0;
 		color: var(--theme-text-muted, #6b6265);
-		font-size: 0.6875rem;
-		line-height: 1.3;
 	}
 
 	.entity-photo-gallery__credit a {

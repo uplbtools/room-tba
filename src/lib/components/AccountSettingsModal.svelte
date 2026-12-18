@@ -349,18 +349,21 @@
 
 <svelte:window onkeydown={handleKeydown} />
 
-<div class="settings-overlay" transition:fade={overlayFade(reducedMotion.current)}>
+<div
+	class="settings-overlay fixed inset-0 z-[var(--z-login-modal,200)] flex items-center justify-center p-4"
+	transition:fade={overlayFade(reducedMotion.current)}
+>
 	<div
 		bind:this={frameEl}
-		class="settings-frame"
+		class="settings-frame flex max-h-[min(38rem,90vh)] w-[min(26rem,100%)] flex-col overflow-hidden rounded-xl"
 		role="dialog"
 		aria-modal="true"
 		aria-labelledby="account-settings-title"
 		in:fly={modalContentReveal(reducedMotion.current)}
 		out:fly={modalContentDismiss(reducedMotion.current)}
 	>
-		<header class="settings-header">
-			<div class="settings-title" id="account-settings-title">
+		<header class="settings-header flex items-center justify-between px-4 py-3">
+			<div class="settings-title flex items-center gap-2 font-semibold" id="account-settings-title">
 				<User2 size={16} aria-hidden="true" />
 				<span>Account settings</span>
 			</div>
@@ -369,14 +372,14 @@
 			</IconButton>
 		</header>
 
-		<div class="settings-body">
+		<div class="settings-body flex flex-col gap-5 overflow-y-auto p-4">
 			{#if loadError}
 				<EntityEditorMessage variant="error" message={loadError} />
 			{:else if !profile}
-				<p class="settings-loading"><LoadingIndicator /></p>
+				<p class="settings-loading m-0"><LoadingIndicator /></p>
 			{:else}
-				<section class="settings-section entity-editor-form">
-					<h3>Profile</h3>
+				<section class="settings-section entity-editor-form flex-col pb-4 last:pb-0">
+					<h3 class="mx-0 mt-0 mb-1 text-[0.875rem] font-bold">Profile</h3>
 					<EntityEditorFormField label="Username" inputId="account-username">
 						{#snippet control()}
 							<input id="account-username" value={profile?.username ?? ''} disabled />
@@ -433,7 +436,7 @@
 							/>
 						{/snippet}
 					</EntityEditorFormField>
-					<label class="credits-visibility">
+					<label class="flex items-center gap-2 text-[0.875rem]">
 						<input type="checkbox" bind:checked={showInCreditsDraft} disabled={savingProfile} />
 						Show my contributions in public credits
 					</label>
@@ -454,18 +457,21 @@
 						onclick={saveProfile}
 					/>
 
-					<section class="contributions-section" aria-labelledby="my-contributions-heading">
-						<h4 id="my-contributions-heading">My contributions</h4>
+					<section
+						class="contributions-section mx-0 my-4"
+						aria-labelledby="my-contributions-heading"
+					>
+						<h4 id="my-contributions-heading" class="mx-0 mt-0 mb-2">My contributions</h4>
 						{#if contributionsError}
-							<p>{contributionsError}</p>
+							<p class="mx-0 mt-0 mb-2 text-[0.875rem]">{contributionsError}</p>
 						{:else if contributions.length === 0}
-							<p>Your approved edits will appear here.</p>
+							<p class="mx-0 mt-0 mb-2 text-[0.875rem]">Your approved edits will appear here.</p>
 						{:else}
-							<ul>
+							<ul class="m-0 grid list-none gap-1.5 p-0">
 								{#each contributions as contribution (contribution.id)}
-									<li>
+									<li class="flex justify-between gap-3 text-[0.875rem]">
 										<span>{contribution.entityLabel}</span>
-										<time datetime={contribution.createdAt}>
+										<time class="flex-none" datetime={contribution.createdAt}>
 											{new Date(contribution.createdAt).toLocaleDateString()}
 										</time>
 									</li>
@@ -499,7 +505,7 @@
 						{:else}
 							<button
 								type="button"
-								class="settings-link-btn"
+								class="settings-link-btn cursor-pointer self-start border-none p-0 text-[0.8125rem] font-semibold underline underline-offset-2"
 								disabled={resendingVerification}
 								onclick={resendVerification}
 							>
@@ -510,7 +516,7 @@
 					{#if !showChangeEmail}
 						<button
 							type="button"
-							class="settings-link-btn"
+							class="settings-link-btn cursor-pointer self-start border-none p-0 text-[0.8125rem] font-semibold underline underline-offset-2"
 							onclick={() => (showChangeEmail = true)}
 						>
 							Change email
@@ -545,8 +551,10 @@
 					{/if}
 				</section>
 
-				<section class="settings-section entity-editor-form">
-					<h3>{profile.hasPassword ? 'Change password' : 'Set a password'}</h3>
+				<section class="settings-section entity-editor-form flex-col pb-4 last:pb-0">
+					<h3 class="mx-0 mt-0 mb-1 text-[0.875rem] font-bold">
+						{profile.hasPassword ? 'Change password' : 'Set a password'}
+					</h3>
 					{#if profile.hasPassword}
 						<EntityEditorFormField label="Current password" inputId="account-current-password">
 							{#snippet control()}
@@ -591,13 +599,13 @@
 					/>
 				</section>
 
-				<section class="settings-section entity-editor-form">
-					<h3>Connected accounts</h3>
+				<section class="settings-section entity-editor-form flex-col pb-4 last:pb-0">
+					<h3 class="mx-0 mt-0 mb-1 text-[0.875rem] font-bold">Connected accounts</h3>
 					{#if identityError}
 						<EntityEditorMessage variant="error" message={identityError} />
 					{/if}
 					{#if profile.linkedGoogle}
-						<p class="settings-status">Google is connected.</p>
+						<p class="settings-status m-0 text-[0.8125rem]">Google is connected.</p>
 						<EntityEditorSubmitButton
 							label="Disconnect Google"
 							savingLabel="Disconnecting…"
@@ -619,15 +627,15 @@
 				</section>
 
 				{#if profile.role === 'contributor'}
-					<section class="settings-section entity-editor-form">
-						<h3>Editor access</h3>
+					<section class="settings-section entity-editor-form flex-col pb-4 last:pb-0">
+						<h3 class="mx-0 mt-0 mb-1 text-[0.875rem] font-bold">Editor access</h3>
 						<AccessRequestForm />
 					</section>
 				{/if}
 
 				{#if profile.role !== 'contributor'}
-					<section class="settings-section entity-editor-form">
-						<h3>Email notifications</h3>
+					<section class="settings-section entity-editor-form flex-col pb-4 last:pb-0">
+						<h3 class="mx-0 mt-0 mb-1 text-[0.875rem] font-bold">Email notifications</h3>
 						<svelte:boundary>
 							{#snippet pending()}
 								<LoadingIndicator />
@@ -638,7 +646,7 @@
 									message="Couldn't load your email preferences."
 								/>
 							{/snippet}
-							<label class="credits-visibility">
+							<label class="flex items-center gap-2 text-[0.875rem]">
 								<input
 									type="checkbox"
 									checked={await getDigestEnabled()}
@@ -655,8 +663,8 @@
 					</section>
 				{/if}
 
-				<section class="settings-section entity-editor-form">
-					<h3>Signed-in devices</h3>
+				<section class="settings-section entity-editor-form flex-col pb-4 last:pb-0">
+					<h3 class="mx-0 mt-0 mb-1 text-[0.875rem] font-bold">Signed-in devices</h3>
 					<p class="field-hint">
 						Sign out everywhere, this device included, if you used a shared computer or think
 						someone else has access.
@@ -673,8 +681,8 @@
 					/>
 				</section>
 
-				<section class="settings-section entity-editor-form">
-					<h3>Data &amp; privacy</h3>
+				<section class="settings-section entity-editor-form flex-col pb-4 last:pb-0">
+					<h3 class="mx-0 mt-0 mb-1 text-[0.875rem] font-bold">Data &amp; privacy</h3>
 					<EntityEditorSubmitButton
 						label="Download my data"
 						variant="secondary"
@@ -682,19 +690,19 @@
 					/>
 				</section>
 
-				<section class="settings-section entity-editor-form">
-					<h3>Delete account</h3>
+				<section class="settings-section entity-editor-form flex-col pb-4 last:pb-0">
+					<h3 class="mx-0 mt-0 mb-1 text-[0.875rem] font-bold">Delete account</h3>
 					{#if !showDeleteConfirm}
 						<button
 							type="button"
-							class="settings-link-btn settings-link-btn--danger"
+							class="settings-link-btn settings-link-btn--danger cursor-pointer self-start border-none p-0 text-[0.8125rem] font-semibold underline underline-offset-2"
 							onclick={() => (showDeleteConfirm = true)}
 						>
 							Delete my account
 						</button>
 					{:else}
-						<div class="settings-danger-zone">
-							<p>
+						<div class="settings-danger-zone flex flex-col gap-2 rounded-lg p-3">
+							<p class="m-0 text-[0.8125rem]">
 								This deactivates your account and removes your email, display name, and password.
 								Your past proposals and edit history stay on record, attributed to a deleted user.
 							</p>
@@ -713,7 +721,7 @@
 							{#if deleteError}
 								<EntityEditorMessage variant="error" message={deleteError} />
 							{/if}
-							<div class="settings-danger-actions">
+							<div class="flex flex-wrap gap-2">
 								<EntityEditorSubmitButton
 									label="Permanently delete my account"
 									savingLabel="Deleting…"
@@ -739,60 +747,29 @@
 
 <style>
 	.settings-overlay {
-		position: fixed;
-		inset: 0;
 		background-color: rgba(8, 12, 22, 0.55);
-		z-index: var(--z-login-modal, 200);
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		padding: 1rem;
 	}
 	.settings-frame {
-		width: min(26rem, 100%);
-		max-height: min(38rem, 90vh);
 		background: var(--theme-surface, white);
-		border-radius: 0.75rem;
 		box-shadow: 0 18px 38px rgba(0, 0, 0, 0.3);
-		overflow: hidden;
-		display: flex;
-		flex-direction: column;
 	}
 	.settings-header {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		padding: 0.75rem 1rem;
 		border-bottom: 1px solid var(--theme-border, hsl(0, 0%, 92%));
 	}
 	.settings-title {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-		font-weight: 600;
 		color: var(--theme-text, hsl(0, 0%, 15%));
 	}
-	.settings-body {
-		padding: 1rem;
-		overflow-y: auto;
-		display: flex;
-		flex-direction: column;
-		gap: 1.25rem;
-	}
 	.settings-loading {
-		margin: 0;
 		color: var(--theme-text-muted, hsl(0, 0%, 45%));
 	}
+	/* display/gap stay here: .entity-editor-form (entity-editor.css, unlayered) sets them too. */
 	.settings-section {
 		display: flex;
-		flex-direction: column;
 		gap: 0.5rem;
-		padding-bottom: 1rem;
 		border-bottom: 1px solid var(--theme-border, hsl(0, 0%, 93%));
 	}
 	.settings-section:last-child {
 		border-bottom: none;
-		padding-bottom: 0;
 	}
 	/* Shared entity-editor input geometry comes from entity-editor.css via the
      entity-editor-form class; the rules below only add what it lacks. */
@@ -811,89 +788,31 @@
 		outline-offset: 1px;
 	}
 	.settings-section h3 {
-		margin: 0 0 0.25rem;
-		font-size: 0.875rem;
-		font-weight: 700;
 		color: var(--theme-accent-text, hsl(5, 53%, 32%));
 	}
 	.settings-status {
-		margin: 0;
-		font-size: 0.8125rem;
 		color: var(--theme-text-2, hsl(0, 0%, 35%));
 	}
 	.settings-link-btn {
-		align-self: flex-start;
 		background: none;
-		border: none;
-		padding: 0;
 		color: var(--theme-accent-text, hsl(5, 53%, 32%));
-		font-weight: 600;
-		font-size: 0.8125rem;
-		cursor: pointer;
-		text-decoration: underline;
-		text-underline-offset: 2px;
-	}
-
-	.credits-visibility {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-		font-size: 0.875rem;
-	}
-
-	.contributions-section {
-		margin: 1rem 0;
-	}
-
-	.contributions-section h4,
-	.contributions-section p {
-		margin: 0 0 0.5rem;
 	}
 
 	.contributions-section p {
 		color: var(--theme-text-muted, hsl(0, 0%, 40%));
-		font-size: 0.875rem;
-	}
-
-	.contributions-section ul {
-		display: grid;
-		gap: 0.375rem;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-
-	.contributions-section li {
-		display: flex;
-		justify-content: space-between;
-		gap: 0.75rem;
-		font-size: 0.875rem;
 	}
 
 	.contributions-section time {
-		flex: 0 0 auto;
 		color: var(--theme-text-muted, hsl(0, 0%, 40%));
 	}
 	.settings-link-btn--danger {
 		color: var(--theme-accent-text, #9a1b1b);
 	}
 	.settings-danger-zone {
-		display: flex;
-		flex-direction: column;
-		gap: 0.5rem;
-		padding: 0.75rem;
 		border: 1px solid #f0c9c9;
-		border-radius: 0.5rem;
 		background: var(--theme-accent-soft, #fdf6f6);
 	}
 	.settings-danger-zone p {
-		margin: 0;
-		font-size: 0.8125rem;
 		color: var(--theme-text-2, hsl(0, 0%, 30%));
-	}
-	.settings-danger-actions {
-		display: flex;
-		gap: 0.5rem;
-		flex-wrap: wrap;
 	}
 </style>

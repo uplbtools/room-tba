@@ -212,18 +212,21 @@
 
 <svelte:window onkeydown={handleKeydown} />
 
-<div class="settings-overlay" transition:fade={overlayFade(reducedMotion.current)}>
+<div
+	class="settings-overlay fixed inset-0 z-[var(--z-login-modal,200)] flex items-center justify-center p-4"
+	transition:fade={overlayFade(reducedMotion.current)}
+>
 	<div
 		bind:this={frameEl}
-		class="settings-frame"
+		class="settings-frame flex max-h-[min(38rem,90vh)] w-[min(28rem,100%)] flex-col overflow-hidden rounded-xl"
 		role="dialog"
 		aria-modal="true"
 		aria-labelledby="manage-users-title"
 		in:fly={modalContentReveal(reducedMotion.current)}
 		out:fly={modalContentDismiss(reducedMotion.current)}
 	>
-		<header class="settings-header">
-			<div class="settings-title" id="manage-users-title">
+		<header class="settings-header flex items-center justify-between px-4 py-3">
+			<div class="settings-title flex items-center gap-2 font-semibold" id="manage-users-title">
 				<Users size={16} aria-hidden="true" />
 				<span>Manage users</span>
 			</div>
@@ -232,21 +235,28 @@
 			</IconButton>
 		</header>
 
-		<div class="settings-body">
+		<div class="flex flex-col gap-4 overflow-y-auto p-4">
 			{#if loadError}
 				<EntityEditorMessage variant="error" message={loadError} />
 			{:else if !users}
-				<p class="settings-loading"><LoadingIndicator /></p>
+				<p class="settings-loading m-0"><LoadingIndicator /></p>
 			{:else}
 				{#if rowError}
 					<EntityEditorMessage variant="error" message={rowError} />
 				{/if}
-				<ul class="user-list">
+				<ul class="m-0 flex list-none flex-col gap-2 p-0">
 					{#each users as user (user.id)}
-						<li class="user-row" class:user-row--inactive={!user.isActive}>
-							<div class="user-row-info">
-								<strong>{user.displayName}</strong>
-								<small>{user.username}{user.email ? ` · ${user.email}` : ''}</small>
+						<li
+							class={[
+								'user-row flex items-center gap-2 rounded-lg p-2',
+								!user.isActive && 'opacity-55'
+							]}
+						>
+							<div class="user-row-info flex min-w-0 flex-auto flex-col">
+								<strong class="text-[0.8125rem]">{user.displayName}</strong>
+								<small class="truncate text-[0.6875rem]"
+									>{user.username}{user.email ? ` · ${user.email}` : ''}</small
+								>
 							</div>
 							<select
 								value={user.role}
@@ -263,7 +273,7 @@
 							</select>
 							<button
 								type="button"
-								class="settings-link-btn"
+								class="settings-link-btn cursor-pointer border-none p-0 text-[0.75rem] font-semibold underline underline-offset-2"
 								disabled={savingUserId === user.id}
 								onclick={() => toggleActive(user)}
 							>
@@ -274,19 +284,21 @@
 				</ul>
 
 				{#if accessRequests.length > 0}
-					<section class="settings-section">
-						<h3>Editor access requests</h3>
-						<ul class="user-list">
+					<section class="settings-section flex-col">
+						<h3 class="mx-0 mt-0 mb-1 text-[0.875rem] font-bold">Editor access requests</h3>
+						<ul class="m-0 flex list-none flex-col gap-2 p-0">
 							{#each accessRequests as request (request.id)}
-								<li class="user-row">
-									<div class="user-row-info">
-										<strong>{request.displayName}</strong>
-										<small>{request.username}</small>
-										<p class="request-message">{request.message}</p>
+								<li class="user-row flex items-center gap-2 rounded-lg p-2">
+									<div class="user-row-info flex min-w-0 flex-auto flex-col">
+										<strong class="text-[0.8125rem]">{request.displayName}</strong>
+										<small class="truncate text-[0.6875rem]">{request.username}</small>
+										<p class="mx-0 mt-1 mb-0 text-[0.75rem] wrap-anywhere whitespace-pre-wrap">
+											{request.message}
+										</p>
 									</div>
 									<button
 										type="button"
-										class="settings-link-btn"
+										class="settings-link-btn cursor-pointer border-none p-0 text-[0.75rem] font-semibold underline underline-offset-2"
 										disabled={savingUserId === request.id}
 										onclick={() => decideRequest(request.id, 'declined')}
 									>
@@ -294,7 +306,7 @@
 									</button>
 									<button
 										type="button"
-										class="settings-link-btn"
+										class="settings-link-btn cursor-pointer border-none p-0 text-[0.75rem] font-semibold underline underline-offset-2"
 										disabled={savingUserId === request.id}
 										onclick={() => decideRequest(request.id, 'approved')}
 									>
@@ -307,14 +319,14 @@
 				{/if}
 
 				{#if invites.length > 0}
-					<section class="settings-section">
-						<h3>Pending invites</h3>
-						<ul class="user-list">
+					<section class="settings-section flex-col">
+						<h3 class="mx-0 mt-0 mb-1 text-[0.875rem] font-bold">Pending invites</h3>
+						<ul class="m-0 flex list-none flex-col gap-2 p-0">
 							{#each invites as invite (invite.id)}
-								<li class="user-row">
-									<div class="user-row-info">
-										<strong>{invite.email}</strong>
-										<small>
+								<li class="user-row flex items-center gap-2 rounded-lg p-2">
+									<div class="user-row-info flex min-w-0 flex-auto flex-col">
+										<strong class="text-[0.8125rem]">{invite.email}</strong>
+										<small class="truncate text-[0.6875rem]">
 											{invite.role}, expires {new Date(
 												`${invite.expiresAt.replace(' ', 'T')}Z`
 											).toLocaleDateString()}
@@ -322,7 +334,7 @@
 									</div>
 									<button
 										type="button"
-										class="settings-link-btn"
+										class="settings-link-btn cursor-pointer border-none p-0 text-[0.75rem] font-semibold underline underline-offset-2"
 										onclick={() => revokeInvite(invite.id)}
 									>
 										Revoke
@@ -340,8 +352,8 @@
 						onclick={() => (showCreateForm = true)}
 					/>
 				{:else}
-					<section class="settings-section entity-editor-form">
-						<h3>Invite admin / editor</h3>
+					<section class="settings-section entity-editor-form flex-col">
+						<h3 class="mx-0 mt-0 mb-1 text-[0.875rem] font-bold">Invite admin / editor</h3>
 						<EntityEditorFormField label="Display name" inputId="new-user-display-name">
 							{#snippet control()}
 								<input id="new-user-display-name" bind:value={newDisplayName} disabled={creating} />
@@ -376,7 +388,7 @@
 								onfocus={(e) => e.currentTarget.select()}
 							/>
 						{/if}
-						<div class="settings-danger-actions">
+						<div class="flex flex-wrap gap-2">
 							<EntityEditorSubmitButton
 								label="Send invite"
 								savingLabel="Sending…"
@@ -403,116 +415,37 @@
 
 <style>
 	.settings-overlay {
-		position: fixed;
-		inset: 0;
 		background-color: rgba(8, 12, 22, 0.55);
-		z-index: var(--z-login-modal, 200);
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		padding: 1rem;
 	}
 	.settings-frame {
-		width: min(28rem, 100%);
-		max-height: min(38rem, 90vh);
 		background: var(--theme-surface, white);
-		border-radius: 0.75rem;
 		box-shadow: 0 18px 38px rgba(0, 0, 0, 0.3);
-		overflow: hidden;
-		display: flex;
-		flex-direction: column;
 	}
 	.settings-header {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		padding: 0.75rem 1rem;
 		border-bottom: 1px solid var(--theme-border, hsl(0, 0%, 92%));
 	}
 	.settings-title {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-		font-weight: 600;
 		color: var(--theme-text, hsl(0, 0%, 15%));
 	}
-	.settings-body {
-		padding: 1rem;
-		overflow-y: auto;
-		display: flex;
-		flex-direction: column;
-		gap: 1rem;
-	}
 	.settings-loading {
-		margin: 0;
 		color: var(--theme-text-muted, hsl(0, 0%, 45%));
 	}
+	/* display/gap stay here: .entity-editor-form (entity-editor.css, unlayered) sets them too. */
 	.settings-section {
 		display: flex;
-		flex-direction: column;
 		gap: 0.5rem;
 	}
 	.settings-section h3 {
-		margin: 0 0 0.25rem;
-		font-size: 0.875rem;
-		font-weight: 700;
 		color: var(--theme-accent-text, hsl(5, 53%, 32%));
 	}
 	.settings-link-btn {
 		background: none;
-		border: none;
-		padding: 0;
 		color: var(--theme-accent-text, hsl(5, 53%, 32%));
-		font-weight: 600;
-		font-size: 0.75rem;
-		cursor: pointer;
-		text-decoration: underline;
-		text-underline-offset: 2px;
-	}
-	.settings-danger-actions {
-		display: flex;
-		gap: 0.5rem;
-		flex-wrap: wrap;
-	}
-	.user-list {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: flex;
-		flex-direction: column;
-		gap: 0.5rem;
 	}
 	.user-row {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-		padding: 0.5rem;
 		border: 1px solid var(--theme-border, hsl(0, 0%, 92%));
-		border-radius: 0.5rem;
-	}
-	.user-row--inactive {
-		opacity: 0.55;
-	}
-	.user-row-info {
-		display: flex;
-		flex-direction: column;
-		flex: 1 1 auto;
-		min-width: 0;
-	}
-	.user-row-info strong {
-		font-size: 0.8125rem;
-	}
-	.request-message {
-		margin: 0.25rem 0 0;
-		font-size: 0.75rem;
-		white-space: pre-wrap;
-		overflow-wrap: anywhere;
 	}
 	.user-row-info small {
-		font-size: 0.6875rem;
 		color: var(--theme-text-muted, hsl(0, 0%, 45%));
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 </style>

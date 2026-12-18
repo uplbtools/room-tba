@@ -11,20 +11,20 @@
 	const { exams, showRoom = false }: Props = $props();
 </script>
 
-<div class="final-exam-list">
+<div class="flex flex-col gap-2.5">
 	{#each exams as exam (exam.id)}
-		<article class="final-exam-row">
-			<div class="final-exam-row__main">
-				<div class="final-exam-row__course">
+		<article class="final-exam-row rounded-lg px-3 py-2.5">
+			<div class="flex min-w-0 flex-col gap-0.5">
+				<div class="final-exam-row__course truncate text-[0.875rem] font-bold">
 					{exam.courseCode}
 					{#if exam.section}
-						<span class="final-exam-row__section">{exam.section}</span>
+						<span class="final-exam-row__section font-semibold">{exam.section}</span>
 					{/if}
 				</div>
 				{#if exam.courseTitle}
-					<div class="final-exam-row__title">{exam.courseTitle}</div>
+					<div class="final-exam-row__title truncate text-[0.8125rem]">{exam.courseTitle}</div>
 				{/if}
-				<div class="final-exam-row__when">
+				<div class="final-exam-row__when text-[0.8125rem]">
 					{formatExamDate(exam.examDate)}, {formatExamTimeRange(exam.startsAt, exam.endsAt)}
 				</div>
 				{#if showRoom}
@@ -42,50 +42,24 @@
 </div>
 
 <style>
-	.final-exam-list {
-		display: flex;
-		flex-direction: column;
-		gap: 0.625rem;
-	}
-
 	.final-exam-row {
 		border: 1px solid var(--theme-border, hsl(0, 0%, 90%));
-		border-radius: 0.5rem;
-		padding: 0.625rem 0.75rem;
 		background: var(--theme-surface, hsl(0, 0%, 99%));
 	}
 
-	.final-exam-row__main {
-		display: flex;
-		flex-direction: column;
-		gap: 0.125rem;
-		min-width: 0;
-	}
-
 	.final-exam-row__course {
-		font-size: 0.875rem;
-		font-weight: 700;
 		color: var(--theme-text, hsl(0, 0%, 12%));
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 
 	.final-exam-row__section {
-		font-weight: 600;
 		color: var(--theme-text-2, hsl(0, 0%, 35%));
 	}
 
 	.final-exam-row__title {
-		font-size: 0.8125rem;
 		color: var(--theme-text, hsl(0, 0%, 30%));
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 
 	.final-exam-row__when {
-		font-size: 0.8125rem;
 		color: var(--theme-text-2, hsl(0, 0%, 35%));
 	}
 

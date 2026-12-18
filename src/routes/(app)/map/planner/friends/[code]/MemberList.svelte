@@ -22,30 +22,46 @@
 			: null;
 </script>
 
-<dialog bind:this={dialog} class="sheet" aria-labelledby="group-people-title">
-	<header class="sheet__head">
-		<h2 id="group-people-title">{members.length} people</h2>
-		<button type="button" class="sheet__close" onclick={() => dialog?.close()} aria-label="Close">
+<dialog
+	bind:this={dialog}
+	class="sheet fixed top-auto right-0 bottom-0 left-0 mx-auto my-0 max-h-[70dvh] w-full max-w-[26rem] rounded-t-2xl rounded-b-none border-0 p-0"
+	aria-labelledby="group-people-title"
+>
+	<header class="flex items-center justify-between pt-2 pr-2 pb-1 pl-4">
+		<h2 id="group-people-title" class="m-0 text-[1.0625rem] font-semibold">
+			{members.length} people
+		</h2>
+		<button
+			type="button"
+			class="sheet__close grid size-11 cursor-pointer place-items-center rounded-full border-0"
+			onclick={() => dialog?.close()}
+			aria-label="Close"
+		>
 			<X size={20} aria-hidden="true" />
 		</button>
 	</header>
-	<ul class="sheet__list">
+	<ul class="m-0 list-none overflow-y-auto px-2 pt-0 pb-4">
 		{#each members as member (member.id)}
 			{@const line = changedLine(member)}
 			<li>
-				<label class="sheet__row">
+				<label class="sheet__row flex min-h-11 cursor-pointer items-center gap-3 px-2 py-1">
 					<input
+						class="size-5"
 						type="checkbox"
 						checked={!hidden.has(member.id)}
 						onchange={(e) => onToggle(member.id, e.currentTarget.checked)}
 					/>
-					<span class="sheet__text">
-						<span class="sheet__name">{member.name}</span>
-						{#if line}<span class="sheet__sub">{line}</span>{/if}
+					<span class="flex min-w-0 flex-col">
+						<span class="text-[1rem] wrap-anywhere">{member.name}</span>
+						{#if line}<span class="sheet__sub text-[0.8125rem]">{line}</span>{/if}
 					</span>
 				</label>
 				{#if onRemove}
-					<button type="button" class="sheet__remove" onclick={() => onRemove(member)}>
+					<button
+						type="button"
+						class="sheet__remove ml-10 min-h-11 cursor-pointer border-0 px-2 py-0 text-[0.875rem] underline"
+						onclick={() => onRemove(member)}
+					>
 						Remove {member.name}
 					</button>
 				{/if}
@@ -56,15 +72,6 @@
 
 <style>
 	.sheet {
-		position: fixed;
-		inset: auto 0 0 0;
-		width: 100%;
-		max-width: 26rem;
-		max-height: 70dvh;
-		margin: 0 auto;
-		padding: 0;
-		border: 0;
-		border-radius: 1rem 1rem 0 0;
 		background: var(--color-elevated);
 		color: var(--color-ink);
 		box-shadow: var(--shadow-lg);
@@ -74,78 +81,21 @@
 		background: hsl(0 0% 0% / 0.35);
 	}
 
-	.sheet__head {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		padding: 0.5rem 0.5rem 0.25rem 1rem;
-	}
-
-	.sheet__head h2 {
-		margin: 0;
-		font-size: 1.0625rem;
-		font-weight: 600;
-	}
-
 	.sheet__close {
-		display: grid;
-		place-items: center;
-		width: 2.75rem;
-		height: 2.75rem;
-		border: 0;
-		border-radius: 999px;
 		background: transparent;
 		color: inherit;
-		cursor: pointer;
-	}
-
-	.sheet__list {
-		margin: 0;
-		padding: 0 0.5rem 1rem;
-		list-style: none;
-		overflow-y: auto;
-	}
-
-	.sheet__row {
-		display: flex;
-		align-items: center;
-		gap: 0.75rem;
-		min-height: 2.75rem;
-		padding: 0.25rem 0.5rem;
-		cursor: pointer;
 	}
 
 	.sheet__row input {
-		width: 1.25rem;
-		height: 1.25rem;
 		accent-color: var(--color-ink);
 	}
 
 	.sheet__remove {
-		min-height: 2.75rem;
-		margin-left: 2.5rem;
-		padding: 0 0.5rem;
-		border: 0;
 		background: transparent;
 		color: var(--color-bad);
-		font-size: 0.875rem;
-		text-decoration: underline;
-		cursor: pointer;
-	}
-
-	.sheet__text {
-		display: flex;
-		flex-direction: column;
-		min-width: 0;
-	}
-
-	.sheet__name {
-		overflow-wrap: anywhere;
-		font-size: 1rem;
 	}
 
 	.sheet__sub {
-		font-size: 0.8125rem;
 		color: var(--color-muted);
 	}
 </style>

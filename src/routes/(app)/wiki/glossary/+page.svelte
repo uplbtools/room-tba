@@ -216,7 +216,7 @@
 					<tbody>
 						{#each group.terms as t}
 							<tr>
-								<th scope="row" class="glossary-term">{t.term}</th>
+								<th scope="row" class="glossary-term whitespace-nowrap">{t.term}</th>
 								<td>
 									{t.meaning}
 									{#if t.href}
@@ -228,7 +228,11 @@
 												: {}}
 										>
 											Read more
-											<span class="glossary-sr"> about {t.term}</span>
+											<span
+												class="absolute h-px w-px overflow-hidden whitespace-nowrap [clip-path:inset(50%)]"
+											>
+												about {t.term}</span
+											>
 										</a>
 									{/if}
 								</td>
@@ -247,15 +251,5 @@
 		background: none;
 		border-bottom: 1px solid var(--wiki-rule);
 		font-size: var(--wiki-text-md);
-		white-space: nowrap;
-	}
-
-	.glossary-sr {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
 	}
 </style>

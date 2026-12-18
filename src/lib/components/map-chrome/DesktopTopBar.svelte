@@ -23,25 +23,35 @@
 	const signInLabel = $derived(adminAuthStore.username ? 'Account' : 'Contributor sign in');
 </script>
 
-<header class="desktop-top-bar" aria-label="App navigation">
-	<a href={resolve('map')} class="desktop-top-bar__brand" aria-label="Room TBA home">
+<header
+	class="desktop-top-bar pointer-events-auto z-[1] box-border flex h-[var(--desktop-top-bar-height,3.5625rem)] w-full shrink-0 items-center justify-between gap-3 px-[clamp(0.75rem,1.5vw,1.25rem)] py-0"
+	aria-label="App navigation"
+>
+	<a
+		href={resolve('map')}
+		class="desktop-top-bar__brand m-0 inline-flex cursor-pointer items-center gap-2 border-none p-0 text-left no-underline"
+		aria-label="Room TBA home"
+	>
 		<img
 			src="/logo-inverted.png"
 			alt=""
 			width="24"
 			height="24"
-			class="desktop-top-bar__logo"
+			class="h-[24px] w-[24px] rounded-[6px]"
 			decoding="async"
 		/>
-		<span class="desktop-top-bar__title">Room TBA</span>
+		<span
+			class="desktop-top-bar__title text-[length:clamp(0.95rem,1.15vw,1.09rem)] leading-none font-bold"
+			>Room TBA</span
+		>
 	</a>
 
-	<nav class="desktop-top-bar__nav" aria-label="Primary">
+	<nav class="flex min-w-0 flex-wrap items-center justify-end gap-[4px]" aria-label="Primary">
 		{#each links as link (link.href)}
 			{@const active = onPlanner === (link.routeId === '/(app)/map/planner')}
 			<a
 				href={link.href}
-				class="desktop-top-bar__link"
+				class="desktop-top-bar__link m-0 cursor-pointer rounded-[10px] border-none px-[clamp(0.5rem,0.9vw,0.75rem)] py-[0.45rem] no-underline"
 				class:desktop-top-bar__link--active={active}
 				aria-current={active ? 'page' : undefined}
 			>
@@ -49,7 +59,11 @@
 			</a>
 		{/each}
 		<AppMenu />
-		<button type="button" class="desktop-top-bar__signin" onclick={handleSignIn}>
+		<button
+			type="button"
+			class="desktop-top-bar__signin m-[0_0_0_4px] cursor-pointer rounded-[10px] border-none px-[clamp(0.75rem,1.2vw,1rem)] py-[0.45rem]"
+			onclick={handleSignIn}
+		>
 			{signInLabel}
 		</button>
 	</nav>
@@ -57,68 +71,24 @@
 
 <style>
 	.desktop-top-bar {
-		pointer-events: auto;
-		display: flex;
-		flex-shrink: 0;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.75rem;
-		box-sizing: border-box;
-		width: 100%;
-		height: var(--desktop-top-bar-height, 3.5625rem);
-		padding: 0 clamp(0.75rem, 1.5vw, 1.25rem);
 		background: var(--theme-surface-2, #f9f6f6);
 		border-bottom: 1px solid var(--theme-border, hsl(5 12% 88%));
-		z-index: 1;
 	}
 
 	.desktop-top-bar__brand {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.5rem;
-		margin: 0;
-		padding: 0;
-		border: none;
 		background: transparent;
-		text-decoration: none;
-		cursor: pointer;
-		text-align: left;
-	}
-
-	.desktop-top-bar__logo {
-		width: 24px;
-		height: 24px;
-		border-radius: 6px;
 	}
 
 	.desktop-top-bar__title {
 		font-family: 'DM Sans', Figtree, system-ui, sans-serif;
-		font-size: clamp(0.95rem, 1.15vw, 1.09rem);
-		font-weight: 700;
-		line-height: 1;
 		color: var(--theme-accent-text, #7e272c);
 	}
 
-	.desktop-top-bar__nav {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: flex-end;
-		gap: 4px;
-		min-width: 0;
-	}
-
 	.desktop-top-bar__link {
-		margin: 0;
-		padding: 0.45rem clamp(0.5rem, 0.9vw, 0.75rem);
-		border: none;
-		border-radius: 10px;
 		background: transparent;
 		color: var(--theme-text, #332529);
 		font: inherit;
 		font-size: clamp(0.8125rem, 0.95vw, 0.875rem);
-		text-decoration: none;
-		cursor: pointer;
 	}
 
 	.desktop-top-bar__link--active {
@@ -130,14 +100,9 @@
 	}
 
 	.desktop-top-bar__signin {
-		margin: 0 0 0 4px;
-		padding: 0.45rem clamp(0.75rem, 1.2vw, 1rem);
-		border: none;
-		border-radius: 10px;
 		background: var(--theme-accent-fill, #8d1437);
 		color: #fff;
 		font: inherit;
 		font-size: clamp(0.8125rem, 0.95vw, 0.875rem);
-		cursor: pointer;
 	}
 </style>

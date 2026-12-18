@@ -76,21 +76,21 @@
 	}
 </script>
 
-<div class="class-list">
+<div class="mx-0 my-2 flex flex-col gap-2.5">
 	{#each groups as group (group.key)}
 		<section
-			class="class-offering"
+			class="class-offering overflow-hidden rounded-lg"
 			class:class-offering--multi={group.sections.length > 1}
 			aria-label="{group.courseCode} section {group.section}"
 		>
-			<header class="class-offering__header">
-				<div class="class-offering__heading">
-					<div class="class-offering__title">{group.courseCode}</div>
+			<header class="class-offering__header px-3 pt-2.5 pb-1.5">
+				<div class="flex items-center justify-between gap-2">
+					<div class="class-offering__title text-[0.9375rem] font-semibold">{group.courseCode}</div>
 					{#if planKey(group)}
 						{@const added = plannerStore.addedKeys.has(planKey(group) ?? '')}
 						<button
 							type="button"
-							class="class-offering__plan"
+							class="class-offering__plan shrink-0 cursor-pointer rounded-full px-2.5 py-1 text-[0.6875rem] font-semibold"
 							class:class-offering__plan--added={added}
 							onclick={() => togglePlan(group)}
 						>
@@ -99,45 +99,51 @@
 					{/if}
 				</div>
 				{#if group.courseTitle}
-					<div class="class-offering__subtitle">{group.courseTitle}</div>
+					<div class="class-offering__subtitle mt-0.5 text-[0.8125rem]/[1.35]">
+						{group.courseTitle}
+					</div>
 				{/if}
-				<div class="class-offering__section">Section {group.section}</div>
+				<div class="class-offering__section mt-1 text-[0.75rem]">Section {group.section}</div>
 			</header>
 
-			<div class="class-offering__sections">
+			<div class="flex flex-col gap-1.5 px-3 pt-2 pb-2.5">
 				{#each group.sections as sectionClass (sectionClass.id)}
 					{@const showRoomLink =
 						sectionClass.roomCode &&
 						(!currentRoomCode || sectionClass.roomCode !== currentRoomCode)}
-					<article class="class-section-row">
-						<div class="class-section-row__main">
-							<div class="class-section-row__type">
+					<article
+						class="class-section-row flex items-start justify-between gap-2 rounded-md px-2.5 py-2"
+					>
+						<div class="min-w-0 flex-1">
+							<div class="class-section-row__type text-[0.8125rem] font-semibold">
 								{classTypeDisplayLabel(sectionClass.type)}
 								{#if showRoomLink && sectionClass.roomCode}
-									<span class="class-section-row__room">
+									<span class="class-section-row__room ml-1 font-medium">
 										in {sectionClass.roomCode}
 									</span>
 								{:else if !sectionClass.roomCode && isNoRoomNeededClassType(sectionClass.type)}
-									<span class="class-section-row__room class-section-row__room--unassigned">
+									<span class="class-section-row__room ml-1 font-normal italic">
 										(no room needed)
 									</span>
 								{:else if !sectionClass.roomCode}
-									<span class="class-section-row__room class-section-row__room--unassigned">
+									<span class="class-section-row__room ml-1 font-normal italic">
 										({NO_ASSIGNED_ROOM_LABEL})
 									</span>
 								{/if}
 							</div>
-							<div class="class-section-row__schedule">
+							<div class="class-section-row__schedule mt-0.5 text-[0.75rem]/[1.35]">
 								{formatSchedule(sectionClass.schedule)}
 							</div>
 							{#if !sectionClass.roomCode && sectionClass.probableLocation}
 								{@const probable = sectionClass.probableLocation}
-								<div class="class-section-row__probable">
+								<div
+									class="class-section-row__probable mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-[0.6875rem]/[1.4]"
+								>
 									<span>{describeProbableLocation(probable)}</span>
 									{#if probable.roomCode || probable.orgName || probable.buildingName}
 										<button
 											type="button"
-											class="class-section-row__probable-pin"
+											class="class-section-row__probable-pin cursor-pointer border-none px-0 py-0.5 text-[0.6875rem] font-medium underline underline-offset-2"
 											aria-label={`Show probable location of ${group.courseCode} ${group.section} on the map`}
 											onclick={() => showProbableLocation(probable)}
 										>
@@ -150,7 +156,7 @@
 						{#if showRoomLink && sectionClass.roomCode}
 							<button
 								type="button"
-								class="class-section-row__open"
+								class="class-section-row__open shrink-0 cursor-pointer rounded-full px-2.5 py-1 text-[0.6875rem] font-semibold"
 								onclick={() => openRoom(sectionClass.roomCode)}
 							>
 								Open room
@@ -164,18 +170,9 @@
 </div>
 
 <style>
-	.class-list {
-		display: flex;
-		flex-direction: column;
-		gap: 0.625rem;
-		margin: 0.5rem 0;
-	}
-
 	.class-offering {
 		border: 1px solid var(--theme-border, hsl(0, 0%, 88%));
-		border-radius: 0.5rem;
 		background: var(--theme-surface, hsl(0, 0%, 98%));
-		overflow: hidden;
 	}
 
 	.class-offering--multi {
@@ -184,33 +181,17 @@
 	}
 
 	.class-offering__header {
-		padding: 0.625rem 0.75rem 0.375rem;
 		border-bottom: 1px solid var(--theme-border, hsl(0, 0%, 92%));
 	}
 
-	.class-offering__heading {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.5rem;
-	}
-
 	.class-offering__title {
-		font-weight: 600;
-		font-size: 0.9375rem;
 		color: var(--theme-text, #111);
 	}
 
 	.class-offering__plan {
-		flex-shrink: 0;
 		border: 1px solid var(--theme-accent-border, hsl(5, 53%, 82%));
-		border-radius: 999px;
 		background: var(--theme-surface, white);
 		color: var(--theme-accent-text, hsl(5, 53%, 32%));
-		font-size: 0.6875rem;
-		font-weight: 600;
-		padding: 0.25rem 0.625rem;
-		cursor: pointer;
 	}
 
 	.class-offering__plan:hover {
@@ -228,89 +209,39 @@
 	}
 
 	.class-offering__subtitle {
-		margin-top: 0.125rem;
 		color: var(--theme-text-2, #555);
-		font-size: 0.8125rem;
-		line-height: 1.35;
 	}
 
 	.class-offering__section {
-		margin-top: 0.25rem;
 		color: var(--theme-text-2, #777);
-		font-size: 0.75rem;
-	}
-
-	.class-offering__sections {
-		display: flex;
-		flex-direction: column;
-		gap: 0.375rem;
-		padding: 0.5rem 0.75rem 0.625rem;
 	}
 
 	.class-section-row {
-		display: flex;
-		align-items: flex-start;
-		justify-content: space-between;
-		gap: 0.5rem;
-		padding: 0.5rem 0.625rem;
-		border-radius: 0.375rem;
 		background: var(--theme-surface, white);
 		border: 1px solid var(--theme-border, hsl(0, 0%, 92%));
 	}
 
-	.class-section-row__main {
-		min-width: 0;
-		flex: 1;
-	}
-
 	.class-section-row__type {
-		font-size: 0.8125rem;
-		font-weight: 600;
 		color: var(--theme-text, #222);
 	}
 
 	.class-section-row__room {
-		margin-left: 0.25rem;
-		font-weight: 500;
 		color: var(--theme-text-2, #666);
 	}
 
-	.class-section-row__room--unassigned {
-		font-weight: 400;
-		font-style: italic;
-	}
-
 	.class-section-row__schedule {
-		margin-top: 0.125rem;
-		font-size: 0.75rem;
 		color: var(--theme-text-2, #555);
-		line-height: 1.35;
 	}
 
 	/* Hedged Room TBA hint (#846) — subdued on purpose; the room link stays the
      primary affordance. */
 	.class-section-row__probable {
-		margin-top: 0.25rem;
-		display: flex;
-		flex-wrap: wrap;
-		align-items: baseline;
-		column-gap: 0.5rem;
-		row-gap: 0.125rem;
-		font-size: 0.6875rem;
 		color: var(--theme-text-2, #777);
-		line-height: 1.4;
 	}
 
 	.class-section-row__probable-pin {
-		border: none;
 		background: none;
-		padding: 0.125rem 0;
-		font-size: 0.6875rem;
-		font-weight: 500;
 		color: var(--theme-text-2, #777);
-		text-decoration: underline;
-		text-underline-offset: 2px;
-		cursor: pointer;
 	}
 
 	.class-section-row__probable-pin:hover {
@@ -318,15 +249,9 @@
 	}
 
 	.class-section-row__open {
-		flex-shrink: 0;
 		border: 1px solid var(--theme-accent-border, hsl(5, 53%, 82%));
-		border-radius: 999px;
 		background: var(--theme-surface, white);
 		color: var(--theme-accent-text, hsl(5, 53%, 32%));
-		font-size: 0.6875rem;
-		font-weight: 600;
-		padding: 0.25rem 0.625rem;
-		cursor: pointer;
 	}
 
 	.class-section-row__open:hover {

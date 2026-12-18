@@ -1,3 +1,4 @@
+import { svelteDevtools } from '@sveltejs/vite-devtools-svelte';
 import adapter from '@sveltejs/adapter-auto';
 import { sveltekit } from '@sveltejs/kit/vite';
 import tailwindcss from '@tailwindcss/vite';
@@ -7,6 +8,9 @@ import { SW_KILL_SWITCH } from './src/lib/constants/sw-kill-switch';
 
 export default defineConfig({
 	plugins: [
+		svelteDevtools({
+			clientAuth: false
+		}),
 		sveltekit({
 			compilerOptions: {
 				// Force runes mode for the project, except for libraries. Can be removed in svelte 6.
@@ -25,7 +29,6 @@ export default defineConfig({
 			// registration is suppressed, so new visitors never pick one up.
 			serviceWorker: { register: !SW_KILL_SWITCH },
 			prerender: { crawl: false },
-			inspector: true
 		}),
 		tailwindcss(),
 	],
@@ -81,5 +84,6 @@ export default defineConfig({
 				}
 			}
 		]
-	}
+	},
+	devtools: { apply: 'serve', clientAuth: true }
 });

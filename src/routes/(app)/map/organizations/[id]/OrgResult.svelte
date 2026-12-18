@@ -190,7 +190,7 @@
 <div class="flex flex-col gap-3 p-6">
 	{#if org}
 		<header class="flex flex-col gap-2">
-			<div class="entity-header__title-row">
+			<div class="entity-header__title-row flex items-center gap-2">
 				<h2 class="text-2xl font-semibold">{org.name}</h2>
 			</div>
 
@@ -261,8 +261,8 @@
 
 		<div class="flex flex-col gap-2 text-sm text-neutral-700">
 			{#if org.bio}
-				<section class="org-about">
-					<h3 class="org-about__title">About the org</h3>
+				<section class="flex flex-col gap-1">
+					<h3 class="org-about__title m-0 text-[0.8125rem] font-bold">About the org</h3>
 					<p class="text-sm text-neutral-800">{org.bio}</p>
 				</section>
 			{:else if org.description}
@@ -394,17 +394,11 @@
 			</section>
 		{/if} -->
 	{:else}
-		<div class="no-results">Organization not found.</div>
+		<div class="no-results px-0 py-4 text-center text-[0.875rem]">Organization not found.</div>
 	{/if}
 </div>
 
 <style>
-	.entity-header__title-row {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-	}
-
 	.org-info-btn {
 		all: unset;
 		display: inline-flex;
@@ -422,16 +416,7 @@
 		background-color: hsl(265, 45%, 94%);
 	}
 
-	.org-about {
-		display: flex;
-		flex-direction: column;
-		gap: 0.25rem;
-	}
-
 	.org-about__title {
-		margin: 0;
-		font-size: 0.8125rem;
-		font-weight: 700;
 		color: var(--theme-text, #27272a);
 	}
 
@@ -483,8 +468,5 @@
 
 	.no-results {
 		color: var(--theme-text-muted, #666);
-		font-size: 0.875rem;
-		text-align: center;
-		padding: 1rem 0;
 	}
 </style>

@@ -139,26 +139,32 @@
 		{onpointerleave}
 		transition:fade={{ duration: 125 }}
 	>
-		<span class="pin-icon" aria-hidden="true">
+		<span class="inline-flex leading-[0]" aria-hidden="true">
 			{@render children()}
 		</span>
 		{#if showDragAffordance}
-			<span class="drag-handle" aria-hidden="true">
+			<span
+				class="pointer-events-none inline-flex items-center justify-center leading-none opacity-[0.92]"
+				aria-hidden="true"
+			>
 				<Move size={13} />
 			</span>
 		{/if}
 		<div
-			class="pin-label"
+			class="pin-label pointer-events-none absolute bottom-[calc(100%+0.5rem)] left-1/2 z-[1] w-max [translate:-50%_0] rounded-lg px-3 py-1 leading-[initial] [@media(max-width:48rem)]:max-w-[min(11rem,calc(100vw-1.5rem))] [@media(max-width:48rem)]:overflow-hidden [@media(max-width:48rem)]:text-ellipsis"
 			class:active={showPinLabel}
 			class:persistent={showPinLabel}
 			aria-hidden="true"
 		>
 			{label}
 			{#if sponsored}
-				<span class="pin-status pin-sponsored">Sponsored</span>
+				<span
+					class="pin-status pin-sponsored ml-2 pl-2 text-[0.6875rem] tracking-[0.06em] uppercase opacity-85"
+					>Sponsored</span
+				>
 			{/if}
 			{#if statusLabel}
-				<span class="pin-status">{statusLabel}</span>
+				<span class="pin-status ml-2 pl-2 text-[0.6875rem] opacity-85">{statusLabel}</span>
 			{/if}
 		</div>
 	</button>
@@ -359,9 +365,6 @@
 	}
 
 	.pin-sponsored {
-		text-transform: uppercase;
-		letter-spacing: 0.06em;
-		font-size: 0.625rem;
 		color: hsl(42, 65%, 32%);
 	}
 
@@ -382,35 +385,11 @@
 		background-color: hsl(25, 70%, 60%);
 	}
 
-	.drag-handle {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		line-height: 1;
-		opacity: 0.92;
-		pointer-events: none;
-	}
-
-	.pin-icon {
-		display: inline-flex;
-		line-height: 0;
-	}
-
 	.pin-label {
-		position: absolute;
-		bottom: calc(100% + 0.5rem);
-		left: 50%;
-		z-index: 1;
-		width: max-content;
-		border-radius: 0.5rem;
 		background-color: var(--theme-surface, white);
 		color: var(--theme-text, black);
-		line-height: initial;
 		opacity: 0;
-		padding: 0.25rem 0.75rem;
-		pointer-events: none;
 		transition: opacity 0.2s;
-		translate: -50% 0;
 	}
 
 	.map-entity-pin.active.building .pin-label {
@@ -435,18 +414,6 @@
 	}
 
 	.pin-status {
-		margin-left: 0.5rem;
 		border-left: 1px solid currentColor;
-		font-size: 0.6875rem;
-		opacity: 0.85;
-		padding-left: 0.5rem;
-	}
-
-	@media (max-width: 48rem) {
-		.pin-label {
-			max-width: min(11rem, calc(100vw - 1.5rem));
-			overflow: hidden;
-			text-overflow: ellipsis;
-		}
 	}
 </style>

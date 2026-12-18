@@ -77,7 +77,7 @@
 			<input
 				{...createGroup.fields.groupName.as('text')}
 				bind:value={groupName}
-				class="field"
+				class="field min-h-11 rounded-lg px-3 py-0 text-[1rem] font-normal"
 				placeholder="CMSC 21 barkada"
 				maxlength="40"
 				required
@@ -90,7 +90,7 @@
 		<input
 			{...fields.name.as('text')}
 			bind:value={name}
-			class="field"
+			class="field min-h-11 rounded-lg px-3 py-0 text-[1rem] font-normal"
 			autocomplete="given-name"
 			maxlength="30"
 			required
@@ -100,9 +100,10 @@
 	<fieldset class="flex flex-col gap-1 border-0 p-0">
 		<legend class="mb-1 text-sm font-semibold text-ink">What friends see</legend>
 		{#each [{ value: 'busy', title: 'Only when I am busy', hint: 'No class names or rooms' }, { value: 'classes', title: 'My classes too', hint: 'Course, section and room' }] as option (option.value)}
-			<label class="radio">
+			<label class="radio flex min-h-12 cursor-pointer items-center gap-3">
 				<input
 					{...fields.visibility.as('radio', option.value)}
+					class="h-5 w-5"
 					checked={visibility === option.value}
 					onchange={() => (visibility = option.value as 'busy' | 'classes')}
 				/>
@@ -117,7 +118,11 @@
 	{#if plans.length > 1}
 		<label class="flex flex-col gap-1 text-sm font-semibold text-ink">
 			Share which plan
-			<select class="field" value={plan?.id} onchange={(e) => (planId = e.currentTarget.value)}>
+			<select
+				class="field min-h-11 rounded-lg px-3 py-0 text-[1rem] font-normal"
+				value={plan?.id}
+				onchange={(e) => (planId = e.currentTarget.value)}
+			>
 				{#each plans as p (p.id)}<option value={p.id}>{planLabel(p)}</option>{/each}
 			</select>
 		</label>
@@ -129,49 +134,28 @@
 
 	{#if error}<p class="text-sm text-bad" role="alert">{error}</p>{/if}
 
-	<button type="submit" class="primary" disabled={!!remote.pending}>
+	<button
+		type="submit"
+		class="primary min-h-11 cursor-pointer rounded-full border-0 text-[1rem] font-semibold disabled:opacity-60"
+		disabled={!!remote.pending}
+	>
 		{code ? 'Join group' : 'Start group'}
 	</button>
 </form>
 
 <style>
 	.field {
-		min-height: 2.75rem;
-		padding: 0 0.75rem;
 		border: 1px solid var(--color-border-input);
-		border-radius: 0.5rem;
 		background: var(--color-elevated);
 		color: var(--color-ink);
-		font-size: 1rem;
-		font-weight: 400;
-	}
-
-	.radio {
-		display: flex;
-		align-items: center;
-		gap: 0.75rem;
-		min-height: 3rem;
-		cursor: pointer;
 	}
 
 	.radio input {
-		width: 1.25rem;
-		height: 1.25rem;
 		accent-color: var(--theme-accent-fill, #7b1113);
 	}
 
 	.primary {
-		min-height: 2.75rem;
-		border: 0;
-		border-radius: 999px;
 		background: var(--theme-accent-fill, #7b1113);
 		color: #fff;
-		font-size: 1rem;
-		font-weight: 600;
-		cursor: pointer;
-	}
-
-	.primary:disabled {
-		opacity: 0.6;
 	}
 </style>

@@ -155,13 +155,13 @@
 
 <div
 	bind:this={screenEl}
-	class="acal-screen"
+	class="acal-screen pointer-events-auto z-150 flex min-h-0 min-w-0 flex-auto flex-col gap-3 self-stretch overflow-hidden"
 	role="dialog"
 	aria-modal="true"
 	aria-labelledby="acal-screen-title"
 	in:fly={fullScreenReveal(reducedMotion.current)}
 >
-	<header class="acal-header">
+	<header class="-ml-2 flex items-center gap-1">
 		<button
 			type="button"
 			class="acal-back"
@@ -171,45 +171,60 @@
 		>
 			<ChevronLeft size={22} aria-hidden="true" />
 		</button>
-		<h1 class="acal-title" id="acal-screen-title">Academic calendar</h1>
+		<h1 class="acal-title m-0 text-[1.25rem] font-extrabold" id="acal-screen-title">
+			Academic calendar
+		</h1>
 	</header>
 
 	<!-- The caveat's headline stays visible (#408); the detail is one tap
        away instead of a quarter of the screen. -->
-	<details class="acal-about">
-		<summary>May differ from the official UPLB academic calendar</summary>
-		<p class="acal-note" role="note">
+	<details class="acal-about max-w-[52rem]">
+		<summary
+			class="inline-flex min-h-11 cursor-pointer items-center text-[0.8125rem] font-semibold focus-visible:outline-offset-2"
+			>May differ from the official UPLB academic calendar</summary
+		>
+		<p class="acal-note m-0 text-[0.8125rem]" role="note">
 			Term windows are community-maintained per CRS term. The dated rows below are read from the
 			Office of the University Registrar's published calendar. Verify anything you're relying on
 			with the Registrar.
 		</p>
 	</details>
 
-	<div class="acal-body" bind:this={bodyEl}>
+	<div
+		class="flex flex-1 flex-col gap-5 overflow-y-auto pb-4 [@media(max-width:48rem)]:pb-[calc(1rem+var(--mobile-bottom-nav-height,4.5rem)+env(safe-area-inset-bottom,0px))]"
+		bind:this={bodyEl}
+	>
 		{#if !termStore.loaded}
-			<p class="acal-status" role="status">Loading terms…</p>
+			<p class="acal-status m-0 text-[0.875rem]" role="status">Loading terms…</p>
 		{:else if activeTerms.length === 0}
-			<p class="acal-status">There are no academic terms available.</p>
+			<p class="acal-status m-0 text-[0.875rem]">There are no academic terms available.</p>
 		{:else}
 			{#if timeline}
-				<section class="acal-year" aria-label="{timelineHeading} timeline">
-					<h2 class="acal-year__heading">{timelineHeading}</h2>
-					<div class="acal-strip">
+				<section class="flex max-w-[52rem] flex-col gap-2" aria-label="{timelineHeading} timeline">
+					<h2 class="acal-year__heading m-0 text-[0.9375rem] font-bold">{timelineHeading}</h2>
+					<div class="acal-strip relative h-16 rounded-[0.625rem]">
 						{#each timeline.months as month (month.startPct)}
-							<span class="acal-month" style="left: {month.startPct}%">{month.label}</span>
+							<span
+								class="acal-month pointer-events-none absolute top-1 h-[calc(100%-0.5rem)] pl-0.75 text-[0.5625rem] leading-none font-semibold [@media(max-width:30rem)]:even:text-[0px]"
+								style="left: {month.startPct}%">{month.label}</span
+							>
 						{/each}
 						{#each timeline.segments as segment (segment.term.id)}
 							<div
-								class="acal-seg acal-seg--{segment.status}"
+								class="acal-seg acal-seg--{segment.status} absolute bottom-1.5 flex h-7 items-center justify-center overflow-hidden rounded-md"
 								style="left: {segment.startPct}%; width: {segment.widthPct}%"
 								title="{segment.term.label}: {formatTermDateRange(segment.window)}"
 							>
-								<span class="acal-seg__label">{termChipLabel(segment.term)}</span>
+								<span
+									class="acal-seg__label relative z-2 overflow-hidden rounded-sm px-1 py-0 text-[0.625rem] font-bold text-ellipsis whitespace-nowrap"
+									>{termChipLabel(segment.term)}</span
+								>
 							</div>
 						{/each}
 						{#each milestoneTimeline?.markers ?? [] as marker (marker.leftPct)}
 							<span
-								class="acal-dot acal-dot--{marker.events[0]?.kind ?? 'milestone'}"
+								class="acal-dot acal-dot--{marker.events[0]?.kind ??
+									'milestone'} absolute top-[0.9rem] flex size-3 -translate-x-1/2 items-center justify-center rounded-full text-[0.5rem] leading-none font-extrabold"
 								class:acal-dot--past={marker.events.every(isPast)}
 								style="left: {marker.leftPct}%"
 								title={markerTitle(marker.events)}
@@ -219,49 +234,79 @@
 							</span>
 						{/each}
 						{#if timeline.todayPct !== null}
-							<div class="acal-today" style="left: {timeline.todayPct}%" aria-hidden="true"></div>
+							<div
+								class="acal-today absolute top-0 bottom-0 z-1 w-0.5"
+								style="left: {timeline.todayPct}%"
+								aria-hidden="true"
+							></div>
 						{/if}
 					</div>
-					<p class="acal-caption">Today is {todayLabel} (Asia/Manila)</p>
-					<ul class="acal-legend" aria-label="Timeline legend">
+					<p class="acal-caption m-0 text-[0.6875rem] font-semibold">
+						Today is {todayLabel} (Asia/Manila)
+					</p>
+					<ul
+						class="acal-legend m-0 flex list-none flex-wrap gap-x-3 gap-y-1 p-0 text-[0.6875rem]"
+						aria-label="Timeline legend"
+					>
 						{#each LEGEND as item (item.kind)}
-							<li>
-								<span class="acal-key acal-dot--{item.kind}" aria-hidden="true"></span>
+							<li class="inline-flex items-center gap-1.25">
+								<span
+									class="acal-key acal-dot--{item.kind} static flex size-3 flex-none items-center justify-center rounded-full text-[0.5rem] leading-none font-extrabold"
+									aria-hidden="true"
+								></span>
 								{item.label}
 							</li>
 						{/each}
-						<li>
-							<span class="acal-key" aria-hidden="true">2</span>
+						<li class="inline-flex items-center gap-1.25">
+							<span
+								class="acal-key static flex size-3 flex-none items-center justify-center rounded-full text-[0.5rem] leading-none font-extrabold"
+								aria-hidden="true">2</span
+							>
 							Dates on the same spot
 						</li>
 					</ul>
 				</section>
 
-				<section class="acal-milestones" aria-label="Registrar calendar for {timelineHeading}">
-					<h2 class="acal-year__heading">
+				<section
+					class="acal-milestones flex max-w-[52rem] flex-col gap-1.5"
+					aria-label="Registrar calendar for {timelineHeading}"
+				>
+					<h2 class="acal-year__heading m-0 text-[0.9375rem] font-bold">
 						Registrar calendar for {timelineHeading}
 					</h2>
 					{#each milestoneTimeline?.months ?? [] as group (group.key)}
-						<h3 class="acal-milestones__month">{group.label}</h3>
-						<ul class="acal-milestones__list">
+						<h3
+							class="acal-milestones__month mx-0 mt-1 mb-0 text-[0.75rem] font-bold tracking-[0.04em] uppercase"
+						>
+							{group.label}
+						</h3>
+						<ul class="acal-milestones__list m-0 flex list-none flex-col gap-1 p-0">
 							{#each group.events as milestone (`${milestone.termId}-${milestone.label}-${milestone.startsOn}`)}
 								<li
-									class="acal-milestone acal-milestone--{milestone.kind}"
+									class="acal-milestone acal-milestone--{milestone.kind} grid grid-cols-[7.5rem_minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1 rounded-[0.625rem] px-3 py-1.75 [@media(max-width:30rem)]:grid-cols-[minmax(0,1fr)_auto]"
 									class:acal-milestone--past={isPast(milestone)}
 								>
-									<span class="acal-milestone__date">{dateLabel(milestone)}</span>
-									<span class="acal-milestone__label">{milestone.label}</span>
-									<span class="acal-milestone__kind">{KIND_LABEL[milestone.kind]}</span>
+									<span class="acal-milestone__date text-[0.75rem] font-bold tabular-nums"
+										>{dateLabel(milestone)}</span
+									>
+									<span
+										class="acal-milestone__label text-[0.8125rem] font-semibold wrap-anywhere [@media(max-width:30rem)]:col-span-full"
+										>{milestone.label}</span
+									>
+									<span
+										class="acal-milestone__kind text-[0.625rem] font-bold tracking-[0.04em] uppercase"
+										>{KIND_LABEL[milestone.kind]}</span
+									>
 								</li>
 							{/each}
 						</ul>
 					{:else}
-						<p class="acal-status">
+						<p class="acal-status m-0 text-[0.875rem]">
 							There's no registrar calendar published for {timelineHeading} yet.
 						</p>
 					{/each}
 					{#if milestoneTimeline && milestoneTimeline.outOfRangeCount > 0}
-						<p class="acal-milestones__note">
+						<p class="acal-milestones__note mx-0 mt-1 mb-0 text-[0.6875rem]">
 							{milestoneTimeline.outOfRangeCount}
 							{milestoneTimeline.outOfRangeCount === 1
 								? 'registrar date falls'
@@ -270,28 +315,35 @@
 							card below.
 						</p>
 					{/if}
-					<p class="acal-milestones__note">
+					<p class="acal-milestones__note mx-0 mt-1 mb-0 text-[0.6875rem]">
 						These dates come from the Office of the University Registrar's academic calendar for {timelineHeading}.
 						Staff-only rows (faculty, University Council and BOR meetings) are omitted.
 					</p>
 				</section>
 			{/if}
 
-			<section class="acal-terms" aria-label="Terms">
+			<section class="flex max-w-[52rem] flex-col gap-2" aria-label="Terms">
 				{#each cards as card (card.term.id)}
 					{@const termMilestones = milestonesByTerm.get(card.term.id) ?? []}
 					<!-- Native disclosure: keyboard support and open/close state for
                free, no store needed. The term in session starts open. -->
 					<details
-						class="acal-card"
+						class="acal-card block rounded-[0.625rem] px-3 py-2.5"
 						class:acal-card--current={card.status === 'in-session'}
 						open={card.status === 'in-session'}
 					>
-						<summary class="acal-card__head">
-							<h3 class="acal-card__label">{termFullLabel(card.term)}</h3>
-							<span class="acal-badge acal-badge--{card.status}">{STATUS_LABEL[card.status]}</span>
+						<summary
+							class="acal-card__head flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 after:ml-auto after:size-1.75 after:flex-none after:content-['']"
+						>
+							<h3 class="acal-card__label m-0 text-[0.875rem] font-bold">
+								{termFullLabel(card.term)}
+							</h3>
+							<span
+								class="acal-badge--{card.status} flex-none rounded-full px-1.75 py-0.5 text-[0.625rem] font-bold tracking-[0.04em] uppercase"
+								>{STATUS_LABEL[card.status]}</span
+							>
 						</summary>
-						<p class="acal-card__meta">
+						<p class="acal-card__meta m-0 flex flex-wrap gap-x-3 gap-y-1 text-[0.75rem]">
 							<span>CRS {card.term.id}</span>
 							{#if card.window}
 								<span>{formatTermDateRange(card.window)}</span>
@@ -300,24 +352,36 @@
 								<span>{card.term.classCount} classes campus-wide</span>
 							{/if}
 							{#if termMilestones.length > 0}
-								<span class="acal-card__hint">{termMilestones.length} registrar dates</span>
+								<span class="acal-card__hint font-[650]"
+									>{termMilestones.length} registrar dates</span
+								>
 							{/if}
 						</p>
 						{#if termMilestones.length > 0}
-							<ul class="acal-card__dates">
+							<ul
+								class="acal-card__dates mx-0 mt-2 mb-0 flex list-none flex-col gap-1 px-0 pt-2 pb-0"
+							>
 								{#each termMilestones as milestone (`${milestone.label}-${milestone.startsOn}`)}
 									<li
-										class="acal-milestone acal-milestone--{milestone.kind}"
+										class="acal-milestone acal-milestone--{milestone.kind} grid grid-cols-[7.5rem_minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1 rounded-[0.625rem] px-3 py-1.75 [@media(max-width:30rem)]:grid-cols-[minmax(0,1fr)_auto]"
 										class:acal-milestone--past={isPast(milestone)}
 									>
-										<span class="acal-milestone__date">{dateLabel(milestone)}</span>
-										<span class="acal-milestone__label">{milestone.label}</span>
-										<span class="acal-milestone__kind">{KIND_LABEL[milestone.kind]}</span>
+										<span class="acal-milestone__date text-[0.75rem] font-bold tabular-nums"
+											>{dateLabel(milestone)}</span
+										>
+										<span
+											class="acal-milestone__label text-[0.8125rem] font-semibold wrap-anywhere [@media(max-width:30rem)]:col-span-full"
+											>{milestone.label}</span
+										>
+										<span
+											class="acal-milestone__kind text-[0.625rem] font-bold tracking-[0.04em] uppercase"
+											>{KIND_LABEL[milestone.kind]}</span
+										>
 									</li>
 								{/each}
 							</ul>
 						{:else}
-							<p class="acal-card__empty">
+							<p class="acal-card__empty mx-0 mt-2 mb-0 pt-2 text-[0.75rem]">
 								There are no registrar dates published for this term yet.
 							</p>
 						{/if}
@@ -330,26 +394,8 @@
 
 <style>
 	.acal-screen {
-		z-index: 150;
-		display: flex;
-		flex-direction: column;
-		gap: 0.75rem;
 		padding: 1rem 1.25rem calc(1rem + env(safe-area-inset-bottom, 0px));
 		background: var(--theme-surface, hsl(0, 0%, 98%));
-		flex: 1 1 auto;
-		align-self: stretch;
-		min-width: 0;
-		min-height: 0;
-		pointer-events: auto;
-		overflow: hidden;
-	}
-
-	/* App bar: icon back button, then the title (same as Today). */
-	.acal-header {
-		display: flex;
-		align-items: center;
-		gap: 0.25rem;
-		margin-left: -0.5rem;
 	}
 
 	.acal-back {
@@ -375,96 +421,37 @@
 	}
 
 	.acal-title {
-		margin: 0;
-		font-size: 1.25rem;
-		font-weight: 800;
 		color: var(--theme-text, hsl(0, 0%, 12%));
 	}
 
-	.acal-about {
-		max-width: 52rem;
-	}
-
 	.acal-about summary {
-		display: inline-flex;
-		align-items: center;
-		min-height: 2.75rem;
-		font-size: 0.8125rem;
-		font-weight: 600;
 		color: var(--theme-accent-text, hsl(5, 53%, 32%));
-		cursor: pointer;
 	}
 
 	.acal-about summary:focus-visible {
 		outline: 2px solid var(--theme-accent-text, hsl(5, 53%, 32%));
-		outline-offset: 2px;
 	}
 
 	.acal-note {
-		margin: 0;
-		font-size: 0.8125rem;
 		color: var(--theme-text-2, hsl(0, 0%, 40%));
-	}
-
-	.acal-body {
-		flex: 1;
-		overflow-y: auto;
-		display: flex;
-		flex-direction: column;
-		gap: 1.25rem;
-		padding-bottom: 1rem;
 	}
 
 	.acal-status {
-		margin: 0;
-		font-size: 0.875rem;
 		color: var(--theme-text-2, hsl(0, 0%, 40%));
 	}
 
-	.acal-year {
-		display: flex;
-		flex-direction: column;
-		gap: 0.5rem;
-		max-width: 52rem;
-	}
-
 	.acal-year__heading {
-		margin: 0;
-		font-size: 0.9375rem;
-		font-weight: 700;
 		color: var(--theme-text, hsl(0, 0%, 20%));
 	}
 
 	.acal-strip {
-		position: relative;
-		height: 4rem;
 		border: 1px solid var(--theme-border, hsl(0, 0%, 88%));
-		border-radius: 0.625rem;
 		background: var(--theme-surface, white);
 	}
 
 	.acal-month {
-		position: absolute;
-		top: 0.25rem;
-		padding-left: 0.1875rem;
 		border-left: 1px solid var(--theme-border, hsl(0, 0%, 90%));
-		height: calc(100% - 0.5rem);
-		font-size: 0.5625rem;
-		font-weight: 600;
 		color: var(--theme-text-muted, hsl(0, 0%, 55%));
-		line-height: 1;
-		pointer-events: none;
-	}
-
-	.acal-seg {
-		position: absolute;
-		bottom: 0.375rem;
-		height: 1.75rem;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		border-radius: 0.375rem;
-		overflow: hidden;
 	}
 
 	.acal-seg--past {
@@ -485,34 +472,13 @@
 	/* Above the today line, on the segment's own fill, so the line passes
      behind the label instead of cutting through it. */
 	.acal-seg__label {
-		position: relative;
-		z-index: 2;
 		background: inherit;
-		border-radius: 0.25rem;
-		font-size: 0.625rem;
-		font-weight: 700;
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		padding: 0 0.25rem;
 	}
 
 	/* Markers snap to a 5% grid (EVENT_MARKER_STEP_PCT), so this dot must stay
      narrower than 5% of the strip at 320px (~15px) or clusters can touch. */
 	.acal-dot,
 	.acal-key {
-		position: absolute;
-		top: 0.9rem;
-		transform: translateX(-50%);
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		width: 0.75rem;
-		height: 0.75rem;
-		border-radius: 999px;
-		font-size: 0.5rem;
-		font-weight: 800;
-		line-height: 1;
 		color: white;
 		background: var(--theme-accent-fill, hsl(5, 53%, 32%));
 	}
@@ -539,78 +505,23 @@
 	}
 
 	.acal-today {
-		position: absolute;
-		z-index: 1;
-		top: 0;
-		bottom: 0;
-		width: 2px;
 		background: hsl(210, 80%, 45%);
 	}
 
 	.acal-legend {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.25rem 0.75rem;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-		font-size: 0.6875rem;
 		color: var(--theme-text-2, hsl(0, 0%, 40%));
 	}
 
-	.acal-legend li {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.3125rem;
-	}
-
-	/* Legend swatches reuse the dot styles, in flow instead of on the strip. */
-	.acal-legend .acal-key {
-		position: static;
-		flex: 0 0 auto;
-		transform: none;
-	}
-
 	.acal-caption {
-		margin: 0;
-		font-size: 0.6875rem;
-		font-weight: 600;
 		color: var(--theme-blue-text, hsl(210, 60%, 35%));
 	}
 
-	.acal-milestones {
-		display: flex;
-		flex-direction: column;
-		gap: 0.375rem;
-		max-width: 52rem;
-	}
-
 	.acal-milestones__month {
-		margin: 0.25rem 0 0;
-		font-size: 0.75rem;
-		font-weight: 700;
-		text-transform: uppercase;
-		letter-spacing: 0.04em;
 		color: var(--theme-text-2, hsl(0, 0%, 45%));
 	}
 
-	.acal-milestones__list {
-		display: flex;
-		flex-direction: column;
-		gap: 0.25rem;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-
 	.acal-milestone {
-		display: grid;
-		grid-template-columns: 7.5rem minmax(0, 1fr) auto;
-		align-items: baseline;
-		gap: 0.25rem 0.75rem;
-		padding: 0.4375rem 0.75rem;
 		border: 1px solid var(--theme-border, hsl(0, 0%, 88%));
-		border-radius: 0.625rem;
 		background: var(--theme-surface, white);
 	}
 
@@ -626,10 +537,7 @@
 	}
 
 	.acal-milestone__date {
-		font-size: 0.75rem;
-		font-weight: 700;
 		color: var(--theme-text, hsl(0, 0%, 30%));
-		font-variant-numeric: tabular-nums;
 	}
 
 	.acal-milestone--past .acal-milestone__date,
@@ -638,59 +546,31 @@
 	}
 
 	.acal-milestone__label {
-		font-size: 0.8125rem;
-		font-weight: 600;
 		color: var(--theme-text, hsl(0, 0%, 16%));
-		overflow-wrap: anywhere;
 	}
 
 	.acal-milestone__kind {
-		font-size: 0.625rem;
-		font-weight: 700;
-		text-transform: uppercase;
-		letter-spacing: 0.04em;
 		color: var(--theme-text-muted, hsl(0, 0%, 52%));
 	}
 
 	.acal-milestones__note {
-		margin: 0.25rem 0 0;
-		font-size: 0.6875rem;
 		color: var(--theme-text-2, hsl(0, 0%, 45%));
-	}
-
-	.acal-terms {
-		display: flex;
-		flex-direction: column;
-		gap: 0.5rem;
-		max-width: 52rem;
 	}
 
 	/* block, not flex: a flex <details> puts the disclosure box out of flow. */
 	.acal-card {
-		display: block;
-		padding: 0.625rem 0.75rem;
 		border: 1px solid var(--theme-border, hsl(0, 0%, 88%));
-		border-radius: 0.625rem;
 		background: var(--theme-surface, white);
 	}
 
-	.acal-card__head {
-		cursor: pointer;
-		/* Both properties needed: Safari still uses the webkit marker. */
-		list-style: none;
-	}
-
+	/* Both list-style (on the summary) and this are needed: Safari still uses
+     the webkit marker. */
 	.acal-card__head::-webkit-details-marker {
 		display: none;
 	}
 
 	/* Chevron stands in for the marker we just removed. */
 	.acal-card__head::after {
-		content: '';
-		flex: 0 0 auto;
-		width: 0.4375rem;
-		height: 0.4375rem;
-		margin-left: auto;
 		border-right: 2px solid var(--theme-border-strong, hsl(0, 0%, 45%));
 		border-bottom: 2px solid var(--theme-border-strong, hsl(0, 0%, 45%));
 		transform: rotate(45deg) translate(-0.125rem, -0.125rem);
@@ -702,25 +582,15 @@
 	}
 
 	.acal-card__dates {
-		margin: 0.5rem 0 0;
-		padding: 0.5rem 0 0;
 		border-top: 1px solid var(--theme-border, hsl(0, 0%, 92%));
-		list-style: none;
-		display: flex;
-		flex-direction: column;
-		gap: 0.25rem;
 	}
 
 	.acal-card__hint {
-		font-weight: 650;
 		color: var(--theme-accent-text, hsl(5, 53%, 32%));
 	}
 
 	.acal-card__empty {
-		margin: 0.5rem 0 0;
-		padding-top: 0.5rem;
 		border-top: 1px solid var(--theme-border, hsl(0, 0%, 92%));
-		font-size: 0.75rem;
 		color: var(--theme-text-2, hsl(0, 0%, 45%));
 	}
 
@@ -729,29 +599,8 @@
 		background: var(--theme-accent-soft, hsl(5, 53%, 98%));
 	}
 
-	.acal-card__head {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.5rem;
-		flex-wrap: wrap;
-	}
-
 	.acal-card__label {
-		margin: 0;
-		font-size: 0.875rem;
-		font-weight: 700;
 		color: var(--theme-text, hsl(0, 0%, 16%));
-	}
-
-	.acal-badge {
-		flex: 0 0 auto;
-		font-size: 0.625rem;
-		font-weight: 700;
-		text-transform: uppercase;
-		letter-spacing: 0.04em;
-		padding: 0.125rem 0.4375rem;
-		border-radius: 999px;
 	}
 
 	.acal-badge--in-session {
@@ -771,11 +620,6 @@
 	}
 
 	.acal-card__meta {
-		margin: 0;
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.25rem 0.75rem;
-		font-size: 0.75rem;
 		color: var(--theme-text-2, hsl(0, 0%, 42%));
 	}
 
@@ -789,28 +633,6 @@
        the scroller, so the last card still scrolls clear of the nav. */
 		:global(.app-layout .ui-layer) > .acal-screen {
 			padding-bottom: 0;
-		}
-
-		.acal-body {
-			padding-bottom: calc(
-				1rem + var(--mobile-bottom-nav-height, 4.5rem) + env(safe-area-inset-bottom, 0px)
-			);
-		}
-	}
-
-	/* 320px: keep every other month label so ticks don't collide. */
-	@media (max-width: 30rem) {
-		.acal-month:nth-child(even) {
-			font-size: 0;
-		}
-
-		/* Three columns do not fit; date over label, kind badge on the date row. */
-		.acal-milestone {
-			grid-template-columns: minmax(0, 1fr) auto;
-		}
-
-		.acal-milestone__label {
-			grid-column: 1 / -1;
 		}
 	}
 </style>

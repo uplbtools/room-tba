@@ -37,7 +37,7 @@
 	const satellite = $derived(mapType.type === 'satellite');
 </script>
 
-<div class="map-container">
+<div class="map-container pointer-events-auto absolute top-0 left-0 z-0 h-full w-full">
 	<MapLibre
 		bind:map={() => map.getRawInstance(), (instance) => map.setRawInstance(instance)}
 		{...map.options}
@@ -4478,15 +4478,6 @@ let selectedEventRouteStops = $derived.by(() => {
 		}
 	}
 
-	.map-container {
-		position: absolute;
-		top: 0;
-		left: 0;
-		width: 100%;
-		height: 100%;
-		z-index: 0;
-		pointer-events: auto;
-	}
 	:global(.map) {
 		height: 100%;
 	}

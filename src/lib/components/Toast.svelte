@@ -19,7 +19,11 @@
 
 {#if toastStore.message}
 	<div
-		class="toast {toastStore.type}"
+		class={[
+			'toast',
+			toastStore.type,
+			'pointer-events-auto fixed bottom-[calc(var(--status-bar-block-height,2.75rem)_+_var(--edit-bar-height,0rem)_+_env(safe-area-inset-bottom)_+_1rem)] left-1/2 z-[var(--z-toast,1000)] flex max-w-[90vw] min-w-[280px] items-center gap-3 rounded-xl px-4 py-3 [@media(max-width:48rem)]:w-[calc(100%-2rem)]'
+		]}
 		role="status"
 		aria-live="polite"
 		in:fly={{ y: 20, duration: 300 }}
@@ -76,7 +80,7 @@
 				>
 			{/if}
 		</div>
-		<div class="message">{toastStore.message}</div>
+		<div class="flex-1 text-[0.875rem] font-medium">{toastStore.message}</div>
 		<IconButton size="sm" class="toast-close" label="Close" onclick={() => toastStore.clear()}>
 			<X size={16} aria-hidden="true" />
 		</IconButton>
@@ -85,24 +89,10 @@
 
 <style>
 	.toast {
-		position: fixed;
-		bottom: calc(
-			var(--status-bar-block-height, 2.75rem) + var(--edit-bar-height, 0rem) +
-				env(safe-area-inset-bottom) + 1rem
-		);
-		left: 50%;
+		/* Centering transform stays here: the in:fly transition composes onto it. */
 		transform: translateX(-50%);
-		z-index: var(--z-toast, 1000);
-		display: flex;
-		align-items: center;
-		gap: 0.75rem;
-		padding: 0.75rem 1rem;
 		background-color: var(--theme-surface, white);
-		border-radius: 0.75rem;
 		box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-		min-width: 280px;
-		max-width: 90vw;
-		pointer-events: auto;
 	}
 
 	.toast.error {
@@ -123,12 +113,6 @@
 		align-items: center;
 	}
 
-	.message {
-		flex: 1;
-		font-size: 0.875rem;
-		font-weight: 500;
-	}
-
 	/* Toast text color varies by type; keep the X on currentColor. */
 	.toast :global(.toast-close) {
 		color: currentColor;
@@ -140,11 +124,5 @@
 
 	.toast :global(.toast-close:hover) {
 		opacity: 1;
-	}
-
-	@media (max-width: 48rem) {
-		.toast {
-			width: calc(100% - 2rem);
-		}
 	}
 </style>

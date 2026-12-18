@@ -67,19 +67,21 @@
 	}
 </script>
 
-<details class="find">
-	<summary class="find__summary">Find me a schedule</summary>
-	<p class="find__hint">
+<details class="find mx-0 mt-0 mb-3 min-w-0 rounded-lg px-2.5 py-2 text-[0.75rem]">
+	<summary class="find__summary cursor-pointer text-[0.8125rem] font-bold"
+		>Find me a schedule</summary
+	>
+	<p class="find__hint mx-0 my-1.5 leading-[1.45]">
 		Tries every section combination for these {courseCodes.length} courses with no overlap.
 	</p>
-	<div class="find__fields">
-		<label>
+	<div class="mb-2 flex flex-wrap [align-items:end] gap-2">
+		<label class="flex min-w-0 flex-[1_1_7rem] flex-col gap-0.5">
 			No class before
-			<input type="time" bind:value={notBefore} />
+			<input type="time" class="box-border min-h-8 min-w-0" bind:value={notBefore} />
 		</label>
-		<label>
+		<label class="flex min-w-0 flex-[1_1_7rem] flex-col gap-0.5">
 			Free weekday
-			<select bind:value={freeDay}>
+			<select class="box-border min-h-8 min-w-0" bind:value={freeDay}>
 				<option value="">None</option>
 				<option value="any">Any</option>
 				{#each DAYS as day, i (day)}
@@ -88,44 +90,61 @@
 			</select>
 		</label>
 	</div>
-	<div class="find__row">
-		<label class="find__check">
+	<div class="mb-2 flex flex-wrap [align-items:end] gap-2">
+		<label class="flex min-h-8 min-w-0 flex-row items-center gap-1.5">
 			<input type="checkbox" bind:checked={lunch} />
 			Keep lunch free
 		</label>
 		{#if lunch}
-			<input type="time" bind:value={lunchStart} aria-label="Lunch starts" />
+			<input
+				type="time"
+				class="box-border min-h-8 min-w-0"
+				bind:value={lunchStart}
+				aria-label="Lunch starts"
+			/>
 			<span aria-hidden="true">to</span>
-			<input type="time" bind:value={lunchEnd} aria-label="Lunch ends" />
+			<input
+				type="time"
+				class="box-border min-h-8 min-w-0"
+				bind:value={lunchEnd}
+				aria-label="Lunch ends"
+			/>
 		{/if}
 	</div>
-	<label class="find__check">
+	<label class="flex min-h-8 min-w-0 flex-row items-center gap-1.5">
 		<input type="checkbox" bind:checked={walk} />
 		Leave time to walk between buildings
 	</label>
-	<button type="button" class="find__go" onclick={find} disabled={finding || rows.length === 0}>
+	<button
+		type="button"
+		class="find__go min-h-8 cursor-pointer rounded-full px-3 py-1.5 disabled:cursor-not-allowed disabled:opacity-55"
+		onclick={find}
+		disabled={finding || rows.length === 0}
+	>
 		{finding ? 'Finding…' : 'Find schedules'}
 	</button>
 
 	{#if result}
 		{#if result.missing.length > 0}
-			<p class="find__hint" role="note">
+			<p class="find__hint mx-0 my-1.5 leading-[1.45]" role="note">
 				No sections found for {result.missing.join(', ')}, so they're left out.
 			</p>
 		{/if}
 		{#if result.schedules.length === 0}
-			<p class="find__hint" role="status">Every combination has a time overlap.</p>
+			<p class="find__hint mx-0 my-1.5 leading-[1.45]" role="status">
+				Every combination has a time overlap.
+			</p>
 		{:else}
-			<p class="find__hint" role="status">
+			<p class="find__hint mx-0 my-1.5 leading-[1.45]" role="status">
 				{result.capped
 					? `Stopped at the first ${MAX_RESULTS} schedules, so there may be more. Add filters to narrow it.`
 					: `${result.schedules.length} schedule${result.schedules.length === 1 ? '' : 's'} found.`}
 				Showing the best {Math.min(SHOWN, result.schedules.length)}.
 			</p>
-			<ol class="find__list">
+			<ol class="m-0 flex list-none flex-col gap-2 p-0">
 				{#each result.schedules.slice(0, SHOWN) as schedule, i (i)}
-					<li class="find__item">
-						<ul class="find__parts">
+					<li class="find__item rounded-lg p-2 wrap-anywhere">
+						<ul class="m-0 list-none p-0 leading-normal">
 							{#each schedule.offerings as group (group.key)}
 								<li>
 									<strong>{group.courseCode} {group.section}</strong>
@@ -133,8 +152,12 @@
 								</li>
 							{/each}
 						</ul>
-						<p class="find__meta">{summary(schedule)}</p>
-						<button type="button" class="find__use" onclick={() => onpick(schedule.offerings)}>
+						<p class="find__meta mx-0 mt-1 mb-1.5 leading-[1.45]">{summary(schedule)}</p>
+						<button
+							type="button"
+							class="find__use min-h-8 cursor-pointer rounded-full px-3 py-1.5"
+							onclick={() => onpick(schedule.offerings)}
+						>
 							Use this schedule
 						</button>
 					</li>
@@ -146,105 +169,34 @@
 
 <style>
 	.find {
-		margin: 0 0 0.75rem;
-		padding: 0.5rem 0.625rem;
 		border: 1px solid var(--theme-border, hsl(0, 0%, 85%));
-		border-radius: 0.5rem;
-		font-size: 0.75rem;
-		min-width: 0;
 	}
 
 	.find__summary {
-		cursor: pointer;
-		font-size: 0.8125rem;
-		font-weight: 700;
 		color: var(--theme-accent-text, hsl(5, 53%, 30%));
 	}
 
 	.find__hint,
 	.find__meta {
-		margin: 0.375rem 0;
-		line-height: 1.45;
 		color: var(--theme-text-2, hsl(0, 0%, 38%));
 	}
 
-	.find__fields,
-	.find__row {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: end;
-		gap: 0.5rem;
-		margin-bottom: 0.5rem;
-	}
-
-	.find label {
-		display: flex;
-		flex-direction: column;
-		gap: 0.125rem;
-		min-width: 0;
-	}
-
-	.find__fields label {
-		flex: 1 1 7rem;
-	}
-
+	/* `font` includes font-family, which global.css sets unlayered on `*`. */
 	.find input[type='time'],
 	.find select {
-		min-width: 0;
-		min-height: 2rem;
-		box-sizing: border-box;
 		font: inherit;
-	}
-
-	.find .find__check {
-		flex-direction: row;
-		align-items: center;
-		gap: 0.375rem;
-		min-height: 2rem;
 	}
 
 	.find__go,
 	.find__use {
-		min-height: 2rem;
-		padding: 0.375rem 0.75rem;
 		border: 1px solid var(--theme-accent-border, hsl(5, 53%, 62%));
-		border-radius: 999px;
 		background: var(--theme-accent-soft, hsl(5, 53%, 97%));
 		color: var(--theme-accent-text, hsl(5, 53%, 30%));
 		font: inherit;
 		font-weight: 600;
-		cursor: pointer;
-	}
-
-	.find__go:disabled {
-		opacity: 0.55;
-		cursor: not-allowed;
-	}
-
-	.find__list {
-		margin: 0;
-		padding: 0;
-		list-style: none;
-		display: flex;
-		flex-direction: column;
-		gap: 0.5rem;
 	}
 
 	.find__item {
-		padding: 0.5rem;
-		border-radius: 0.5rem;
 		background: var(--theme-surface, hsl(0, 0%, 97%));
-		overflow-wrap: anywhere;
-	}
-
-	.find__parts {
-		margin: 0;
-		padding: 0;
-		list-style: none;
-		line-height: 1.5;
-	}
-
-	.find__meta {
-		margin: 0.25rem 0 0.375rem;
 	}
 </style>

@@ -26,8 +26,8 @@
 			<h2 {id}>{category.name}</h2>
 			<dl>
 				{#each category.entries as entry}
-					<dt>{entry.name}</dt>
-					<dd>
+					<dt class="mt-3.5 font-bold">{entry.name}</dt>
+					<dd class="mx-0 mt-1 mb-0">
 						{#each entry.numbers as number, index}
 							{index > 0 ? ', ' : ''}
 							<a
@@ -47,14 +47,5 @@
 <style>
 	dl {
 		margin: 0;
-	}
-
-	dt {
-		margin-top: 0.875rem;
-		font-weight: 700;
-	}
-
-	dd {
-		margin: 0.25rem 0 0;
 	}
 </style>

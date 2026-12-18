@@ -55,25 +55,34 @@
 	}
 </script>
 
-<div class="reset-password-card">
+<div class="mx-auto my-0 flex max-w-[24rem] flex-col gap-3">
 	{#if tokenState === 'missing'}
 		<EntityEditorMessage
 			variant="error"
 			message="This link is missing its token. Request a new password reset from the sign-in screen."
 		/>
-		<a class="reset-password-link" href="/?editor=login">Go to sign in</a>
+		<a
+			class="reset-password-link self-start font-semibold underline underline-offset-2"
+			href="/?editor=login">Go to sign in</a
+		>
 	{:else if tokenState === 'invalid' || !token || tokenRejected}
 		<EntityEditorMessage
 			variant="error"
 			message="This link is invalid or has expired. Request a new password reset from the sign-in screen."
 		/>
-		<a class="reset-password-link" href="/?editor=login">Go to sign in</a>
+		<a
+			class="reset-password-link self-start font-semibold underline underline-offset-2"
+			href="/?editor=login">Go to sign in</a
+		>
 	{:else if done}
 		<EntityEditorMessage
 			variant="success"
 			message="Password updated. You can sign in with it now."
 		/>
-		<a class="reset-password-link" href="/?editor=login">Go to sign in</a>
+		<a
+			class="reset-password-link self-start font-semibold underline underline-offset-2"
+			href="/?editor=login">Go to sign in</a
+		>
 	{:else}
 		<form class="entity-editor-form" onsubmit={submit}>
 			<EntityEditorFormField
@@ -82,7 +91,7 @@
 				hint="At least {MIN_LENGTH} characters."
 			>
 				{#snippet control()}
-					<span class="reset-password-input">
+					<span class="reset-password-input relative block">
 						<input
 							id="reset-password-new"
 							type={showPassword ? 'text' : 'password'}
@@ -95,7 +104,7 @@
 						/>
 						<button
 							type="button"
-							class="reset-password-toggle"
+							class="reset-password-toggle absolute top-1/2 right-0 inline-flex h-11 w-11 [transform:translateY(-50%)] cursor-pointer items-center justify-center border-none p-0 focus-visible:rounded-lg focus-visible:-outline-offset-4"
 							aria-label={showPassword ? 'Hide password' : 'Show password'}
 							aria-pressed={showPassword}
 							onclick={() => (showPassword = !showPassword)}
@@ -124,7 +133,9 @@
 				{/snippet}
 			</EntityEditorFormField>
 			{#if mismatch}
-				<p class="reset-password-mismatch" id="reset-password-mismatch">Passwords don't match.</p>
+				<p class="reset-password-mismatch text-[0.8125rem]" id="reset-password-mismatch">
+					Passwords don't match.
+				</p>
 			{/if}
 			{#if error}
 				<EntityEditorMessage variant="error" message={error} />
@@ -141,23 +152,8 @@
 </div>
 
 <style>
-	.reset-password-card {
-		max-width: 24rem;
-		margin: 0 auto;
-		display: flex;
-		flex-direction: column;
-		gap: 0.75rem;
-	}
 	.reset-password-link {
-		align-self: flex-start;
 		color: var(--theme-accent-text, hsl(5, 53%, 32%));
-		font-weight: 600;
-		text-decoration: underline;
-		text-underline-offset: 2px;
-	}
-	.reset-password-input {
-		position: relative;
-		display: block;
 	}
 	.reset-password-input input {
 		box-sizing: border-box;
@@ -165,29 +161,14 @@
 		padding-right: 2.75rem;
 	}
 	.reset-password-toggle {
-		position: absolute;
-		top: 50%;
-		right: 0;
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		width: 2.75rem;
-		height: 2.75rem;
-		padding: 0;
-		border: none;
 		background: none;
 		color: var(--theme-text-2, hsl(0, 0%, 38%));
-		cursor: pointer;
-		transform: translateY(-50%);
 	}
 	.reset-password-toggle:focus-visible {
 		outline: 2px solid var(--theme-accent-text, hsl(5, 53%, 32%));
-		outline-offset: -4px;
-		border-radius: 0.5rem;
 	}
 	.reset-password-mismatch {
 		margin: -0.25rem 0 0;
-		font-size: 0.8125rem;
 		color: var(--theme-accent-text, hsl(5, 53%, 32%));
 	}
 </style>
