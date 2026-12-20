@@ -96,6 +96,27 @@ describe('matchRoomId', () => {
 		});
 	});
 
+	test('common spellings of the same venue match', () => {
+		const venues = buildRoomLookup(
+			[
+				{ id: 338, code: 'Graduate School' },
+				{ id: 341, code: 'HL ConfRm2' },
+				{ id: 613, code: 'WPD Hall Lecture Room 108' },
+				{ id: 513, code: 'THERIOGENOLOGY LABORATORY ROOM' }
+			],
+			[]
+		);
+		for (const [venue, id] of [
+			['UPLB GS', 338],
+			['UPLB Grad School', 338],
+			['HL CONRM 2', 341],
+			['WPD Hall LR108', 613],
+			['Theriogenology Lab Room', 513]
+		] as const) {
+			expect(matchRoomId(venues, venue)?.roomId).toBe(id);
+		}
+	});
+
 	test('parenthetical suffix stripped', () => {
 		expect(matchRoomId(lookup, 'EAA LH (ICS Mega Hall)')).toEqual({
 			roomId: 3,

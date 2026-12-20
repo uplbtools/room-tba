@@ -60,7 +60,12 @@ const FACILITY_ABBREVIATIONS: [RegExp, string][] = [
 	[/\bRM\b/g, 'ROOM'],
 	[/\bCONF\b/g, 'CONFERENCE'],
 	[/\bAUD\b/g, 'AUDI'],
-	[/\bGRAD\b/g, 'GRADUATE']
+	[/\bGRAD\b/g, 'GRADUATE'],
+	[/\bGS\b/g, 'GRADUATE SCHOOL'],
+	[/^UPLB /, ''],
+	[/\bCONF?RM?(?=\d|\b)/g, 'CONFERENCE ROOM'],
+	[/\bLABORATORY\b/g, 'LAB'],
+	[/\bLEC(?:TURE)? ROOM ?(?=\d)/g, 'LR']
 ];
 
 function expandFacilityAbbreviations(key: string) {
