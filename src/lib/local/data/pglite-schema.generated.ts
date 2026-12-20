@@ -291,6 +291,7 @@ CREATE TABLE IF NOT EXISTS "rooms" (
   "id" integer PRIMARY KEY,
   "room_code" text NOT NULL,
   "full_name" text,
+  "description" text,
   "directions" text,
   "building_id" integer,
   "college_id" integer,
@@ -304,6 +305,8 @@ CREATE TABLE IF NOT EXISTS "rooms" (
 ALTER TABLE "rooms" ADD COLUMN IF NOT EXISTS "room_code" text;
 ALTER TABLE "rooms" ADD COLUMN IF NOT EXISTS "full_name" text;
 ALTER TABLE "rooms" ALTER COLUMN "full_name" DROP NOT NULL;
+ALTER TABLE "rooms" ADD COLUMN IF NOT EXISTS "description" text;
+ALTER TABLE "rooms" ALTER COLUMN "description" DROP NOT NULL;
 ALTER TABLE "rooms" ADD COLUMN IF NOT EXISTS "directions" text;
 ALTER TABLE "rooms" ALTER COLUMN "directions" DROP NOT NULL;
 ALTER TABLE "rooms" ADD COLUMN IF NOT EXISTS "building_id" integer;

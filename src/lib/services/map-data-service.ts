@@ -164,6 +164,7 @@ async function getRoomWhere(condition: SQL) {
         id: roomsTable.id,
         code: roomsTable.roomCode,
         fullName: roomsTable.fullName,
+        description: roomsTable.description,
         directions: roomsTable.directions,
         building: {
           name: buildingsTable.buildingName,
@@ -240,6 +241,7 @@ export async function getBuildingRooms(
         id: roomsTable.id,
         code: roomsTable.roomCode,
         fullName: roomsTable.fullName,
+        description: roomsTable.description,
         directions: roomsTable.directions,
         building: {
           name: buildingsTable.buildingName,
@@ -275,6 +277,7 @@ export async function getCollegeRooms(collegeId: number): Promise<RoomData[]> {
         id: roomsTable.id,
         code: roomsTable.roomCode,
         fullName: roomsTable.fullName,
+        description: roomsTable.description,
         directions: roomsTable.directions,
         building: {
           name: buildingsTable.buildingName,
@@ -312,6 +315,7 @@ export async function getDivisionRooms(
         id: roomsTable.id,
         code: roomsTable.roomCode,
         fullName: roomsTable.fullName,
+        description: roomsTable.description,
         directions: roomsTable.directions,
         building: {
           name: buildingsTable.buildingName,

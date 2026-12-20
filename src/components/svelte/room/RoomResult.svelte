@@ -833,6 +833,12 @@
       />
     {/if}
 
+    {#if currentRoom.value.description}
+      <p class="entity-directions__text">
+        {expandCampusAbbreviations(currentRoom.value.description)}
+      </p>
+    {/if}
+
     <section class="entity-directions" aria-label="Directions">
       <div class="entity-directions__segment">
         <p class="entity-directions__label">How to find this room</p>
