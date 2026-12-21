@@ -52,6 +52,8 @@ export type EntityUrlSyncSnapshot = RoutableQueryState & {
   termId: number | null;
   defaultTermId: number | null;
   screen: ScreenId | null;
+  /** The friends group on screen, part of its path. */
+  friendsCode?: string | null;
   transitRouteId: string | null;
   transitStopIndex: number | null;
   transitRoute: JeepneyRoute | null;
@@ -75,6 +77,7 @@ export function browseQuery(browse: BrowseParam): RoutableQueryState {
 const SCREEN_PATHS = {
   today: "/today",
   planner: "/planner",
+  friends: "/planner/friends",
   finals: "/final-exams",
   calendar: "/calendar",
 } as const;
@@ -101,6 +104,16 @@ const SCREEN_BY_NORMALIZED_PATH = new Map(
     ([screen, path]) => [normalizePathname(path), screen],
   ),
 );
+
+const FRIENDS_CODE = /^\/planner\/friends\/([a-z0-9_-]{12})\/$/;
+
+/** The group a friends link opens, or null. */
+export const friendsCodeFromPath = (pathname: string) =>
+  normalizePathname(pathname).match(FRIENDS_CODE)?.[1] ?? null;
+
+const screenFromPath = (pathname: string): ScreenId | null =>
+  SCREEN_BY_NORMALIZED_PATH.get(pathname) ??
+  (friendsCodeFromPath(pathname) ? "friends" : null);
 
 type LocalRoom = Awaited<ReturnType<typeof getLocalRoomById>>;
 
@@ -271,9 +284,7 @@ export function createEntityUrlSync(context: EntityUrlSyncContext) {
     try {
       termStore.applyFromUrl();
       // Back/forward into or out of /today, /planner, /final-exams toggles it.
-      context.setScreen(
-        SCREEN_BY_NORMALIZED_PATH.get(currentPathname()) ?? null,
-      );
+      context.setScreen(screenFromPath(currentPathname()));
       const transit = parseTransitPathname(currentPathname());
       if (transit) {
         context.setTransit(transit);
@@ -384,17 +395,19 @@ export function createEntityUrlSync(context: EntityUrlSyncContext) {
     // moves to /planner (shareable, refreshable). Closing falls through to the
     // entity/home logic below and restores the prior path.
     if (snapshot.screen) {
-      const screenPath = withTermQuery(
-        SCREEN_PATHS[snapshot.screen],
-        snapshot.termId,
-        snapshot.defaultTermId,
-      );
+      const basePath =
+        snapshot.screen === "friends" && snapshot.friendsCode
+          ? `${SCREEN_PATHS.friends}/${snapshot.friendsCode}`
+          : SCREEN_PATHS[snapshot.screen];
+      const screenPath =
+        basePath === SCREEN_PATHS[snapshot.screen]
+          ? withTermQuery(basePath, snapshot.termId, snapshot.defaultTermId)
+          : basePath;
       const screenSearch = screenPath.includes("?")
         ? screenPath.slice(screenPath.indexOf("?"))
         : "";
       if (
-        currentPathname() !==
-          normalizePathname(SCREEN_PATHS[snapshot.screen]) ||
+        currentPathname() !== normalizePathname(basePath) ||
         stripOverlayParams(window.location.search) !== screenSearch
       ) {
         const carried =

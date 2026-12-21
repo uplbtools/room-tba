@@ -7,11 +7,13 @@
   import Copy from "@lucide/svelte/icons/copy";
   import Plus from "@lucide/svelte/icons/plus";
   import Trash2 from "@lucide/svelte/icons/trash-2";
+  import Users from "@lucide/svelte/icons/users";
   import { fly } from "svelte/transition";
   import { trapFocus } from "@lib/focus-trap";
   import { fullScreenDismiss, fullScreenReveal } from "@lib/motion";
   import {
     adminAuthStore,
+    friendsStore,
     plannerStore,
     queryStore,
     sidebarStore,
@@ -200,6 +202,13 @@
       return;
     }
     sidebarStore.changeOpened("map");
+  }
+
+  function openFriends() {
+    const groups = friendsStore.memberships.filter(
+      (m) => m.termId === termStore.activeTermId,
+    );
+    friendsStore.open(groups.length === 1 ? (groups[0]?.code ?? null) : null);
   }
 
   function openRoom(roomCode: string) {
@@ -478,6 +487,17 @@
           <Share2 size={15} aria-hidden="true" />
           <span>Share</span>
         </button>
+        {#if !embedded}
+          <button
+            type="button"
+            class="planner-action"
+            onclick={openFriends}
+            title="Plan schedules with friends"
+          >
+            <Users size={15} aria-hidden="true" />
+            <span>Friends</span>
+          </button>
+        {/if}
         <button
           type="button"
           class="planner-action"

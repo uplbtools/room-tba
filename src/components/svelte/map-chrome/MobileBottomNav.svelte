@@ -10,7 +10,13 @@
   let menuOpen = $state(false);
   /** While the menu sheet is open it is the one "you are here"; the tab under
       it must not also look selected. */
-  const active = $derived(menuOpen ? null : sidebarStore.panelOpen);
+  const active = $derived(
+    menuOpen
+      ? null
+      : sidebarStore.panelOpen === "friends"
+        ? "planner"
+        : sidebarStore.panelOpen,
+  );
   const tabs = ["map", "planner", "today"] as const;
 
   function go(id: TabId) {

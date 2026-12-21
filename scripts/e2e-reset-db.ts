@@ -98,6 +98,7 @@ const E2E_MIGRATION_FILES = [
   "0063_admin_audit_log.sql",
   "0064_staff_security_and_invites.sql",
   "0065_notification_prefs_and_access_requests.sql",
+  "0067_add_planner_groups.sql",
 ] as const;
 
 /**
@@ -263,6 +264,8 @@ async function main() {
         admin_user_auth,
         announcements,
         sponsor_impressions,
+        planner_group_members,
+        planner_groups,
         planner_plans,
         editor_history,
         contributions,

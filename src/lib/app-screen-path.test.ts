@@ -5,6 +5,8 @@ describe("appScreenFromPath", () => {
   it("maps the full-screen app routes", () => {
     expect(appScreenFromPath("/planner")).toBe("planner");
     expect(appScreenFromPath("/planner/")).toBe("planner");
+    expect(appScreenFromPath("/planner/friends")).toBe("friends");
+    expect(appScreenFromPath("/planner/friends/abcd2345_-xy/")).toBe("friends");
     expect(appScreenFromPath("/today")).toBe("today");
     expect(appScreenFromPath("/final-exams")).toBe("finals");
     expect(appScreenFromPath("/calendar/")).toBe("calendar");

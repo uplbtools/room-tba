@@ -17,7 +17,13 @@
   const hostTabs = links.map((link) => link.id);
   let menuOpen = $state(false);
   /** The open menu is the one "you are here"; mute the tab under it. */
-  const active = $derived(menuOpen ? null : sidebarStore.panelOpen);
+  const active = $derived(
+    menuOpen
+      ? null
+      : sidebarStore.panelOpen === "friends"
+        ? "planner"
+        : sidebarStore.panelOpen,
+  );
 
   function go(id: NavId) {
     sidebarStore.changeOpened(id);

@@ -42,6 +42,8 @@ const REQUIRED_TABLES = [
   "staff_invites",
   "notification_preferences",
   "editor_access_requests",
+  "planner_groups",
+  "planner_group_members",
 ];
 
 const REQUIRED_SYNC_ROWS = ["organizations", "places", "announcements"];

@@ -123,7 +123,9 @@ export default defineConfig({
             // would point at hashed chunks a newer deploy no longer has.
             urlPattern: ({ request, url }) =>
               request.mode === "navigate" &&
-              /^\/(planner|today|final-exams|calendar)\/?$/.test(url.pathname),
+              /^\/(planner(\/friends(\/[^/]+)?)?|today|final-exams|calendar)\/?$/.test(
+                url.pathname,
+              ),
             handler: "NetworkOnly",
             options: {
               // The Astro integration precaches index.html as "/".

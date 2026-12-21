@@ -1,5 +1,16 @@
 @import "tailwindcss";
 
+@theme static {
+  --color-card: var(--theme-surface, hsl(5, 20%, 98%));
+  --color-elevated: var(--theme-surface-2, #fff);
+  --color-border: var(--theme-border);
+  --color-border-input: var(--theme-border-strong, hsl(0, 0%, 58%));
+  --color-ink: var(--theme-text);
+  --color-muted: var(--theme-text-muted);
+  --color-ok: var(--theme-green-text);
+  --color-bad: var(--theme-danger-text);
+}
+
 /* Moved out of Modal.svelte when the dialog shell was extracted (these are
    global element styles, they were never modal-specific). */
 hr {
