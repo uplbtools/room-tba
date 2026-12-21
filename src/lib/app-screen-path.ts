@@ -1,4 +1,9 @@
-export type AppScreenPath = "planner" | "today" | "finals" | "calendar";
+export type AppScreenPath =
+  | "planner"
+  | "friends"
+  | "today"
+  | "finals"
+  | "calendar";
 
 const SCREEN_PATHS: Record<string, AppScreenPath> = {
   planner: "planner",
@@ -18,5 +23,6 @@ const SCREEN_PATHS: Record<string, AppScreenPath> = {
  */
 export function appScreenFromPath(pathname: string): AppScreenPath | null {
   const segment = pathname.replace(/^\/+|\/+$/g, "");
+  if (/^planner\/friends(\/[^/]+)?$/.test(segment)) return "friends";
   return SCREEN_PATHS[segment] ?? null;
 }

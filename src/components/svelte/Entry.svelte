@@ -22,6 +22,7 @@
     jeepneyStore,
     appBootstrapStore,
     plannerStore,
+    friendsStore,
     scheduleRouteStore,
     termStore,
     sidebarStore,
@@ -48,6 +49,7 @@
   import ManageUsersModal from "@ui/modal/ManageUsersModal.svelte";
   import EditorAdditionModal from "@ui/EditorAdditionModal.svelte";
   import PlannerScreen from "@ui/planner/PlannerScreen.svelte";
+  import FriendsScreen from "@ui/planner/friends/FriendsScreen.svelte";
   import FinalExamsScreen from "@ui/final-exams/FinalExamsScreen.svelte";
   import AcademicCalendarScreen from "@ui/calendar/AcademicCalendarScreen.svelte";
   import TodayScreen from "@ui/today/TodayScreen.svelte";
@@ -69,6 +71,7 @@
   import { getTransitRoutePath, getTransitStopPath } from "@lib/transit-urls";
   import { shouldAutoOpenLandingModal } from "@lib/landing-modal-auto-open";
   import { appScreenFromPath } from "@lib/app-screen-path";
+  import { friendsCodeFromPath } from "@lib/entity-url-sync";
   import CampusLoadProgress from "./CampusLoadProgress.svelte";
   import OfflineBanner from "./OfflineBanner.svelte";
   import FirstRunTips from "./FirstRunTips.svelte";
@@ -113,6 +116,10 @@
   const openToday = openTodayProp || initialScreen === "today";
   const openFinals = openFinalsProp || initialScreen === "finals";
   const openCalendar = openCalendarProp || initialScreen === "calendar";
+  const initialFriendsCode =
+    initialScreen === "friends"
+      ? friendsCodeFromPath(window.location.pathname)
+      : null;
   const suppressLandingModal =
     suppressLandingModalProp || initialScreen !== null;
 
@@ -291,6 +298,12 @@
     }
 
     plannerStore.init();
+    friendsStore.init();
+
+    if (initialScreen === "friends") {
+      void termStore.init();
+      friendsStore.open(initialFriendsCode);
+    }
 
     // /planner deep link (prop set by the planner.astro page). Driven by a prop,
     // not window.location, because the SPA URL router normalizes the path to "/"
@@ -594,6 +607,8 @@
       <TodayScreen />
     {:else if sidebarStore.panelOpen === "planner"}
       {#key liveLoads}<PlannerScreen />{/key}
+    {:else if sidebarStore.panelOpen === "friends"}
+      <FriendsScreen />
     {:else if sidebarStore.panelOpen === "finals"}
       <FinalExamsScreen />
     {:else if sidebarStore.panelOpen === "calendar"}

@@ -1,7 +1,11 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { getAppData } from "@lib/context";
-  import { createEntityUrlSync, isScreenId } from "@lib/entity-url-sync";
+  import {
+    createEntityUrlSync,
+    friendsCodeFromPath,
+    isScreenId,
+  } from "@lib/entity-url-sync";
   import { openCampusBrowse } from "@lib/browse-campus";
   import { getTransitStopIndex } from "@lib/transit-urls";
   import { campusTransit } from "../../campus.config";
@@ -23,6 +27,7 @@
   import {
     appBootstrapStore,
     currentRoom,
+    friendsStore,
     jeepneyStore,
     mapEditStore,
     queryStore,
@@ -68,6 +73,7 @@
         eventSlug: queryStore.selectedEventSlug ?? undefined,
       }),
       setScreen: (screen) => {
+        friendsStore.openCode = friendsCodeFromPath(location.pathname);
         sidebarStore.changeOpened(screen ?? "map");
       },
       setTransit: async ({ routeId, stopSlug }) => {
@@ -129,6 +135,7 @@
       termId: termStore.activeTermId,
       defaultTermId: termStore.defaultTermId,
       screen: isScreenId(sidebarStore.panelOpen) ? sidebarStore.panelOpen : null,
+      friendsCode: friendsStore.openCode,
       transitRouteId: jeepneyStore.selectedRouteId,
       transitStopIndex: jeepneyStore.selectedStopIndex,
       transitRoute: transitStore.displayRoute(jeepneyStore.selectedRouteId),

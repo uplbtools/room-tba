@@ -197,6 +197,7 @@ import {
   PlannerBuildingsStore,
 } from "./data-stores.svelte";
 import { PlannerStore } from "./planner-store.svelte";
+import { FriendsStore } from "./friends-store.svelte";
 import { TransitStore } from "./transit-store.svelte";
 import { AnnouncementsStore } from "./announcements-store.svelte";
 import {
@@ -1340,12 +1341,19 @@ class ScheduleRouteStore {
 
 export const queryStore = new QueryStore();
 export const termStore = new TermStore(
-  () => sidebarStore.panelOpen === "planner",
+  () =>
+    sidebarStore.panelOpen === "planner" ||
+    sidebarStore.panelOpen === "friends",
 );
 export const roomClassesStore = new RoomClassesStore();
 export const classVenuesStore = new ClassVenuesStore();
 export const plannerBuildingsStore = new PlannerBuildingsStore();
 export const plannerStore = new PlannerStore(() => termStore.activeTermId);
+export const friendsStore = new FriendsStore(
+  () => plannerStore.plans,
+  () => sidebarStore.changeOpened("friends"),
+);
+plannerStore.onChange = friendsStore.publishSoon;
 export const scheduleRouteStore = new ScheduleRouteStore();
 export const offlineStore = new OfflineStore();
 export const modalStore = new ModalStore();

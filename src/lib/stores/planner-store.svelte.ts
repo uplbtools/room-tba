@@ -35,6 +35,7 @@ function normalizeTitle(title: string | null | undefined): string | null {
 export class PlannerStore {
   plans = $state<PlannerPlan[]>([]);
   activePlanIdByTerm = $state<Record<string, string>>({});
+  onChange: (() => void) | null = null;
   private _hydrated = false;
 
   constructor(private getActiveTermId: () => number | null) {}
@@ -335,6 +336,7 @@ export class PlannerStore {
       // for the current session.
     }
     this.#pushToAccount();
+    this.onChange?.();
   }
 
   // --- Account sync (#2) --------------------------------------------------

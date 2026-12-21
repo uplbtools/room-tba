@@ -14,6 +14,7 @@ describe("isScreenId", () => {
   it("recognizes every full-screen route", () => {
     expect(isScreenId("today")).toBe(true);
     expect(isScreenId("planner")).toBe(true);
+    expect(isScreenId("friends")).toBe(true);
     expect(isScreenId("finals")).toBe(true);
     expect(isScreenId("calendar")).toBe(true);
   });
