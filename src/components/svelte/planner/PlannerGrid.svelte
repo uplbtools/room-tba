@@ -201,7 +201,18 @@
         });
         for (const b of blocks) {
           if (b.dayIndex < 0 || b.dayIndex >= DAYS.length) continue;
-          byDay[b.dayIndex]?.push({
+          const list = byDay[b.dayIndex];
+          if (
+            list?.some(
+              (g) =>
+                g.ghostKey === offering.section &&
+                g.startMin === b.startMin &&
+                g.endMin === b.endMin,
+            )
+          ) {
+            continue;
+          }
+          list?.push({
             dayIndex: b.dayIndex,
             startMin: b.startMin,
             endMin: b.endMin,
@@ -368,8 +379,26 @@
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") cleanup();
     };
+    const onCancel = () => cleanup();
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") cleanup();
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("blur", onCancel);
+    window.addEventListener("pagehide", onCancel);
+    window.addEventListener("pointermove", onBlockPointerMove);
+    window.addEventListener("pointerup", onBlockPointerUp);
+    window.addEventListener("pointercancel", onCancel);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("blur", onCancel);
+      window.removeEventListener("pagehide", onCancel);
+      window.removeEventListener("pointermove", onBlockPointerMove);
+      window.removeEventListener("pointerup", onBlockPointerUp);
+      window.removeEventListener("pointercancel", onCancel);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   });
 
   const hourLabel = (hour: number) =>
@@ -508,7 +537,7 @@
             {/each}
 
             {#if drag}
-              {#each ghostBlocksByDay[dayIndex] as ghost (ghost.ghostKey + ghost.startMin)}
+              {#each ghostBlocksByDay[dayIndex] as ghost (`${ghost.ghostKey}::${ghost.startMin}::${ghost.endMin}`)}
                 <div
                   class="planner-ghost"
                   class:planner-ghost--hover={hoverGhost === ghost.ghostKey}

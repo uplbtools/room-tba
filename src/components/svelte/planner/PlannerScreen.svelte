@@ -426,7 +426,23 @@
     ).then((results) => {
       if (seq !== refreshSeq) return; // superseded by a newer refresh
       const okResults = results.filter((r) => r.ok);
-      const rows = okResults.flatMap((r) => r.rows);
+      const normalizeCode = (c: string | null | undefined) =>
+        (c ?? "").trim().toUpperCase().replace(/\s+/g, " ");
+      const seenIds = new Set<number>();
+      const seenKeys = new Set<string>();
+      const rows: ClassMapValue[] = [];
+      for (const r of okResults) {
+        const expected = normalizeCode(r.code);
+        for (const row of r.rows) {
+          if (normalizeCode(row.courseCode) !== expected) continue;
+          if (row.id != null && seenIds.has(row.id)) continue;
+          const key = `${row.termId ?? ""}::${normalizeCode(row.courseCode)}::${(row.section ?? "").trim().toUpperCase()}::${(row.type ?? "").trim().toUpperCase()}::${(row.schedule ?? []).join("|")}::${row.roomCode ?? ""}`;
+          if (seenKeys.has(key)) continue;
+          if (row.id != null) seenIds.add(row.id);
+          seenKeys.add(key);
+          rows.push(row);
+        }
+      }
       const fetchedCourses = new Set(okResults.map((r) => r.code));
       courseRows = rows;
       // A failed lookup is resolved too: the grid should say that no alternate

@@ -28,7 +28,7 @@ export function parentLectureSection(row: ClassMapValue): string | null {
   if (hyphenated?.[1]) return hyphenated[1];
   // Compact lab slot: "ST11L" → "ST1".
   const compactLab = section.match(/^(.+)\dL$/);
-  if (compactLab?.[1]) return compactLab[1];
+  if (compactLab?.[1] && /[A-Z]/.test(compactLab[1])) return compactLab[1];
   // Recit suffix on the lecture section: "AB1R", "ST2R" → drop trailing R.
   if (section.endsWith("R") && section.length > 1) {
     return section.slice(0, -1);
@@ -74,8 +74,16 @@ export function groupClassesByOffering(
   classes: ClassMapValue[],
 ): ClassOfferingGroup[] {
   const groups = new Map<string, ClassOfferingGroup>();
+  const seenRowIds = new Set<number>();
+  const seenRowKeys = new Set<string>();
 
   for (const row of classes) {
+    if (row.id != null && seenRowIds.has(row.id)) continue;
+    const rowKey = `${row.termId ?? ""}::${row.courseCode ?? ""}::${row.section ?? ""}::${classType(row)}::${(row.schedule ?? []).join("|")}::${row.roomCode ?? ""}`;
+    if (seenRowKeys.has(rowKey)) continue;
+    if (row.id != null) seenRowIds.add(row.id);
+    seenRowKeys.add(rowKey);
+
     const key = offeringGroupKey(row.courseCode, row.section);
     if (!key) {
       groups.set(`__solo__${row.id}`, {

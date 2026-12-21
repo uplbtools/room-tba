@@ -237,4 +237,107 @@ describe("PlannerScreen", () => {
       codes: ["CMSC 128"],
     });
   });
+
+  test("ignores duplicate dotted lab rows returned by a parent prefix fetch", async () => {
+    const chem18 = row({
+      id: 10,
+      courseCode: "CHEM 18",
+      section: "B",
+      type: "LEC",
+      schedule: ["WF 09:00AM-10:30AM"],
+    });
+    const lab1 = row({
+      id: 11,
+      courseCode: "CHEM 18.1",
+      section: "1L",
+      type: "LAB",
+      schedule: ["M 01:00PM-04:00PM"],
+    });
+    const lab2 = row({
+      id: 12,
+      courseCode: "CHEM 18.1",
+      section: "2L",
+      type: "LAB",
+      schedule: ["M 01:00PM-04:00PM"],
+    });
+    vi.mocked(fetch).mockImplementation((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (
+        url.includes("course_code=CHEM+18.1") ||
+        url.includes("course_code=CHEM%2018.1")
+      ) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ rows: [lab1, lab2], total: 2 }), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          }),
+        );
+      }
+      if (
+        url.includes("course_code=CHEM+18") ||
+        url.includes("course_code=CHEM%2018")
+      ) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({ rows: [chem18, lab1, lab2], total: 3 }),
+            { status: 200, headers: { "content-type": "application/json" } },
+          ),
+        );
+      }
+      return Promise.resolve(
+        new Response(
+          url.includes("/api/classes")
+            ? JSON.stringify({ rows: [], total: 0 })
+            : "[]",
+          {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          },
+        ),
+      );
+    });
+
+    plannerStore.addOffering([chem18]);
+    plannerStore.addOffering([lab1]);
+    render(PlannerScreen);
+
+    await vi.waitFor(() => {
+      expect(
+        vi
+          .mocked(fetch)
+          .mock.calls.filter((c) => String(c[0]).includes("/api/classes"))
+          .length,
+      ).toBe(2);
+    });
+
+    const labBlock = [
+      ...document.querySelectorAll(".planner-block__label"),
+    ].find((el) =>
+      el.getAttribute("aria-label")?.includes("CHEM 18.1"),
+    ) as HTMLElement;
+    expect(labBlock).toBeTruthy();
+    const pointerEvent = (type: string, opts: Record<string, unknown>) => {
+      const ev = new Event(type, { bubbles: true, cancelable: true });
+      Object.assign(ev, {
+        pointerId: 1,
+        pointerType: "mouse",
+        button: 0,
+        ...opts,
+      });
+      return ev;
+    };
+    labBlock.dispatchEvent(
+      pointerEvent("pointerdown", { clientX: 10, clientY: 10 }),
+    );
+    labBlock.dispatchEvent(
+      pointerEvent("pointermove", { clientX: 40, clientY: 40 }),
+    );
+    await vi.waitFor(() => {
+      expect(document.querySelectorAll('[data-ghost="2L"]')).toHaveLength(1);
+    });
+    window.dispatchEvent(new Event("blur"));
+    await vi.waitFor(() => {
+      expect(document.querySelectorAll("[data-ghost]")).toHaveLength(0);
+    });
+  });
 });

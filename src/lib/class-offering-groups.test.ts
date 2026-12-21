@@ -63,6 +63,15 @@ describe("parentLectureSection", () => {
       parentLectureSection(row({ section: "UV", type: "LEC" })),
     ).toBeNull();
   });
+
+  test("does not treat numeric-only lab sections as children of lecture 1", () => {
+    expect(
+      parentLectureSection(row({ section: "1L", type: "LAB" })),
+    ).toBeNull();
+    expect(
+      parentLectureSection(row({ section: "16L", type: "LAB" })),
+    ).toBeNull();
+  });
 });
 
 describe("groupClassesByOffering", () => {
@@ -154,5 +163,18 @@ describe("groupClassesByOffering", () => {
       "WX/LEC",
       "WX1R/RCT",
     ]);
+  });
+
+  test("dedupes identical rows from overlapping prefix fetches", () => {
+    const lab = row({
+      id: 99,
+      courseCode: "CHEM 18.1",
+      section: "1L",
+      type: "LAB",
+      schedule: ["T 01:00PM-04:00PM"],
+    });
+    const groups = groupClassesByOffering([lab, { ...lab }]);
+    expect(groups).toHaveLength(1);
+    expect(groups[0]?.sections).toHaveLength(1);
   });
 });
