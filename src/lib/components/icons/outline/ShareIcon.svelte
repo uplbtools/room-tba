@@ -1,9 +1,9 @@
 <script lang="ts">
 	import type { IconOptions } from '../types';
-	const { height = 24, strokeWidth = 2, width = 24 }: IconOptions = $props();
+	const { size = 24, strokeWidth = 2 }: IconOptions = $props();
 </script>
 
-<svg {width} {height} viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+<svg width={size} height={size} viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
 	<path d="M7.22049 11.1499L11.9462 13.8503" stroke-width={strokeWidth} stroke="currentColor" />
 	<path
 		d="M5 12.5C3.61929 12.5 2.5 11.3807 2.5 10C2.5 8.61929 3.61929 7.5 5 7.5C5.96613 7.5 6.80427 8.04804 7.22048 8.8502C7.39909 9.19441 7.5 9.58542 7.5 10C7.5 10.4146 7.39909 10.8056 7.22048 11.1498C6.80427 11.952 5.96613 12.5 5 12.5Z"

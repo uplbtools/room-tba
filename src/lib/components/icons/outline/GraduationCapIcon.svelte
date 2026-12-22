@@ -1,9 +1,9 @@
 <script lang="ts">
 	import type { IconOptions } from '../types';
-	const { height = 24, strokeWidth = 2, width = 24 }: IconOptions = $props();
+	const { size = 24, strokeWidth = 2 }: IconOptions = $props();
 </script>
 
-<svg {width} {height} viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+<svg width={size} height={size} viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
 	<title>Graduation Cap</title>
 	<path
 		d="M20.8831 8.34112L11.0414 12.8146C11.0151 12.8266 10.9849 12.8266 10.9586 12.8146L1.11697 8.34112C1.03881 8.30559 1.03881 8.19457 1.11697 8.15904L10.9586 3.68556C10.9849 3.67361 11.0151 3.67361 11.0414 3.68556L20.8831 8.15904C20.9612 8.19457 20.9612 8.30559 20.8831 8.34112Z"
