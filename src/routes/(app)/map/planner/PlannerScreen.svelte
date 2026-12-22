@@ -44,7 +44,7 @@
 	} from '#lib/utils/planner/share-codec.js';
 	import FinalExamsList from '#lib/components/room/FinalExamsList.svelte';
 	import TermSelector from '#lib/components/TermSelector.svelte';
-	import GoogleCalendarIcon from '#lib/components/icons/GoogleCalendarIcon.svelte';
+	import GoogleCalendarIcon from '#lib/components/icons/outline/GoogleCalendarIcon.svelte';
 	import AmisInstructor from './AmisInstructor.svelte';
 	import PlannerCourseSearch from './PlannerCourseSearch.svelte';
 	import PlannerFindSchedule from './PlannerFindSchedule.svelte';

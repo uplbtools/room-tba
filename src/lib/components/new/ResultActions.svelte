@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { CopyIcon, CornerRightUp, MapPin, Printer, Star } from '@lucide/svelte';
+	import { Printer, Star } from '@lucide/svelte';
 	import ResultAction from './ResultAction.svelte';
 	import { copyTextToClipboard } from '#lib/utils/clipboard.js';
 	import { onMount } from 'svelte';
@@ -10,6 +10,10 @@
 	import { getGoogleMapsPinUrl } from '#lib/utils/google-maps-links.js';
 	import { hasLocation } from '#lib/utils/map/marker.js';
 	import { getTransitMapPath } from '#lib/utils/route/route-links.js';
+	import SplitArrowIcon from '#lib/components/icons/outline/SplitArrowIcon.svelte';
+	import GoogleIcon from '#lib/components/icons/outline/GoogleIcon.svelte';
+	import CopyIcon from '../icons/solid/CopyIcon.svelte';
+	import PrintIcon from '../icons/solid/PrintIcon.svelte';
 
 	interface Props {
 		data: { lon: number | null; lat: number | null } & Record<string, unknown>;
@@ -36,13 +40,13 @@
 		<ResultAction
 			onclick={() => {
 				userLocation.requestLocation();
-				goto(
-					`${resolve('/map/directions')}?${new URLSearchParams({ to: `${lat},${lon}`, name: props.name ?? '' })}`
-				);
+				// goto(
+				// 	`${resolve('/map/directions')}?${new URLSearchParams({ to: `${lat},${lon}`, name: props.name ?? '' })}`
+				// );
 			}}
 		>
 			{#snippet icon()}
-				<CornerRightUp size={18} />
+				<SplitArrowIcon size={18} />
 			{/snippet}
 			Directions
 		</ResultAction>
@@ -52,7 +56,7 @@
 			}}
 		>
 			{#snippet icon()}
-				<MapPin size={18} />
+				<GoogleIcon size={18} />
 			{/snippet}
 			Google Maps
 		</ResultAction>
@@ -62,7 +66,7 @@
 			}}
 		>
 			{#snippet icon()}
-				<Printer size={18} />
+				<PrintIcon size={18} />
 			{/snippet}
 			Jeep map
 		</ResultAction>

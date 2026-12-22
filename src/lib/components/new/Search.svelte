@@ -150,7 +150,7 @@
 	class:search-query-active={searchInfo.queryValue.trim() !== ''}
 >
 	<label
-		class="pointer-events-auto relative flex basis-96 gap-3 bg-elevated px-4 py-3"
+		class="pointer-events-auto relative flex basis-96 items-center gap-3 rounded-3xl bg-elevated px-5 py-4"
 		for="search"
 	>
 		<SearchIcon size={20} />
@@ -192,10 +192,10 @@
 		<a
 			href={resolve('map/add')}
 			class="flex shrink-0 items-center gap-1 rounded-full bg-neutral-100 px-3 py-1 text-sm"
-			aria-label="Add a place to the map"
+			aria-label="Suggest a place to the map"
 		>
 			<MapPinPlus size={14} aria-hidden="true" />
-			<span>Add</span>
+			<span>Suggest</span>
 		</a>
 		{#if showEditorChrome}
 			<button

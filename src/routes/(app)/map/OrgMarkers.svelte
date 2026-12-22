@@ -7,6 +7,7 @@
 	import { getMapOrgsData } from '#lib/functions/organizations.remote.js';
 	import { getMapStore, getSearchInfo } from '#lib/utils/context.js';
 	import { hasLocation } from '#lib/utils/map/marker.js';
+	import WorkBuildilngIcon from '#lib/components/icons/solid/WorkBuildilngIcon.svelte';
 
 	interface Props {
 		orgPinFilter: 'all' | 'student' | 'office' | 'none';
@@ -40,7 +41,7 @@
 			{#if isStudentOrganization(org.category)}
 				<PinGlyph name="organization" size={14} />
 			{:else}
-				<PinGlyph name="office" size={14} />
+				<WorkBuildilngIcon size={14} />
 			{/if}
 		</MapEntityPin>
 	{/if}

@@ -6,6 +6,7 @@
 	import { getMapDormsData } from '#lib/functions/dorms.remote.js';
 	import { getMapStore, getSearchInfo } from '#lib/utils/context.js';
 	import { hasLocation } from '#lib/utils/map/marker.js';
+	import HouseIcon from '#lib/components/icons/solid/HouseIcon.svelte';
 
 	interface Props {
 		showDormPins: boolean;
@@ -44,7 +45,7 @@
 				onclick={handleMarkerClick(dorm)}
 				dimmed={searchInfo.hasActiveResult()}
 			>
-				<PinGlyph name="dorm" size={18} />
+				<HouseIcon size={18} />
 			</MapEntityPin>
 		{/if}
 	{/if}

@@ -138,7 +138,12 @@
 		</header>
 		<ResultActions data={place} name={place.name} />
 		<SuggestEditButton
-			data={{ id: place.id, version: place.version, name: place.name, description: place.description ?? '' }}
+			data={{
+				id: place.id,
+				version: place.version,
+				name: place.name,
+				description: place.description ?? ''
+			}}
 		/>
 		<!-- <EntityEditorToggle
 					expanded={editing}

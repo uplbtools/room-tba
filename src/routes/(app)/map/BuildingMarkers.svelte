@@ -8,6 +8,7 @@
 	import { getMapBuildingsData } from '#lib/functions/buildings.remote.js';
 	import { getMapStore, getSearchInfo, getTermStore } from '#lib/utils/context.js';
 	import { hasLocation } from '#lib/utils/map/marker.js';
+	import SchoolBuildingIcon from '#lib/components/icons/solid/SchoolBuildingIcon.svelte';
 
 	interface Props {
 		showBuildingPins: boolean;
@@ -63,7 +64,7 @@
 			lngLat={[building.lon, building.lat]}
 			labelVisible={map.withinZoom(18)}
 		>
-			<PinGlyph name={isClassBuilding(building, classVenueIds) ? 'school' : 'building'} size={20} />
+			<SchoolBuildingIcon size={20} />
 		</MapEntityPin>
 	{/if}
 {/each}

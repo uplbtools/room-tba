@@ -7,6 +7,8 @@
 	import { getMapPlacesData } from '#lib/functions/places.remote.js';
 	import { getMapStore, getSearchInfo } from '#lib/utils/context.js';
 	import { hasLocation } from '#lib/utils/map/marker.js';
+	import StoreIcon from '#lib/components/icons/solid/StoreIcon.svelte';
+	import FlagIcon from '#lib/components/icons/solid/FlagIcon.svelte';
 
 	interface Props {
 		placePinFilter: 'all' | 'landmark' | 'establishment' | 'none';
@@ -59,9 +61,9 @@
 				onclick={handleMarkerClick(place)}
 			>
 				{#if isPlaceLandmark(place.category)}
-					<PinGlyph name="landmark" size={16} />
+					<FlagIcon size={16} />
 				{:else}
-					<PinGlyph name="establishment" size={16} />
+					<StoreIcon size={16} />
 				{/if}
 			</MapEntityPin>
 		{/if}

@@ -105,7 +105,7 @@
 </script>
 
 <div
-	class="pointer-events-auto flex basis-96 flex-col gap-5 self-stretch overflow-y-auto rounded-2xl bg-elevated sm:mr-auto"
+	class="pointer-events-auto relative flex basis-96 flex-col gap-5 self-stretch overflow-y-auto rounded-2xl bg-elevated sm:mr-auto"
 >
 	{@render children?.()}
 </div>
