@@ -753,6 +753,7 @@ export async function getLocalBuildingRooms(id: number) {
     r.id,
     r.room_code AS code,
     r.full_name AS "fullName",
+    r.description,
     r.directions AS directions,
     json_build_object('name',b.building_name, 'lat', b.lat, 'lon', b.lon, 'directions', b.directions ) as building,
     c.college_name as "collegeName",
@@ -848,8 +849,8 @@ export async function upsertLocalRoom(room: RoomData): Promise<void> {
     await localDB.waitReady;
     await localDB.query(
       `
-            INSERT INTO rooms (id, room_code, directions, building_id, college_id, division_id, image_url, version, updated_at, category, full_name)
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+            INSERT INTO rooms (id, room_code, directions, building_id, college_id, division_id, image_url, version, updated_at, category, full_name, description)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
             ON CONFLICT (id) DO UPDATE SET
             room_code = EXCLUDED.room_code,
             directions = EXCLUDED.directions,
@@ -860,7 +861,8 @@ export async function upsertLocalRoom(room: RoomData): Promise<void> {
             version = EXCLUDED.version,
             updated_at = EXCLUDED.updated_at,
             category = EXCLUDED.category,
-            full_name = EXCLUDED.full_name;
+            full_name = EXCLUDED.full_name,
+            description = EXCLUDED.description;
             `,
       [
         room.id,
@@ -874,6 +876,7 @@ export async function upsertLocalRoom(room: RoomData): Promise<void> {
         room.updatedAt,
         room.category ?? null,
         room.fullName ?? null,
+        room.description ?? null,
       ],
     );
   } catch (e) {
@@ -897,8 +900,8 @@ export async function syncBuildingRooms(
     try {
       await localDB.query(
         `
-            INSERT INTO rooms (id, room_code, directions, building_id, college_id, division_id, image_url, version, updated_at, category, full_name)
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+            INSERT INTO rooms (id, room_code, directions, building_id, college_id, division_id, image_url, version, updated_at, category, full_name, description)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
             ON CONFLICT (id) DO UPDATE SET
             id = EXCLUDED.id,
             room_code = EXCLUDED.room_code,
@@ -910,7 +913,8 @@ export async function syncBuildingRooms(
             version = EXCLUDED.version,
             updated_at = EXCLUDED.updated_at,
             category = EXCLUDED.category,
-            full_name = EXCLUDED.full_name;
+            full_name = EXCLUDED.full_name,
+            description = EXCLUDED.description;
             `,
         [
           room.id,
@@ -924,6 +928,7 @@ export async function syncBuildingRooms(
           room.updatedAt,
           room.category ?? null,
           room.fullName ?? null,
+          room.description ?? null,
         ],
       );
     } catch (e) {
@@ -984,6 +989,7 @@ export async function getLocalCollegeRooms(id: number) {
     r.id,
     r.room_code AS code,
     r.full_name AS "fullName",
+    r.description,
     r.directions AS directions,
     json_build_object('name',b.building_name, 'lat', b.lat, 'lon', b.lon, 'directions', b.directions ) as building,
     c.college_name as "collegeName",
@@ -1045,8 +1051,8 @@ export async function syncCollegeRooms(
     try {
       await localDB.query(
         `
-            INSERT INTO rooms (id, room_code, directions, building_id, college_id, division_id, image_url, version, updated_at, category, full_name)
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+            INSERT INTO rooms (id, room_code, directions, building_id, college_id, division_id, image_url, version, updated_at, category, full_name, description)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
             ON CONFLICT (id) DO UPDATE SET
             id = EXCLUDED.id,
             room_code = EXCLUDED.room_code,
@@ -1058,7 +1064,8 @@ export async function syncCollegeRooms(
             version = EXCLUDED.version,
             updated_at = EXCLUDED.updated_at,
             category = EXCLUDED.category,
-            full_name = EXCLUDED.full_name;
+            full_name = EXCLUDED.full_name,
+            description = EXCLUDED.description;
             `,
         [
           room.id,
@@ -1072,6 +1079,7 @@ export async function syncCollegeRooms(
           room.updatedAt,
           room.category ?? null,
           room.fullName ?? null,
+          room.description ?? null,
         ],
       );
     } catch (e) {
@@ -1123,6 +1131,7 @@ export async function getLocalDivisionRooms(id: number) {
     r.id,
     r.room_code AS code,
     r.full_name AS "fullName",
+    r.description,
     r.directions AS directions,
     json_build_object('name',b.building_name, 'lat', b.lat, 'lon', b.lon, 'directions', b.directions ) as building,
     c.college_name as "collegeName",
@@ -1184,8 +1193,8 @@ export async function syncDivisionRooms(
     try {
       await localDB.query(
         `
-            INSERT INTO rooms (id, room_code, directions, building_id, college_id, division_id, image_url, version, updated_at, category, full_name)
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+            INSERT INTO rooms (id, room_code, directions, building_id, college_id, division_id, image_url, version, updated_at, category, full_name, description)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
             ON CONFLICT (id) DO UPDATE SET
             id = EXCLUDED.id,
             room_code = EXCLUDED.room_code,
@@ -1197,7 +1206,8 @@ export async function syncDivisionRooms(
             version = EXCLUDED.version,
             updated_at = EXCLUDED.updated_at,
             category = EXCLUDED.category,
-            full_name = EXCLUDED.full_name;
+            full_name = EXCLUDED.full_name,
+            description = EXCLUDED.description;
             `,
         [
           room.id,
@@ -1211,6 +1221,7 @@ export async function syncDivisionRooms(
           room.updatedAt,
           room.category ?? null,
           room.fullName ?? null,
+          room.description ?? null,
         ],
       );
     } catch (e) {

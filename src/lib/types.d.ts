@@ -50,6 +50,7 @@ type RoomData = {
   code: string;
   /** Unabbreviated readable name when the code is an abbreviation (#875). */
   fullName?: string | null;
+  description?: string | null;
   directions: string | null;
   building: {
     name: string;
