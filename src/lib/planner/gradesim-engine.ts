@@ -392,6 +392,20 @@ const METHODS: {
   },
 ];
 
+function nextPaint(signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    if (signal?.aborted) {
+      resolve();
+      return;
+    }
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(() => resolve());
+      return;
+    }
+    setTimeout(resolve, 0);
+  });
+}
+
 function quality(result: SchedulerBuilt | null): number {
   return (
     (result?.ok ? 1000 : 0) -
@@ -415,6 +429,7 @@ export async function generateRandomizedSchedule({
   customCodes = [],
   blockedSlots,
   signal,
+  onProgress,
 }: {
   termId: number;
   rows: ClassMapValue[];
@@ -423,14 +438,21 @@ export async function generateRandomizedSchedule({
   customCodes?: string[];
   blockedSlots: string[];
   signal?: AbortSignal;
+  onProgress?: (fraction: number) => void;
 }): Promise<GeneratedScheduleResult> {
   const canceled = (): GeneratedScheduleResult => ({
     ok: false,
     message: "Schedule generation was canceled.",
   });
+  const report = (fraction: number) => {
+    if (signal?.aborted) return;
+    onProgress?.(Math.max(0, Math.min(1, fraction)));
+  };
   if (signal?.aborted) return canceled();
+  report(0.04);
   await loadGradeSimPlannerEngine();
   if (signal?.aborted) return canceled();
+  report(0.12);
   const state = globals();
   const engine = state.GradeSimPlannerSchedule;
   if (!engine)
@@ -480,7 +502,14 @@ export async function generateRandomizedSchedule({
   const rotation = readRotationHistory();
   let built: SchedulerBuilt | null = null;
   let fallback: SchedulerBuilt | null = null;
+  report(0.2);
+  await nextPaint(signal);
+  if (signal?.aborted) return canceled();
+  let methodIndex = 0;
   for (const method of METHODS) {
+    if (signal?.aborted) return canceled();
+    report(0.22 + (methodIndex / METHODS.length) * 0.62);
+    await nextPaint(signal);
     if (signal?.aborted) return canceled();
     const candidate = engine.buildYearSchedule({
       yearKey,
@@ -508,11 +537,17 @@ export async function generateRandomizedSchedule({
       blockedClear
     ) {
       built = candidate;
+      report(0.86);
+      await nextPaint(signal);
+      if (signal?.aborted) return canceled();
       break;
     }
     if (!fallback || quality(candidate) > quality(fallback))
       fallback = candidate;
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    methodIndex += 1;
+    report(0.22 + (methodIndex / METHODS.length) * 0.62);
+    await nextPaint(signal);
+    if (signal?.aborted) return canceled();
   }
   if (signal?.aborted) return canceled();
   built = built || fallback;
@@ -524,6 +559,7 @@ export async function generateRandomizedSchedule({
         "Could not build a schedule for that program and semester.",
     };
   }
+  report(0.92);
   if (built.rotationPicks?.length && engine.recordRotation) {
     engine.recordRotation(rotation, built.rotationPicks);
     writeRotationHistory(rotation);
@@ -542,6 +578,9 @@ export async function generateRandomizedSchedule({
   const sections = toPlannedSections(built.sections || [], rows);
   if (!sections.length)
     return { ok: false, message: "The schedule engine placed no sections." };
+  report(0.98);
+  await nextPaint(signal);
+  if (signal?.aborted) return canceled();
   return {
     ok: true,
     entry,

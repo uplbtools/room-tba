@@ -405,4 +405,27 @@ describe("gradesim planner bridge", () => {
       message: "Schedule generation was canceled.",
     });
   });
+
+  test("reports real generation progress milestones", async () => {
+    const seen: number[] = [];
+    const result = await generateRandomizedSchedule({
+      termId: 1262,
+      rows: bscsFirstYearRows,
+      programCode: "BSCS",
+      yearKey: "1-1",
+      blockedSlots: [],
+      onProgress: (fraction) => seen.push(fraction),
+    });
+    expect(result.ok).toBe(true);
+    expect(seen.length).toBeGreaterThan(2);
+    expect(
+      seen.every(
+        (value, index) =>
+          value >= 0 &&
+          value <= 1 &&
+          (index === 0 || value >= (seen[index - 1] ?? 1)),
+      ),
+    ).toBe(true);
+    expect(seen.at(-1)).toBeGreaterThanOrEqual(0.98);
+  });
 });

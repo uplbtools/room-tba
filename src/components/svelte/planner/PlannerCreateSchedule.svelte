@@ -25,6 +25,15 @@
 	} from '@lib/planner/blocked-slots';
 	import { CUSTOM_CURRICULUM_KEY } from '@lib/planner/curriculum';
 	import { generateRandomizedSchedule } from '@lib/planner/gradesim-engine';
+	import {
+		AMIS_TIP_ROTATION_MS,
+		DEFAULT_GENERATION_ESTIMATE_SECONDS,
+		estimateGenerationSeconds,
+		generationProgress,
+		generationRemainingSeconds,
+		nextAmisTip,
+		recordGenerationDuration
+	} from '@lib/planner/planner-loading';
 	import type { PlannedSection } from '@lib/planner/types';
 	import type { ClassMapValue } from '@lib/types';
 
@@ -62,6 +71,53 @@
 	let generationRun = 0;
 	let generationController: AbortController | null = null;
 	let destroyed = false;
+	let generationEstimateSeconds = $state(DEFAULT_GENERATION_ESTIMATE_SECONDS);
+	let generationProgressValue = $state(0);
+	let generationActualProgress = 0;
+	let generationRemaining = $state(DEFAULT_GENERATION_ESTIMATE_SECONDS);
+	let amisTip = $state('');
+	let amisTipIndex = -1;
+	let generationStartedAt = 0;
+	let generationTicker: ReturnType<typeof setInterval> | null = null;
+	let amisTipTicker: ReturnType<typeof setInterval> | null = null;
+
+	function stopGenerationLoading() {
+		if (generationTicker) {
+			clearInterval(generationTicker);
+			generationTicker = null;
+		}
+		if (amisTipTicker) {
+			clearInterval(amisTipTicker);
+			amisTipTicker = null;
+		}
+	}
+
+	function startGenerationLoading() {
+		stopGenerationLoading();
+		generationEstimateSeconds = estimateGenerationSeconds();
+		generationStartedAt = Date.now();
+		generationProgressValue = 0;
+		generationActualProgress = 0;
+		generationRemaining = generationEstimateSeconds;
+		const firstTip = nextAmisTip(-1);
+		amisTipIndex = firstTip.index;
+		amisTip = firstTip.tip;
+		generationTicker = setInterval(() => {
+			const elapsed = Date.now() - generationStartedAt;
+			const timed = generationProgress(elapsed, generationEstimateSeconds);
+			const actual = generationActualProgress * 100;
+			generationProgressValue = Math.min(
+				99,
+				Math.max(generationProgressValue, timed, actual)
+			);
+			generationRemaining = generationRemainingSeconds(elapsed, generationEstimateSeconds);
+		}, 50);
+		amisTipTicker = setInterval(() => {
+			const nextTip = nextAmisTip(amisTipIndex);
+			amisTipIndex = nextTip.index;
+			amisTip = nextTip.tip;
+		}, AMIS_TIP_ROTATION_MS);
+	}
 
 	const gridRows = $derived(blockedGridRows(gridStepMinutes));
 	const rowsPerHour = $derived(Math.max(1, Math.round(60 / gridStepMinutes)));
@@ -324,6 +380,11 @@
 			statusMessage = '';
 			statusError = false;
 			pendingAction = null;
+			stopGenerationLoading();
+			generationProgressValue = 0;
+			generationActualProgress = 0;
+			generationRemaining = DEFAULT_GENERATION_ESTIMATE_SECONDS;
+			amisTip = '';
 			activeTerm = activeTermId;
 			loadTermPreferences(activeTerm);
 		}
@@ -347,10 +408,15 @@
 		generationRun += 1;
 		generationController?.abort();
 		generationController = null;
+		stopGenerationLoading();
 		generating = false;
 		pendingAction = null;
 		statusError = false;
 		statusMessage = '';
+		generationProgressValue = 0;
+		generationActualProgress = 0;
+		generationRemaining = DEFAULT_GENERATION_ESTIMATE_SECONDS;
+		amisTip = '';
 		clearPressTimer();
 		pressEnd();
 		dragValue = null;
@@ -395,6 +461,7 @@
 		pendingAction = newPlan ? 'new' : 'replace';
 		statusError = false;
 		statusMessage = 'Generating schedule…';
+		startGenerationLoading();
 		let generated = false;
 		try {
 			const rows = await getSchedulerClasses(termId);
@@ -406,7 +473,17 @@
 				yearKey,
 				customCodes,
 				blockedSlots: normalizeBlockedSlots(selected),
-				signal: controller.signal
+				signal: controller.signal,
+				onProgress: (fraction) => {
+					if (run !== generationRun || destroyed || controller.signal.aborted) return;
+					generationActualProgress = Math.max(generationActualProgress, fraction);
+					const elapsed = Date.now() - generationStartedAt;
+					const timed = generationProgress(elapsed, generationEstimateSeconds);
+					generationProgressValue = Math.min(
+						99,
+						Math.max(generationProgressValue, timed, generationActualProgress * 100)
+					);
+				}
 			});
 			if (run !== generationRun || destroyed || controller.signal.aborted) return;
 			if (!result.ok) {
@@ -445,6 +522,12 @@
 			statusMessage = error instanceof Error ? error.message : 'Could not generate a schedule.';
 		} finally {
 			if (run === generationRun) {
+				const elapsed = Date.now() - generationStartedAt;
+				stopGenerationLoading();
+				if (generated) {
+					generationProgressValue = 100;
+					recordGenerationDuration(elapsed);
+				}
 				if (generationController === controller) generationController = null;
 				generating = false;
 				pendingAction = null;
@@ -458,6 +541,7 @@
 		generationRun += 1;
 		generationController?.abort();
 		generationController = null;
+		stopGenerationLoading();
 		clearPressTimer();
 	});
 </script>
@@ -681,10 +765,32 @@
 					aria-live="polite"
 					aria-busy="true"
 				>
-					<span class="create-status__label">{statusMessage || 'Generating schedule…'}</span>
-					<span class="create-status__track" aria-hidden="true">
-						<span class="create-status__bar"></span>
+					<div class="create-status__head">
+						<span class="create-status__label">{statusMessage || 'Generating schedule…'}</span>
+						<span class="create-status__time">
+							{generationRemaining > 0
+								? `~${generationRemaining}s left`
+								: 'Almost done…'}
+						</span>
+					</div>
+					<span
+						class="create-status__track"
+						role="progressbar"
+						aria-label="Schedule generation progress"
+						aria-valuemin="0"
+						aria-valuemax="100"
+						aria-valuenow={Math.round(generationProgressValue)}
+					>
+						<span
+							class="create-status__bar"
+							style={`width: ${Math.max(0, Math.min(100, generationProgressValue))}%`}
+						></span>
 					</span>
+					{#if amisTip}
+						<p class="create-status__tip" data-gradesim-planner-loader-tip="true">
+							AMIS tip: {amisTip}
+						</p>
+					{/if}
 				</div>
 			{:else if statusMessage}
 				<p class="create-status" class:create-status--error={statusError} role="status">
@@ -1141,28 +1247,43 @@
 
 	.create-status--loading {
 		display: flex;
-		align-items: center;
-		gap: 10px;
-		min-height: 34px;
-		padding: 7px 10px;
+		flex-direction: column;
+		gap: 5px;
+		padding: 8px 10px 7px;
 		border-color: #e7cfc9;
-		background: linear-gradient(90deg, #fff8f6, #fffdfc);
+		background: linear-gradient(180deg, #fff8f6, #fffdfc);
 		color: #7b1113;
 		overflow: hidden;
 	}
 
+	.create-status__head {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 10px;
+		flex-wrap: wrap;
+	}
+
 	.create-status__label {
-		flex: 0 0 auto;
 		font-size: 11px;
 		font-weight: 700;
 		line-height: 1.2;
+	}
+
+	.create-status__time {
+		flex: 0 0 auto;
+		font-size: 10.5px;
+		font-weight: 600;
+		line-height: 1.2;
+		color: #8f5b53;
+		font-variant-numeric: tabular-nums;
 		white-space: nowrap;
 	}
 
 	.create-status__track {
 		position: relative;
-		flex: 1 1 auto;
-		min-width: 72px;
+		display: block;
+		width: 100%;
 		height: 8px;
 		border-radius: 999px;
 		background: #f1e1df;
@@ -1170,32 +1291,29 @@
 	}
 
 	.create-status__bar {
-		position: absolute;
-		top: 0;
-		bottom: 0;
-		left: 0;
-		width: 38%;
-		border-radius: 999px;
+		display: block;
+		height: 100%;
+		min-width: 0;
+		border-radius: inherit;
 		background: linear-gradient(90deg, #7b1113, #b45309 55%, #7b1113);
 		box-shadow: 0 0 6px rgba(123, 17, 19, 0.35);
-		animation: create-status-flow 1.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
-		will-change: transform;
+		transition: width 45ms linear;
+		will-change: width;
 	}
 
-	@keyframes create-status-flow {
-		from {
-			transform: translateX(-110%);
-		}
-		to {
-			transform: translateX(270%);
-		}
+	.create-status__tip {
+		margin: 0;
+		padding-top: 5px;
+		border-top: 1px solid #f0dfdc;
+		font-size: 10.5px;
+		font-weight: 500;
+		line-height: 1.4;
+		color: #7a5a55;
 	}
 
 	@media (prefers-reduced-motion: reduce) {
 		.create-status__bar {
-			width: 100%;
-			opacity: 0.55;
-			animation: none;
+			transition: none;
 		}
 	}
 

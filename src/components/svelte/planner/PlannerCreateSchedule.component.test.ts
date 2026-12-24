@@ -331,8 +331,20 @@ describe("PlannerCreateSchedule", () => {
     expect(
       loading.querySelector(".create-status__label")?.textContent,
     ).toContain("Generating schedule");
+    expect(
+      loading.querySelector(".create-status__time")?.textContent,
+    ).toContain("~2s");
     expect(loading.querySelector(".create-status__track")).toBeTruthy();
     expect(loading.querySelector(".create-status__bar")).toBeTruthy();
+    expect(
+      loading
+        .querySelector('[role="progressbar"]')
+        ?.getAttribute("aria-valuemax"),
+    ).toBe("100");
+    expect(
+      loading.querySelector('[data-gradesim-planner-loader-tip="true"]')
+        ?.textContent,
+    ).toContain("AMIS tip:");
     expect(screen.getByRole("button", { name: "Generating…" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "New plan tab" })).toBeDisabled();
     expect(
