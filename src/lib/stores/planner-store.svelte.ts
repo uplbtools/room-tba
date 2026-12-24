@@ -110,6 +110,17 @@ export class PlannerStore {
     this.persist();
   };
 
+  removeCourse = (courseCode: string) => {
+    const plan = this.activePlan;
+    if (!plan) return;
+    const code = courseCode.trim().toUpperCase();
+    if (!code) return;
+    plan.sections = plan.sections.filter(
+      (section) => section.courseCode.trim().toUpperCase() !== code,
+    );
+    this.persist();
+  };
+
   /**
    * Swap a course to another section: drop the planned rows of the same
    * course, add the new offering. "Same course" means same code and same
@@ -181,6 +192,30 @@ export class PlannerStore {
     const plan = this.newPlan(this.activeTermId);
     this.plans.push(plan);
     this.selectPlan(plan.id);
+    return plan;
+  };
+
+  /** Replace the active plan with a generated schedule, or put it in a fresh plan tab. */
+  applyGeneratedSchedule = (
+    sections: PlannedSection[],
+    { newPlan = false, label = "" }: { newPlan?: boolean; label?: string } = {},
+  ): PlannerPlan | null => {
+    let plan = newPlan ? this.createPlan() : this.activePlan;
+    if (newPlan && !plan) return null;
+    if (!plan) plan = this.createPlan();
+    if (!plan) return null;
+    // `createPlan()` hands back the raw object; mutate the reactive array's
+    // proxy so the saved plan and the UI stay in sync.
+    plan = this.plans.find((item) => item.id === plan?.id) ?? plan;
+    plan.sections = sections.map((section) => ({
+      ...section,
+      schedule: [...(section.schedule ?? [])],
+    }));
+    const trimmed = label.trim();
+    if (newPlan && trimmed) {
+      plan.label = this.uniqueLabel(trimmed, plan.termId, plan.id);
+    }
+    this.persist();
     return plan;
   };
 
