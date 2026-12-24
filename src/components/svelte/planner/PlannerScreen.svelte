@@ -6,6 +6,7 @@
   import Pencil from "@lucide/svelte/icons/pencil";
   import Copy from "@lucide/svelte/icons/copy";
   import Plus from "@lucide/svelte/icons/plus";
+  import Send from "@lucide/svelte/icons/send";
   import Trash2 from "@lucide/svelte/icons/trash-2";
   import Users from "@lucide/svelte/icons/users";
   import { fly } from "svelte/transition";
@@ -37,6 +38,11 @@
     formatSectionType,
   } from "@lib/planner/format";
   import { buildPlanIcs } from "@lib/planner/ics";
+  import {
+    buildApplyPayload,
+    requestApplyToAmis,
+    validateApplySections,
+  } from "@lib/planner/apply-to-amis";
   import { renderPlanToPng } from "@lib/planner/plan-image";
   import {
     encodeSharePlan,
@@ -303,6 +309,67 @@
   const hasSchedule = $derived(
     (plan?.sections ?? []).some((s) => !s.stale && !isUnscheduled(s)),
   );
+  const applyableSections = $derived(
+    (plan?.sections ?? []).filter((s) => !s.stale),
+  );
+
+  // --- Apply to AMIS -------------------------------------------------------
+  type ApplyDialog = {
+    kind: "confirm" | "warning";
+    title: string;
+    message: string;
+  };
+
+  let applyDialog = $state<ApplyDialog | null>(null);
+  let applyCancelButton = $state<HTMLButtonElement | null>(null);
+
+  function openApplyToAmis() {
+    if (!plan) return;
+    const validation = validateApplySections(applyableSections);
+    if (!validation.ok) {
+      applyDialog = {
+        kind: "warning",
+        title: validation.title,
+        message: validation.message,
+      };
+      return;
+    }
+    applyDialog = {
+      kind: "confirm",
+      title: "Apply Schedule to AMIS?",
+      message:
+        "Continuing will remove your current AMIS schedule/bookmarked courses and replace it with the applied planner schedule. Do you want to continue?",
+    };
+  }
+
+  function closeApplyDialog() {
+    applyDialog = null;
+  }
+
+  function confirmApplyToAmis() {
+    if (!plan) {
+      closeApplyDialog();
+      return;
+    }
+    const payload = buildApplyPayload(plan, applyableSections);
+    if (!payload) {
+      applyDialog = {
+        kind: "warning",
+        title: "Nothing to apply",
+        message:
+          "Add at least one scheduled course to your plan before applying it to AMIS.",
+      };
+      return;
+    }
+    requestApplyToAmis(payload);
+    applyDialog = null;
+    toastStore.show("Applying schedule to AMIS…", "info");
+  }
+
+  $effect(() => {
+    if (!applyDialog || !applyCancelButton) return;
+    applyCancelButton.focus();
+  });
 
   // --- Rename -------------------------------------------------------------
   let renaming = $state(false);
@@ -327,6 +394,10 @@
   // listens in the capture phase, before inputs see the key). In a field it
   // now cancels the rename, clears the search, or just leaves the field.
   function onEscape() {
+    if (applyDialog) {
+      closeApplyDialog();
+      return;
+    }
     const el = document.activeElement;
     if (el instanceof HTMLInputElement && screenEl?.contains(el)) {
       if (renaming) {
@@ -568,6 +639,21 @@
           </span>
           <span class="planner-action__short">GradeSim</span>
         </a>
+        <button
+          type="button"
+          class="planner-action planner-action--apply"
+          data-gradesim-apply-native="true"
+          onclick={openApplyToAmis}
+          disabled={applyableSections.length === 0}
+          aria-label="Apply to AMIS"
+          title={applyableSections.length > 0
+            ? "Replace your AMIS schedule with this plan"
+            : "Add a scheduled class first"}
+        >
+          <Send size={15} aria-hidden="true" />
+          <span class="planner-action__label">Apply to AMIS</span>
+          <span class="planner-action__short">Apply</span>
+        </button>
       </div>
     {/if}
   </header>
@@ -836,6 +922,62 @@
       </section>
     {/if}
   </div>
+
+  {#if applyDialog}
+    <div
+      class="apply-dialog-layer"
+      data-apply-dialog={applyDialog.kind}
+    >
+      <button
+        type="button"
+        class="apply-dialog-overlay"
+        aria-label="Close dialog"
+        onclick={closeApplyDialog}
+      ></button>
+      <div
+        class="apply-dialog"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="apply-dialog-title"
+        aria-describedby="apply-dialog-message"
+      >
+        <h2 class="apply-dialog__title" id="apply-dialog-title">
+          {applyDialog.title}
+        </h2>
+        <p class="apply-dialog__message" id="apply-dialog-message">
+          {applyDialog.message}
+        </p>
+        <div class="apply-dialog__actions">
+          {#if applyDialog.kind === "confirm"}
+            <button
+              type="button"
+              class="apply-dialog__button apply-dialog__button--cancel"
+              onclick={closeApplyDialog}
+              bind:this={applyCancelButton}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              class="apply-dialog__button apply-dialog__button--confirm"
+              onclick={confirmApplyToAmis}
+            >
+              Yes, Continue
+            </button>
+          {:else}
+            <button
+              type="button"
+              class="apply-dialog__button apply-dialog__button--cancel"
+              onclick={closeApplyDialog}
+              bind:this={applyCancelButton}
+            >
+              Close
+            </button>
+          {/if}
+        </div>
+      </div>
+    </div>
+  {/if}
 </div>
 
 <style>
@@ -965,6 +1107,110 @@
 
   .planner-action__short {
     display: none;
+  }
+
+  .planner-action--apply {
+    border-color: hsl(5, 53%, 42%);
+    background: linear-gradient(135deg, hsl(5, 53%, 32%), hsl(5, 60%, 24%));
+    color: #fff;
+  }
+
+  .planner-action--apply:hover:not(:disabled),
+  .planner-action--apply:focus-visible:not(:disabled) {
+    background: linear-gradient(135deg, hsl(5, 53%, 38%), hsl(5, 60%, 28%));
+    color: #fff;
+  }
+
+  .planner-action--apply:disabled {
+    border-color: var(--theme-border, hsl(0, 0%, 85%));
+    background: var(--theme-surface, white);
+    color: var(--theme-text-muted, hsl(0, 0%, 50%));
+  }
+
+  .apply-dialog-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+  }
+
+  .apply-dialog-overlay {
+    position: absolute;
+    inset: 0;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    background: rgba(0, 0, 0, 0.55);
+    cursor: default;
+  }
+
+  .apply-dialog {
+    position: relative;
+    z-index: 1;
+    width: min(440px, 100%);
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+    padding: 1.25rem;
+    border: 1px solid var(--theme-border, hsl(0, 0%, 85%));
+    border-radius: 0.75rem;
+    background: var(--theme-surface, #fff);
+    color: var(--theme-text, hsl(0, 0%, 15%));
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  }
+
+  .apply-dialog__title {
+    margin: 0 0 0.5rem;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--theme-accent-text, hsl(5, 53%, 32%));
+  }
+
+  .apply-dialog__message {
+    margin: 0 0 1rem;
+    color: var(--theme-text-2, hsl(0, 0%, 27%));
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+
+  .apply-dialog__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.5rem;
+  }
+
+  .apply-dialog__button {
+    padding: 0.45rem 0.9rem;
+    border-radius: 0.375rem;
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .apply-dialog__button--cancel {
+    border: 1px solid var(--theme-border-strong, hsl(0, 0%, 70%));
+    background: var(--theme-surface, #fff);
+    color: var(--theme-text, hsl(0, 0%, 15%));
+  }
+
+  .apply-dialog__button--confirm {
+    border: 1px solid #5c0c0e;
+    background: #7b1113;
+    color: #fff;
+  }
+
+  .apply-dialog__button--cancel:hover,
+  .apply-dialog__button--confirm:hover {
+    filter: brightness(0.96);
+  }
+
+  .apply-dialog__button:focus-visible {
+    outline: 2px solid #bd8618;
+    outline-offset: 2px;
   }
 
   .planner-notice {
