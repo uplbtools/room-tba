@@ -119,9 +119,21 @@
     searchElement?.blur();
   }
 
-  /** Enter opens the top result, or lists every match when it's ambiguous. */
+  /** Enter opens the active result (or the top result / lists all matches). */
   function handleKeydown(event: KeyboardEvent) {
-    if (event.key !== "Enter" || event.isComposing) return;
+    if (event.isComposing) return;
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      if (draftInput.trim() === "") return;
+      event.preventDefault();
+      commitSearchInput.flush();
+      suggestionsRef?.moveActive(event.key === "ArrowDown" ? 1 : -1);
+      return;
+    }
+    if (event.key === "Escape") {
+      suggestionsRef?.clearActive();
+      return;
+    }
+    if (event.key !== "Enter") return;
     if (draftInput.trim() === "") return;
     event.preventDefault();
     // Commit the debounced text now so Enter acts on what is in the box.
@@ -318,7 +330,12 @@
                   // Picking a start, end or extra stop: the box still holds
                   // the destination's name, so select it and the first key
                   // replaces it instead of appending ("IHNF BuildingPhy…").
-                  if (directionsStore.picking !== null) {
+                  // Same after opening a result, so typing a new search
+                  // replaces the result name instead of appending to it.
+                  if (
+                    directionsStore.picking !== null ||
+                    queryStore.type === "result"
+                  ) {
                     event.currentTarget.select();
                   }
                 }}

@@ -107,6 +107,7 @@
     const byCourse = new Map<
       string,
       {
+        key: string;
         courseCode: string;
         title: string | null;
         sections: (typeof plan)["sections"];
@@ -114,14 +115,20 @@
     >();
     for (const s of plan?.sections ?? []) {
       if (s.stale) continue;
-      let g = byCourse.get(s.courseCode);
+      const titleKey = (s.courseTitle ?? "")
+        .trim()
+        .replace(/\s+/g, " ")
+        .toLowerCase();
+      const key = `${s.courseCode}::${titleKey}`;
+      let g = byCourse.get(key);
       if (!g) {
         g = {
+          key,
           courseCode: s.courseCode,
           title: s.courseTitle ?? null,
           sections: [],
         };
-        byCourse.set(s.courseCode, g);
+        byCourse.set(key, g);
       }
       if (!g.title && s.courseTitle) g.title = s.courseTitle;
       g.sections.push(s);
@@ -190,7 +197,20 @@
     );
   });
 
-  function swapSection(courseCode: string, toSections: ClassMapValue[]) {
+  function swapSection(
+    courseCode: string,
+    toSections: ClassMapValue[],
+    fromSection?: string,
+  ) {
+    if (fromSection) {
+      const swapped = plannerStore.swapCourseSection(
+        courseCode,
+        fromSection,
+        toSections,
+      );
+      if (!swapped) toastStore.show("You can add at most 2 HK subjects per plan.", "info");
+      return;
+    }
     plannerStore.replaceCourse(courseCode, toSections);
   }
 
@@ -813,7 +833,9 @@
         {#if courseGroups.length > 1}
           <PlannerFindSchedule
             rows={courseRows}
-            courseCodes={courseGroups.map((g) => g.courseCode)}
+            courseCodes={[
+              ...new Set(courseGroups.map((g) => g.courseCode)),
+            ]}
             onpick={useSchedule}
           />
         {/if}
@@ -822,7 +844,7 @@
           to your account when you're signed in.
         </p>
         <ul class="planner-offerings">
-          {#each courseGroups as group (group.courseCode)}
+          {#each courseGroups as group (group.key)}
             <li class="planner-offering planner-offering--group">
               <div class="planner-offering__head">
                 <div class="planner-offering__main">

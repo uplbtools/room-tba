@@ -468,6 +468,50 @@ describe("PlannerScreen", () => {
     }
   });
 
+  test("separates HK 12 activities into their own groups and removes only that one", async () => {
+    plannerStore.addOffering([
+      row({
+        id: 11,
+        courseCode: "HK 12",
+        section: "BC1",
+        type: "LAB",
+        schedule: ["F 09:00AM-11:00AM"],
+        roomCode: "SWIMMING POOL",
+        courseTitle: "Human Kinetics Activities (SWIMMING (MALE))",
+      }),
+    ]);
+    plannerStore.addOffering([
+      row({
+        id: 12,
+        courseCode: "HK 12",
+        section: "TU7",
+        type: "LAB",
+        schedule: ["Th 09:00AM-11:00AM"],
+        roomCode: "BASKETBALL COURT",
+        courseTitle: "Human Kinetics Activities (HANDBALL (FEMALE))",
+      }),
+    ]);
+    render(PlannerScreen);
+
+    expect(document.querySelectorAll(".planner-offering")).toHaveLength(2);
+    expect(
+      screen.getByText("Human Kinetics Activities (SWIMMING (MALE))"),
+    ).toBeVisible();
+    expect(
+      screen.getByText("Human Kinetics Activities (HANDBALL (FEMALE))"),
+    ).toBeVisible();
+    const removeButtons = [
+      ...document.querySelectorAll<HTMLButtonElement>(
+        ".planner-offering__remove",
+      ),
+    ];
+    expect(removeButtons).toHaveLength(2);
+    await fireEvent.click(removeButtons[0]!);
+    expect(plannerStore.activePlan?.sections.map((s) => s.section)).toEqual([
+      "TU7",
+    ]);
+  });
+
   test("Apply to AMIS stays disabled until the plan has a non-stale section", async () => {
     plannerStore.ensurePlanForActiveTerm();
     render(PlannerScreen);

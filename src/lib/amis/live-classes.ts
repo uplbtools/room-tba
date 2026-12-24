@@ -1,4 +1,8 @@
 import type { ClassMapValue } from "@lib/types";
+import {
+  courseMatchesQuery,
+  normalizeCoursePrefix,
+} from "@lib/search-suggestions";
 import { extractClassRows, normalizeAmisClass } from "./normalize-class";
 import type { NormalizedAmisClass } from "./types";
 
@@ -34,10 +38,10 @@ export function overlayLive(
       row,
     ]),
   );
-  const upper = prefix.trim().toUpperCase();
+  const upper = normalizeCoursePrefix(prefix) ?? prefix.trim().toUpperCase();
   const out: ClassMapValue[] = [];
   live.rows.forEach((row, index) => {
-    if (!row.courseCode.toUpperCase().startsWith(upper)) return;
+    if (!courseMatchesQuery(upper, row.courseCode)) return;
     const db = byKey.get(sectionKey(row.courseCode, row.section, row.type));
     out.push({
       ...(db ?? {

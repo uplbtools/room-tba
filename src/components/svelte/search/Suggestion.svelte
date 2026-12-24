@@ -205,6 +205,7 @@
   <button
     type="button"
     class="suggestion"
+    data-suggestion-item="true"
     onclick={handleSuggestionClick}
     onmouseenter={handleMouseEnter}
     onmouseleave={handleMouseLeave}

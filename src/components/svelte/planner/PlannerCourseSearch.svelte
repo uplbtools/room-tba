@@ -34,6 +34,11 @@
 		type GradeSimProgramOption,
 		type SchedulerGroup
 	} from '@lib/planner/gradesim-engine';
+	import {
+		courseMatchesQuery,
+		normalizeCoursePrefix,
+		resolveCourseCodes
+	} from '@lib/search-suggestions';
 	import type { ClassMapValue } from '@lib/types';
 	import type { PlannedSection } from '@lib/planner/types';
 	import PlannerCreateSchedule from './PlannerCreateSchedule.svelte';
@@ -44,32 +49,80 @@
 	const termId = $derived(plannerStore.activePlan?.termId ?? termStore.activeTermId ?? null);
 
 	let searchInput = $state<HTMLInputElement | null>(null);
+	let listEl = $state<HTMLDivElement | null>(null);
 	let query = $state('');
 	let courseCode = $state('');
-	const setCourseCode = debounce((value: string) => {
-		courseCode = value.trim();
-	}, 250);
 	let courseRows = $state<ClassMapValue[]>([]);
 	let courseLoading = $state(false);
+	let activeIndex = $state(-1);
+	let pendingEnter = $state(false);
+	let pendingMove = $state(0);
+	let pendingAutoExpand = $state(false);
+	let searchNonce = $state(0);
+	let requestSeq = 0;
+	const setCourseCode = debounce((value: string) => {
+		if (!query.trim() || query.trim() !== value.trim()) return;
+		courseCode = normalizeCoursePrefix(value) ?? value.trim();
+	}, 250);
+
+	function onSearchInput(value: string) {
+		query = value;
+		const trimmed = value.trim();
+		setCourseCode.cancel();
+		expanded.clear();
+		activeIndex = -1;
+		pendingEnter = false;
+		pendingMove = 0;
+		courseRows = [];
+		if (!trimmed) {
+			courseCode = '';
+			courseLoading = false;
+			return;
+		}
+		courseLoading = true;
+		courseCode = '';
+		setCourseCode(value);
+	}
+
+	function rowsForQuery(code: string, rows: ClassMapValue[]): ClassMapValue[] {
+		if (!rows.length) return [];
+		const wanted = normalizeCoursePrefix(code) ?? code.trim();
+		const rowCodes = [
+			...new Set(rows.map((row) => row.courseCode).filter((value): value is string => !!value))
+		];
+		const matched = resolveCourseCodes(wanted, rowCodes, 200);
+		if (!matched.length) return [];
+		const allowed = new Set(matched.map((value) => value.trim().toUpperCase()));
+		return rows.filter((row) => allowed.has((row.courseCode ?? '').trim().toUpperCase()));
+	}
+
+	async function classesByCourseCode(id: number, rawCode: string): Promise<ClassMapValue[]> {
+		const wanted = normalizeCoursePrefix(rawCode) ?? rawCode.trim().toUpperCase();
+		if (!wanted) return [];
+		const page = await fetchAllClasses({ termId: id, courseCodePrefix: wanted });
+		return rowsForQuery(wanted, page.rows);
+	}
 
 	$effect(() => {
 		const code = courseCode;
 		const t = termId;
+		void searchNonce;
 		if (!code || t == null) {
 			courseRows = [];
 			courseLoading = false;
 			return;
 		}
+		const seq = ++requestSeq;
 		let cancelled = false;
 		courseLoading = true;
 		classesByCourseCode(t, code)
 			.then((rows) => {
-				if (cancelled) return;
+				if (cancelled || seq !== requestSeq) return;
 				courseRows = rows;
 				courseLoading = false;
 			})
 			.catch(() => {
-				if (cancelled) return;
+				if (cancelled || seq !== requestSeq) return;
 				courseRows = [];
 				courseLoading = false;
 			});
@@ -190,6 +243,11 @@
 
 	onMount(() => {
 		let disposed = false;
+		const linkedCourse = new URLSearchParams(location.search).get('course');
+		if (linkedCourse?.trim()) {
+			searchCourse(linkedCourse);
+			pendingAutoExpand = true;
+		}
 		void (async () => {
 			try {
 				await loadGradeSimPlannerEngine();
@@ -265,8 +323,15 @@
 	}
 
 	function browseAllCourses() {
+		setCourseCode.cancel();
 		query = '';
 		courseCode = '';
+		courseRows = [];
+		courseLoading = false;
+		expanded.clear();
+		activeIndex = -1;
+		pendingEnter = false;
+		pendingMove = 0;
 		searchInput?.focus();
 	}
 
@@ -279,20 +344,14 @@
 		curriculumStatus = status;
 	}
 
-	async function classesByCourseCode(id: number, rawCode: string): Promise<ClassMapValue[]> {
-		const wanted = rawCode.trim().toUpperCase();
-		if (!wanted) return [];
-		const page = await fetchAllClasses({ termId: id, courseCodePrefix: rawCode });
-		return page.rows.filter((row) => baseTextCode(row.courseCode ?? '') === baseTextCode(wanted));
-	}
-
 	async function addCustomSubject() {
 		if (customAdding) return;
-		const code = baseTextCode(customInput);
-		if (!code) return;
+		const typed = normalizeCoursePrefix(customInput) ?? baseTextCode(customInput);
+		if (!typed) return;
+		const initial = baseTextCode(typed);
 		const current = editorVisible ? editorSubjects : customSubjects;
-		if (current.includes(code)) {
-			curriculumStatus = `${code} is already in your ${isCustom ? 'custom schedule' : 'schedule'}.`;
+		if (current.includes(initial)) {
+			curriculumStatus = `${initial} is already in your ${isCustom ? 'custom schedule' : 'schedule'}.`;
 			return;
 		}
 		if (current.length >= 24) {
@@ -305,10 +364,16 @@
 		}
 		customAdding = true;
 		try {
-			const rows = await classesByCourseCode(termId, code);
-			const exists = rows.some((row) => baseTextCode(row.courseCode ?? '') === code);
-			if (!exists) {
-				curriculumStatus = `No live section for ${code} this term.`;
+			const rows = await classesByCourseCode(termId, typed);
+			const match = rows.find((row) => courseMatchesQuery(typed, row.courseCode ?? '')) ?? rows[0];
+			const code = match ? baseTextCode(match.courseCode ?? typed) : '';
+			if (!match || !code) {
+				curriculumStatus = `No live section for ${initial} this term.`;
+				return;
+			}
+			const latest = editorVisible ? editorSubjects : customSubjects;
+			if (latest.includes(code)) {
+				curriculumStatus = `${code} is already in your ${isCustom ? 'custom schedule' : 'schedule'}.`;
 				return;
 			}
 			if (showingGeneratedEditor) {
@@ -324,7 +389,7 @@
 			}
 			customInput = '';
 		} catch {
-			curriculumStatus = `Could not add ${code}.`;
+			curriculumStatus = `Could not add ${initial}.`;
 		} finally {
 			customAdding = false;
 		}
@@ -406,7 +471,11 @@
 				curriculumStatus = `No live section for ${courseCode} this term.`;
 				return;
 			}
-			plannerStore.replaceCourse(courseCode, chosen.sections);
+			const applied = plannerStore.replaceCourse(courseCode, chosen.sections);
+			if (applied === false) {
+				curriculumStatus = HK_LIMIT_MESSAGE;
+				return;
+			}
 			curriculumStatus = `Added ${courseCode} ${chosen.section}.`;
 			toastStore.show(`Added ${courseCode}`, 'success');
 		} catch {
@@ -422,8 +491,16 @@
 	}
 
 	function searchCourse(code: string) {
+		setCourseCode.cancel();
 		query = code;
-		courseCode = code;
+		courseCode = normalizeCoursePrefix(code) ?? code.trim();
+		courseRows = [];
+		courseLoading = true;
+		expanded.clear();
+		activeIndex = -1;
+		pendingEnter = false;
+		pendingMove = 0;
+		searchNonce += 1;
 	}
 
 	type CourseGroup = {
@@ -472,9 +549,120 @@
 		).length;
 	}
 
+	const courseGroups = $derived(groupCourses(rowsForQuery(courseCode, courseRows)));
+
+	function moveActive(delta: number) {
+		const count = courseGroups.length;
+		if (count === 0) {
+			pendingMove = delta;
+			return;
+		}
+		const next =
+			activeIndex < 0
+				? delta > 0
+					? 0
+					: count - 1
+				: Math.max(0, Math.min(count - 1, activeIndex + delta));
+		activeIndex = next;
+		const header = listEl?.querySelectorAll<HTMLButtonElement>('.course-item__header')[next];
+		if (header && typeof header.scrollIntoView === 'function') {
+			header.scrollIntoView({ block: 'nearest' });
+		}
+	}
+
+	function applyActiveEnter() {
+		if (!courseGroups.length) return;
+		const index = activeIndex >= 0 && activeIndex < courseGroups.length ? activeIndex : 0;
+		activeIndex = index;
+		const course = courseGroups[index];
+		if (course) expanded.add(course.key);
+	}
+
+	function handleSearchKeydown(event: KeyboardEvent) {
+		if (event.isComposing) return;
+		if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+			if (!query.trim()) return;
+			event.preventDefault();
+			moveActive(event.key === 'ArrowDown' ? 1 : -1);
+			return;
+		}
+		if (event.key === 'Enter') {
+			if (!query.trim()) return;
+			event.preventDefault();
+			if (courseLoading) {
+				pendingEnter = true;
+				return;
+			}
+			applyActiveEnter();
+			return;
+		}
+		if (event.key === 'Escape' && query.trim()) {
+			activeIndex = -1;
+			pendingEnter = false;
+		}
+	}
+
+	$effect(() => {
+		if (!pendingEnter) return;
+		if (courseLoading || !courseCode || !query.trim()) return;
+		pendingEnter = false;
+		applyActiveEnter();
+	});
+
+	$effect(() => {
+		if (!pendingMove || courseLoading || !courseGroups.length) return;
+		const delta = pendingMove;
+		pendingMove = 0;
+		moveActive(delta);
+	});
+
+	$effect(() => {
+		if (!pendingAutoExpand || courseLoading || !courseGroups.length) return;
+		pendingAutoExpand = false;
+		activeIndex = 0;
+		const course = courseGroups[0];
+		if (course) expanded.add(course.key);
+	});
+
 	function toggleExpanded(key: string) {
 		if (expanded.has(key)) expanded.delete(key);
 		else expanded.add(key);
+	}
+
+	const MAX_HK_SUBJECTS = 2;
+	const HK_LIMIT_MESSAGE = 'You can add at most 2 HK subjects per plan.';
+
+	function hkEntryKey(courseCode: string | null | undefined, section: string | null | undefined) {
+		return `${String(courseCode ?? '').trim().replace(/\s+/g, ' ').toUpperCase()}::${String(
+			section ?? ''
+		)
+			.trim()
+			.toUpperCase()}`;
+	}
+
+	function isHkCourse(courseCode: string | null | undefined) {
+		return /^HK(?:\s|$)/i.test(String(courseCode ?? '').trim());
+	}
+
+	function hkLimitBlocks(offering: ClassOfferingGroup): boolean {
+		if (!isHkCourse(offering.courseCode)) return false;
+		const sections = plannerStore.activePlan?.sections ?? [];
+		const keys = new Set(
+			sections
+				.filter((section) => isHkCourse(section.courseCode))
+				.map((section) => hkEntryKey(section.courseCode, section.section))
+		);
+		if (keys.size < MAX_HK_SUBJECTS) return false;
+		if (keys.has(hkEntryKey(offering.courseCode, offering.section))) return false;
+		const title = offering.courseTitle?.trim().replace(/\s+/g, ' ').toLowerCase();
+		return !(
+			title &&
+			sections.some(
+				(section) =>
+					isHkCourse(section.courseCode) &&
+					section.courseTitle?.trim().replace(/\s+/g, ' ').toLowerCase() === title
+			)
+		);
 	}
 
 	function togglePlan(offering: ClassOfferingGroup) {
@@ -485,7 +673,11 @@
 		} else {
 			// One section per course: picking a different section of a course you've
 			// already added swaps it in rather than stacking multiple labs (#13).
-			plannerStore.replaceCourse(offering.courseCode, offering.sections);
+			const added = plannerStore.replaceCourse(offering.courseCode, offering.sections);
+			if (added === false) {
+				toastStore.show(HK_LIMIT_MESSAGE, 'info');
+				return;
+			}
 			toastStore.show(`Added ${offering.courseCode} ${offering.section}`, 'success');
 		}
 	}
@@ -525,8 +717,12 @@
 			bind:this={searchInput}
 			type="search"
 			placeholder="Search courses (e.g. CMSC 12)"
+			autocomplete="off"
+			spellcheck="false"
+			aria-controls="planner-course-results"
 			bind:value={query}
-			oninput={() => setCourseCode(query)}
+			oninput={(event) => onSearchInput(event.currentTarget.value)}
+			onkeydown={handleSearchKeydown}
 		/>
 	</label>
 
@@ -693,7 +889,7 @@
 		ongenerated={handleGenerated}
 	/>
 
-	{#if !courseCode || termId == null}
+	{#if !query.trim()}
 		<div class="course-search__empty">
 			<p class="course-search__hint">
 				Type a course code to see its sections, e.g. <strong>CMSC 12</strong> or
@@ -709,19 +905,24 @@
 				</div>
 			{/if}
 		</div>
-	{:else if courseLoading}
+	{:else if courseLoading || !courseCode || termId == null}
 		<p class="course-search__note">Searching…</p>
 	{:else}
-		<div class="course-search__list">
-			<div class="course-search__list-container">
-				{#each groupCourses(courseRows) as course (course.key)}
+		<div class="course-search__list" id="planner-course-results">
+			<div class="course-search__list-container" bind:this={listEl}>
+				{#each courseGroups as course, index (course.key)}
 					{@const picked = selectedCount(course)}
-					<div class="course-item">
+					<div class="course-item" class:course-item--active={activeIndex === index}>
 						<button
 							type="button"
 							class="course-item__header"
+							class:course-item__header--active={activeIndex === index}
 							aria-expanded={expanded.has(course.key)}
-							onclick={() => toggleExpanded(course.key)}
+							data-active={activeIndex === index ? 'true' : undefined}
+							onclick={() => {
+								activeIndex = index;
+								toggleExpanded(course.key);
+							}}
 						>
 							<span class="course-item__code">
 								{#if course.courseCode.includes('HK 12')}
@@ -751,6 +952,7 @@
 								{#each course.offerings as offering (offering.key)}
 									{@const key = offeringGroupKey(offering.courseCode, offering.section)}
 									{@const added = plannerStore.addedKeys.has(key ?? '')}
+									{@const hkBlocked = hkLimitBlocks(offering)}
 									<li class="section-row">
 										<div class="section-row__main">
 											<span class="section-row__name">{offering.section}</span>
@@ -773,7 +975,11 @@
 											aria-pressed={added}
 											aria-label={added
 												? `Remove ${offering.courseCode} ${offering.section} from plan`
-												: undefined}
+												: hkBlocked
+													? HK_LIMIT_MESSAGE
+													: undefined}
+											title={hkBlocked ? HK_LIMIT_MESSAGE : undefined}
+											disabled={hkBlocked}
 											onclick={() => togglePlan(offering)}
 										>
 											{added ? '✓ Added' : 'Add'}
@@ -1320,8 +1526,14 @@
 	}
 
 	.course-item__header:hover,
-	.course-item__header:focus-visible {
-		background: var(--theme-accent-soft, hsl(5, 53%, 98%));
+	.course-item__header:focus-visible,
+	.course-item__header--active {
+		background: var(--theme-accent-soft, hsl(5, 53%, 96%));
+	}
+
+	.course-item--active {
+		border-color: var(--theme-accent-text, hsl(5, 53%, 42%));
+		box-shadow: 0 0 0 1px var(--theme-accent-text, hsl(5, 53%, 42%));
 	}
 
 	.course-item__code {
@@ -1409,6 +1621,12 @@
 	.section-row__toggle:hover,
 	.section-row__toggle:focus-visible {
 		background: var(--theme-accent-soft, hsl(5, 53%, 96%));
+	}
+
+	.section-row__toggle:disabled {
+		opacity: 0.45;
+		cursor: not-allowed;
+		background: transparent;
 	}
 
 	.section-row__toggle--added,

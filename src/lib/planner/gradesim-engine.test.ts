@@ -388,4 +388,21 @@ describe("gradesim planner bridge", () => {
     }
     expect(clusterPicks).toBeGreaterThan(15);
   });
+
+  test("stops generation when aborted", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const result = await generateRandomizedSchedule({
+      termId: 1262,
+      rows: bscsFirstYearRows,
+      programCode: "BSCS",
+      yearKey: "1-1",
+      blockedSlots: [],
+      signal: controller.signal,
+    });
+    expect(result).toEqual({
+      ok: false,
+      message: "Schedule generation was canceled.",
+    });
+  });
 });

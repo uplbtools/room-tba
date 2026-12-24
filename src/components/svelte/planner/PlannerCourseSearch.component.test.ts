@@ -436,4 +436,94 @@ describe("PlannerCourseSearch", () => {
     expect(within(editor).getByText("2 subjects")).toBeVisible();
     expect(localStorage.getItem("rtba-planner-generated-schedule")).toBeNull();
   });
+
+  test("normalizes no-space queries and suggests the correct spelling for a typo", async () => {
+    await renderSearch();
+    const input = screen.getByPlaceholderText(
+      /Search courses/,
+    ) as HTMLInputElement;
+    await fireEvent.input(input, { target: { value: "cmsc12" } });
+    expect(
+      await screen.findByRole("button", { name: /CMSC 12.*sections?/ }),
+    ).toBeVisible();
+    expect(fetchAllClasses).toHaveBeenCalledWith({
+      termId: 1253,
+      courseCodePrefix: "CMSC 12",
+    });
+
+    vi.mocked(fetchAllClasses).mockClear();
+    await fireEvent.input(input, { target: { value: "CMCS 12" } });
+    expect(
+      await screen.findByRole("button", { name: /CMSC 12.*sections?/ }),
+    ).toBeVisible();
+    expect(fetchAllClasses).toHaveBeenCalledWith({
+      termId: 1253,
+      courseCodePrefix: "CMCS 12",
+    });
+  });
+
+  test("arrow keys highlight and scroll a result, and Enter opens its sections", async () => {
+    const scrollIntoView = vi.fn();
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scrollIntoView;
+    try {
+      await renderSearch();
+      const input = screen.getByPlaceholderText(
+        /Search courses/,
+      ) as HTMLInputElement;
+      await fireEvent.input(input, { target: { value: "CMSC 12" } });
+      const courseButton = await screen.findByRole("button", {
+        name: /CMSC 12.*sections?/,
+      });
+      await fireEvent.keyDown(input, { key: "ArrowDown" });
+      expect(courseButton).toHaveAttribute("data-active", "true");
+      expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest" });
+
+      await fireEvent.keyDown(input, { key: "Enter" });
+      expect(courseButton).toHaveAttribute("aria-expanded", "true");
+      expect(
+        (await screen.findAllByRole("button", { name: "Add" })).length,
+      ).toBeGreaterThan(0);
+    } finally {
+      Element.prototype.scrollIntoView = original;
+    }
+  });
+
+  test("searches the same subject again after removing it from the plan", async () => {
+    await renderSearch();
+    const input = screen.getByPlaceholderText(
+      /Search courses/,
+    ) as HTMLInputElement;
+    await fireEvent.input(input, { target: { value: "CMSC 12" } });
+    const courseButton = await screen.findByRole("button", {
+      name: /CMSC 12.*sections?/,
+    });
+    await fireEvent.click(courseButton);
+    const add = (await screen.findAllByRole("button", { name: "Add" }))[0];
+    await fireEvent.click(add);
+    await waitFor(() =>
+      expect(plannerStore.activePlan?.sections).toHaveLength(2),
+    );
+
+    await fireEvent.click(
+      screen.getByRole("button", {
+        name: /^Remove CMSC 12 \S+ from plan$/,
+      }),
+    );
+    await waitFor(() =>
+      expect(plannerStore.activePlan?.sections).toHaveLength(0),
+    );
+
+    await fireEvent.input(input, { target: { value: "" } });
+    await fireEvent.input(input, { target: { value: "CMCS 12" } });
+    const foundAgain = await screen.findByRole("button", {
+      name: /CMSC 12.*sections?/,
+    });
+    await fireEvent.click(foundAgain);
+    const addAgain = (await screen.findAllByRole("button", { name: "Add" }))[0];
+    await fireEvent.click(addAgain);
+    await waitFor(() =>
+      expect(plannerStore.activePlan?.sections).toHaveLength(2),
+    );
+  });
 });

@@ -414,6 +414,7 @@ export async function generateRandomizedSchedule({
   yearKey,
   customCodes = [],
   blockedSlots,
+  signal,
 }: {
   termId: number;
   rows: ClassMapValue[];
@@ -421,8 +422,15 @@ export async function generateRandomizedSchedule({
   yearKey: string;
   customCodes?: string[];
   blockedSlots: string[];
+  signal?: AbortSignal;
 }): Promise<GeneratedScheduleResult> {
+  const canceled = (): GeneratedScheduleResult => ({
+    ok: false,
+    message: "Schedule generation was canceled.",
+  });
+  if (signal?.aborted) return canceled();
   await loadGradeSimPlannerEngine();
+  if (signal?.aborted) return canceled();
   const state = globals();
   const engine = state.GradeSimPlannerSchedule;
   if (!engine)
@@ -473,6 +481,7 @@ export async function generateRandomizedSchedule({
   let built: SchedulerBuilt | null = null;
   let fallback: SchedulerBuilt | null = null;
   for (const method of METHODS) {
+    if (signal?.aborted) return canceled();
     const candidate = engine.buildYearSchedule({
       yearKey,
       groups,
@@ -489,6 +498,7 @@ export async function generateRandomizedSchedule({
       rotation,
       blockedSlots: blocked,
     });
+    if (signal?.aborted) return canceled();
     const blockedClear =
       !blocked.length || (candidate?.blockedViolationCount || 0) === 0;
     if (
@@ -504,6 +514,7 @@ export async function generateRandomizedSchedule({
       fallback = candidate;
     await new Promise((resolve) => setTimeout(resolve, 0));
   }
+  if (signal?.aborted) return canceled();
   built = built || fallback;
   if (!built?.ok) {
     return {

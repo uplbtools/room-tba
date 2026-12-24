@@ -311,4 +311,57 @@ describe("PlannerCreateSchedule", () => {
     expect(screen.getByRole("dialog")).toBeTruthy();
     expect(plannerStore.plans).toHaveLength(0);
   });
+
+  test("shows a flowing loading bar and marks only the clicked action as generating", async () => {
+    let resolveRows!: (rows: ClassMapValue[]) => void;
+    vi.mocked(getSchedulerClasses).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveRows = resolve;
+        }),
+    );
+    await openCreateModal();
+    await fireEvent.click(
+      screen.getByRole("button", { name: "Replace this tab" }),
+    );
+
+    const loading = query<HTMLElement>(".create-status--loading");
+    expect(loading.getAttribute("role")).toBe("status");
+    expect(loading.getAttribute("aria-busy")).toBe("true");
+    expect(
+      loading.querySelector(".create-status__label")?.textContent,
+    ).toContain("Generating schedule");
+    expect(loading.querySelector(".create-status__track")).toBeTruthy();
+    expect(loading.querySelector(".create-status__bar")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Generating…" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "New plan tab" })).toBeDisabled();
+    expect(
+      screen.queryByRole("button", { name: "Replace this tab" }),
+    ).toBeNull();
+
+    resolveRows([row({})]);
+    await vi.waitFor(() =>
+      expect(plannerStore.activePlan?.sections).toHaveLength(1),
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  test("cancels a pending generation and ignores late results", async () => {
+    let resolveRows!: (rows: ClassMapValue[]) => void;
+    vi.mocked(getSchedulerClasses).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveRows = resolve;
+        }),
+    );
+    await openCreateModal();
+    await fireEvent.click(screen.getByRole("button", { name: "New plan tab" }));
+    await fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    resolveRows([row({})]);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(plannerStore.activePlan).toBeNull();
+    expect(plannerStore.plans).toHaveLength(0);
+  });
 });

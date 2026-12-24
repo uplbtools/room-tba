@@ -50,6 +50,7 @@
 	const END_OPTIONS = [...BLOCKED_GRID_SLOTS.slice(1), BLOCKED_GRID_END_MIN];
 
 	let generating = $state(false);
+	let pendingAction = $state<'replace' | 'new' | null>(null);
 	let statusMessage = $state('');
 	let statusError = $state(false);
 	let gridStepMinutes = $state<BlockedGridStep>(60);
@@ -57,6 +58,10 @@
 	type DayRange = { start: number | null; end: number | null };
 	let rowRanges = $state<Record<string, DayRange>>({});
 	const selected = new SvelteSet<string>();
+
+	let generationRun = 0;
+	let generationController: AbortController | null = null;
+	let destroyed = false;
 
 	const gridRows = $derived(blockedGridRows(gridStepMinutes));
 	const rowsPerHour = $derived(Math.max(1, Math.round(60 / gridStepMinutes)));
@@ -318,6 +323,7 @@
 			gridStepMinutes = 60;
 			statusMessage = '';
 			statusError = false;
+			pendingAction = null;
 			activeTerm = activeTermId;
 			loadTermPreferences(activeTerm);
 		}
@@ -333,6 +339,25 @@
 		open = false;
 	}
 
+	function cancelGeneration() {
+		if (!generating) {
+			closeModal();
+			return;
+		}
+		generationRun += 1;
+		generationController?.abort();
+		generationController = null;
+		generating = false;
+		pendingAction = null;
+		statusError = false;
+		statusMessage = '';
+		clearPressTimer();
+		pressEnd();
+		dragValue = null;
+		ignoreClickKey = null;
+		open = false;
+	}
+
 	function changeGridMode(value: string) {
 		const next = Number(value);
 		gridStepMinutes = next === 30 || next === 15 ? next : 60;
@@ -341,10 +366,10 @@
 	}
 
 	function onWindowKeydown(event: KeyboardEvent) {
-		if (open && event.key === 'Escape') {
-			event.preventDefault();
-			closeModal();
-		}
+		if (!open || event.key !== 'Escape') return;
+		event.preventDefault();
+		if (generating) cancelGeneration();
+		else closeModal();
 	}
 
 	async function generate(newPlan: boolean) {
@@ -363,19 +388,27 @@
 					: 'Choose a program and year/semester first.';
 			return;
 		}
+		const run = ++generationRun;
+		const controller = new AbortController();
+		generationController = controller;
 		generating = true;
+		pendingAction = newPlan ? 'new' : 'replace';
 		statusError = false;
 		statusMessage = 'Generating schedule…';
+		let generated = false;
 		try {
 			const rows = await getSchedulerClasses(termId);
+			if (run !== generationRun || destroyed || controller.signal.aborted) return;
 			const result = await generateRandomizedSchedule({
 				termId,
 				rows: rows as ClassMapValue[],
 				programCode,
 				yearKey,
 				customCodes,
-				blockedSlots: normalizeBlockedSlots(selected)
+				blockedSlots: normalizeBlockedSlots(selected),
+				signal: controller.signal
 			});
+			if (run !== generationRun || destroyed || controller.signal.aborted) return;
 			if (!result.ok) {
 				statusError = true;
 				statusMessage = result.message;
@@ -385,6 +418,7 @@
 				newPlan,
 				label: result.entry.label
 			});
+			if (run !== generationRun || destroyed) return;
 			if (!applied) {
 				statusError = true;
 				statusMessage = 'Could not save the generated schedule.';
@@ -404,17 +438,26 @@
 				notes.length ? 'info' : 'success'
 			);
 			ongenerated?.({ label: result.entry.label, sections: result.sections });
-			generating = false;
-			closeModal();
+			generated = true;
 		} catch (error) {
+			if (run !== generationRun || destroyed || controller.signal.aborted) return;
 			statusError = true;
 			statusMessage = error instanceof Error ? error.message : 'Could not generate a schedule.';
 		} finally {
-			generating = false;
+			if (run === generationRun) {
+				if (generationController === controller) generationController = null;
+				generating = false;
+				pendingAction = null;
+				if (generated && !destroyed) closeModal();
+			}
 		}
 	}
 
 	onDestroy(() => {
+		destroyed = true;
+		generationRun += 1;
+		generationController?.abort();
+		generationController = null;
 		clearPressTimer();
 	});
 </script>
@@ -631,7 +674,19 @@
 				</section>
 			</div>
 
-			{#if statusMessage}
+			{#if generating}
+				<div
+					class="create-status create-status--loading"
+					role="status"
+					aria-live="polite"
+					aria-busy="true"
+				>
+					<span class="create-status__label">{statusMessage || 'Generating schedule…'}</span>
+					<span class="create-status__track" aria-hidden="true">
+						<span class="create-status__bar"></span>
+					</span>
+				</div>
+			{:else if statusMessage}
 				<p class="create-status" class:create-status--error={statusError} role="status">
 					{statusMessage}
 				</p>
@@ -641,8 +696,7 @@
 				<button
 					type="button"
 					class="create-btn create-btn--cancel"
-					onclick={closeModal}
-					disabled={generating}
+					onclick={cancelGeneration}
 				>
 					Cancel
 				</button>
@@ -652,7 +706,7 @@
 					disabled={generating || !canGenerate}
 					onclick={() => generate(false)}
 				>
-					Replace this tab
+					{generating && pendingAction === 'replace' ? 'Generating…' : 'Replace this tab'}
 				</button>
 				<button
 					type="button"
@@ -660,7 +714,7 @@
 					disabled={generating || !canGenerate}
 					onclick={() => generate(true)}
 				>
-					{generating ? 'Generating…' : 'New plan tab'}
+					{generating && pendingAction === 'new' ? 'Generating…' : 'New plan tab'}
 				</button>
 			</div>
 		</div>
@@ -1083,6 +1137,66 @@
 		border-color: #fecaca;
 		background: #fef2f2;
 		color: #991b1b;
+	}
+
+	.create-status--loading {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		min-height: 34px;
+		padding: 7px 10px;
+		border-color: #e7cfc9;
+		background: linear-gradient(90deg, #fff8f6, #fffdfc);
+		color: #7b1113;
+		overflow: hidden;
+	}
+
+	.create-status__label {
+		flex: 0 0 auto;
+		font-size: 11px;
+		font-weight: 700;
+		line-height: 1.2;
+		white-space: nowrap;
+	}
+
+	.create-status__track {
+		position: relative;
+		flex: 1 1 auto;
+		min-width: 72px;
+		height: 8px;
+		border-radius: 999px;
+		background: #f1e1df;
+		overflow: hidden;
+	}
+
+	.create-status__bar {
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		left: 0;
+		width: 38%;
+		border-radius: 999px;
+		background: linear-gradient(90deg, #7b1113, #b45309 55%, #7b1113);
+		box-shadow: 0 0 6px rgba(123, 17, 19, 0.35);
+		animation: create-status-flow 1.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+		will-change: transform;
+	}
+
+	@keyframes create-status-flow {
+		from {
+			transform: translateX(-110%);
+		}
+		to {
+			transform: translateX(270%);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.create-status__bar {
+			width: 100%;
+			opacity: 0.55;
+			animation: none;
+		}
 	}
 
 	.create-actions {

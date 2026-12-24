@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from "svelte";
   import LoadingIndicator from "@ui/LoadingIndicator.svelte";
   import MapFilterChips from "@ui/map-chrome/MapFilterChips.svelte";
   import LocateFixed from "@lucide/svelte/icons/locate-fixed";
@@ -84,6 +85,72 @@
   });
 
   const query = $derived(queryStore.inputValue.trim());
+
+  let containerEl = $state<HTMLDivElement | null>(null);
+  let activeIndex = $state(-1);
+  let pendingMove = $state(0);
+  let pendingMoveQuery = '';
+  let renderedQuery = '';
+
+  function getItems(): HTMLElement[] {
+    return [
+      ...(containerEl?.querySelectorAll<HTMLElement>(
+        '[data-suggestion-item="true"]:not([disabled])',
+      ) ?? []),
+    ];
+  }
+
+  function syncActiveDom() {
+    const items = getItems();
+    if (activeIndex >= items.length) {
+      activeIndex = items.length ? items.length - 1 : -1;
+    }
+    items.forEach((item, index) => {
+      if (index === activeIndex) {
+        item.dataset.active = "true";
+      } else {
+        delete item.dataset.active;
+      }
+    });
+  }
+
+  export function clearActive() {
+    activeIndex = -1;
+    for (const item of getItems()) {
+      delete item.dataset.active;
+    }
+  }
+
+  export function moveActive(delta: number) {
+    const stale = query !== renderedQuery;
+    const items = getItems();
+    if (stale || items.length === 0) {
+      if (stale) {
+        pendingMove = delta;
+        pendingMoveQuery = query;
+      }
+      return;
+    }
+    const current =
+      activeIndex >= 0 && activeIndex < items.length ? activeIndex : -1;
+    const next =
+      current === -1
+        ? delta > 0
+          ? 0
+          : items.length - 1
+        : Math.max(0, Math.min(items.length - 1, current + delta));
+    activeIndex = next;
+    items.forEach((item, index) => {
+      if (index === next) {
+        item.dataset.active = "true";
+        if (typeof item.scrollIntoView === "function") {
+          item.scrollIntoView({ block: "nearest" });
+        }
+      } else {
+        delete item.dataset.active;
+      }
+    });
+  }
 
   type AliasHit = { alias: string; value: string; targetType: string };
   type RoomHit = { value: string; fullName?: string | null };
@@ -311,6 +378,12 @@
   let enterTimer: ReturnType<typeof setTimeout> | undefined;
 
   function runEnter() {
+    const items = getItems();
+    const active = activeIndex >= 0 ? items[activeIndex] : undefined;
+    if (active) {
+      active.click();
+      return;
+    }
     const action = enterAction(ranked);
     if (action.kind === "select") selectSuggestion(action.suggestion);
     else if (action.kind === "course") openCourseClasses(action.courseCode);
@@ -319,6 +392,38 @@
       expandedFor = query;
     }
   }
+
+  $effect(() => {
+    const nextQuery = query;
+    activeIndex = -1;
+    if (pendingMoveQuery !== nextQuery) pendingMove = 0;
+    void tick().then(() => {
+      if (query === nextQuery) renderedQuery = nextQuery;
+      syncActiveDom();
+    });
+  });
+
+  $effect(() => {
+    const delta = pendingMove;
+    if (!delta || searching || ranked.length === 0) return;
+    pendingMove = 0;
+    pendingMoveQuery = "";
+    void tick().then(() => {
+      renderedQuery = query;
+      moveActive(delta);
+    });
+  });
+
+  $effect(() => {
+    const currentQuery = query;
+    void ranked;
+    void groups;
+    void searching;
+    void tick().then(() => {
+      if (query === currentQuery) renderedQuery = currentQuery;
+      if (activeIndex !== -1) syncActiveDom();
+    });
+  });
 
   /**
    * Enter in the search box: waits for in-flight sources, then acts. A slow
@@ -392,7 +497,11 @@
 </script>
 
 <div
+  bind:this={containerEl}
   class="suggestions-container search-suggestions"
+  role="listbox"
+  aria-label="Search suggestions"
+  tabindex="-1"
   onmousedown={(event) => event.preventDefault()}
 >
   {#if query === ""}
@@ -401,7 +510,12 @@
         <MapFilterChips />
       </div>
       {#if showYourLocation}
-        <button type="button" class="suggestions-action" onclick={goToMyLocation}>
+        <button
+          type="button"
+          class="suggestions-action"
+          data-suggestion-item="true"
+          onclick={goToMyLocation}
+        >
           <span class="suggestions-action__icon" aria-hidden="true">
             <LocateFixed size={20} />
           </span>
@@ -454,6 +568,7 @@
         <button
           type="button"
           class="suggestions-action suggestions-action--link"
+          data-suggestion-item="true"
           onclick={() => courseCode && openCourseClasses(courseCode)}
         >
           See all {courseCode} classes
@@ -503,6 +618,10 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     contain: layout style;
+  }
+
+  :global(.suggestions-container [data-suggestion-item="true"][data-active="true"]) {
+    background-color: var(--theme-surface-2, hsl(0, 0%, 93%));
   }
 
   @media (max-width: 48rem) {
