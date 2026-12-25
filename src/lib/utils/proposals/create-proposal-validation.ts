@@ -1,6 +1,7 @@
 import type { ProposalCreateType } from '#lib/services/contribution/proposal-action.js';
 import { ORG_CATEGORIES, type OrgCategory } from '#lib/constants/content/categories/org.js';
 import { normalizePlaceCategory } from '#lib/constants/content/categories/place.js';
+import { normalizeEntityName } from '#lib/utils/entity/entity-names.js';
 
 export type BundledRoomDraft = {
 	roomCode: string;
@@ -31,7 +32,7 @@ export function validateBundledRooms(rooms: BundledRoomDraft[], maxRooms = 20): 
 	}
 	const codes = new Set<string>();
 	for (const room of rooms) {
-		const key = room.roomCode.toLowerCase();
+		const key = normalizeEntityName(room.roomCode) || room.roomCode.trim().toLowerCase();
 		if (codes.has(key)) {
 			throw new ProposalValidationError(`This suggestion lists room code ${room.roomCode} twice.`);
 		}
