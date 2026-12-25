@@ -6,10 +6,8 @@
   import Pencil from "@lucide/svelte/icons/pencil";
   import Copy from "@lucide/svelte/icons/copy";
   import Plus from "@lucide/svelte/icons/plus";
-  import Redo2 from "@lucide/svelte/icons/redo-2";
   import Send from "@lucide/svelte/icons/send";
   import Trash2 from "@lucide/svelte/icons/trash-2";
-  import Undo2 from "@lucide/svelte/icons/undo-2";
   import Users from "@lucide/svelte/icons/users";
   import { fly } from "svelte/transition";
   import { trapFocus } from "@lib/focus-trap";
@@ -752,9 +750,33 @@
     </p>
   </details>
 
-  <div class="planner-extension" data-amis-connect data-term={plan?.termId ?? termStore.activeTermId}>
-    <a href={GRADESIM_URL} target="_blank" rel="noopener">Install GradeSim to see professors from your AMIS session.</a>
-    <span>Imported names stay on this device.</span>
+  <div class="planner-top-tools">
+    <div class="planner-extension" data-amis-connect data-term={plan?.termId ?? termStore.activeTermId}>
+      <a href={GRADESIM_URL} target="_blank" rel="noopener">Install GradeSim to see professors from your AMIS session.</a>
+      <span>Imported names stay on this device.</span>
+    </div>
+    <div class="planner-history" aria-label="Planner history">
+      <button
+        type="button"
+        class="planner-history-btn"
+        onclick={undoPlannerChange}
+        disabled={!plannerStore.canUndo}
+        aria-label="Undo last planner change"
+        title="Undo the last planner change (Ctrl+Z)"
+      >
+        Undo (Ctrl + Z)
+      </button>
+      <button
+        type="button"
+        class="planner-history-btn"
+        onclick={redoPlannerChange}
+        disabled={!plannerStore.canRedo}
+        aria-label="Redo last planner change"
+        title="Redo the last undone planner change (Ctrl+Y)"
+      >
+        Redo (Ctrl + Y)
+      </button>
+    </div>
   </div>
 
   <div class="planner-tabs" role="tablist" aria-label="Plans">
@@ -824,28 +846,6 @@
         aria-label="New plan"
       >
         <Plus size={16} aria-hidden="true" />
-      </button>
-    </div>
-    <div class="planner-tab__history">
-      <button
-        type="button"
-        class="planner-tab__tool"
-        onclick={undoPlannerChange}
-        disabled={!plannerStore.canUndo}
-        aria-label="Undo last planner change"
-        title="Undo the last planner change (Ctrl+Z)"
-      >
-        <Undo2 size={16} aria-hidden="true" />
-      </button>
-      <button
-        type="button"
-        class="planner-tab__tool"
-        onclick={redoPlannerChange}
-        disabled={!plannerStore.canRedo}
-        aria-label="Redo last planner change"
-        title="Redo the last undone planner change (Ctrl+Y)"
-      >
-        <Redo2 size={16} aria-hidden="true" />
       </button>
     </div>
   </div>
@@ -1069,8 +1069,64 @@
 </div>
 
 <style>
-  .planner-extension { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.5rem 0.75rem; font-size: 0.8125rem; }
+  .planner-top-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+  }
+
+  .planner-extension {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    min-width: 0;
+    font-size: 0.8125rem;
+  }
+
   .planner-extension a { color: inherit; text-underline-offset: 0.15em; }
+
+  .planner-history {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 0.5rem;
+    margin-left: auto;
+  }
+
+  .planner-history-btn {
+    all: unset;
+    box-sizing: border-box;
+    padding: 0.375rem 0.625rem;
+    border: 1px solid var(--theme-border, hsl(0, 0%, 84%));
+    border-radius: 0.375rem;
+    background: var(--theme-surface, #fff);
+    color: var(--theme-text-2, hsl(0, 0%, 27%));
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 650;
+    line-height: 1.2;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .planner-history-btn:hover:not(:disabled) {
+    border-color: var(--theme-border-strong, hsl(0, 0%, 66%));
+    background: var(--theme-surface-2, hsl(0, 0%, 96%));
+  }
+
+  .planner-history-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .planner-history-btn:focus-visible {
+    outline: 2px solid var(--theme-accent-text, hsl(5, 53%, 32%));
+    outline-offset: 2px;
+  }
   .planner-screen {
     /* Shrinkable (flex 1 1) + min-width 0: the .ui-layer parent is a row flex
        pinned to the viewport, so a shrink-0 child inherits its widest row's
@@ -1528,18 +1584,6 @@
     font-size: 0.8125rem;
     gap: 0.5rem;
     padding-left: 0.5rem;
-  }
-
-  /* Undo/redo live at the far right of the plan tabs row. */
-  .planner-tab__history {
-    display: flex;
-    flex: 0 0 auto;
-    align-self: stretch;
-    align-items: center;
-    gap: 0.5rem;
-    margin-left: auto;
-    padding-left: 0.5rem;
-    padding-right: 0.75rem;
   }
 
   .planner-conflict-badge {
