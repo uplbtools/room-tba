@@ -6,8 +6,10 @@
   import Pencil from "@lucide/svelte/icons/pencil";
   import Copy from "@lucide/svelte/icons/copy";
   import Plus from "@lucide/svelte/icons/plus";
+  import Redo2 from "@lucide/svelte/icons/redo-2";
   import Send from "@lucide/svelte/icons/send";
   import Trash2 from "@lucide/svelte/icons/trash-2";
+  import Undo2 from "@lucide/svelte/icons/undo-2";
   import Users from "@lucide/svelte/icons/users";
   import { fly } from "svelte/transition";
   import { trapFocus } from "@lib/focus-trap";
@@ -228,6 +230,46 @@
       return;
     }
     sidebarStore.changeOpened("map");
+  }
+
+  function undoPlannerChange() {
+    if (plannerStore.undo()) {
+      toastStore.show("Undid the last change", "info");
+    }
+  }
+
+  function redoPlannerChange() {
+    if (plannerStore.redo()) {
+      toastStore.show("Redid the last change", "info");
+    }
+  }
+
+  function isTypingTarget(target: EventTarget | null): boolean {
+    if (!(target instanceof HTMLElement)) return false;
+    const tag = target.tagName.toUpperCase();
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
+    if (target.isContentEditable) return true;
+    return Boolean(
+      target.closest(
+        'input,textarea,select,[contenteditable=""],[contenteditable="true"]',
+      ),
+    );
+  }
+
+  function onHistoryKeydown(event: KeyboardEvent) {
+    if (event.defaultPrevented || event.altKey) return;
+    if (!(event.ctrlKey || event.metaKey)) return;
+    if (isTypingTarget(event.target)) return;
+    const key = event.key.toLowerCase();
+    if (key === "z" && !event.shiftKey) {
+      if (!plannerStore.canUndo || !plannerStore.undo()) return;
+      event.preventDefault();
+      toastStore.show("Undid the last change", "info");
+    } else if (key === "y" || (key === "z" && event.shiftKey)) {
+      if (!plannerStore.canRedo || !plannerStore.redo()) return;
+      event.preventDefault();
+      toastStore.show("Redid the last change", "info");
+    }
   }
 
   function openFriends() {
@@ -556,6 +598,8 @@
   });
 </script>
 
+<svelte:window onkeydown={onHistoryKeydown} />
+
 <div
   bind:this={screenEl}
   class="planner-screen"
@@ -775,7 +819,27 @@
     <div class="planner-tab__tools">
       <button
         type="button"
-        class="planner-tab__tool--new"
+        class="planner-tab__tool"
+        onclick={undoPlannerChange}
+        disabled={!plannerStore.canUndo}
+        aria-label="Undo last planner change"
+        title="Undo the last planner change (Ctrl+Z)"
+      >
+        <Undo2 size={16} aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        class="planner-tab__tool"
+        onclick={redoPlannerChange}
+        disabled={!plannerStore.canRedo}
+        aria-label="Redo last planner change"
+        title="Redo the last undone planner change (Ctrl+Y)"
+      >
+        <Redo2 size={16} aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        class="planner-tab__tool"
         onclick={() => plannerStore.createPlan()}
         aria-label="New plan"
       >
@@ -1424,7 +1488,7 @@
     background: var(--theme-surface, white);
   }
 
-  .planner-tab__tool--new {
+  .planner-tab__tool {
     all: unset;
     box-sizing: border-box;
     display: flex;
@@ -1438,13 +1502,18 @@
     color: inherit;
   }
 
-  .planner-tab__tool--new:hover,
-  .planner-tab__tool--new:focus-visible {
+  .planner-tab__tool:hover:not(:disabled),
+  .planner-tab__tool:focus-visible {
     border-color: hsl(5, 53%, 55%);
     background: var(--theme-accent-soft, hsl(5, 53%, 97%));
   }
 
-  .planner-tab__tool--new:focus-visible {
+  .planner-tab__tool:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .planner-tab__tool:focus-visible {
     outline: 2px solid var(--theme-accent-text, hsl(5, 53%, 32%));
     outline-offset: 1px;
   }
@@ -1808,7 +1877,7 @@
        Only the open plan shows them so the strip still fits several tabs;
        tap a tab first to rename, copy or delete it. */
     .planner-tab__action,
-    .planner-tab__tool--new {
+    .planner-tab__tool {
       width: 2.5rem;
       height: 2.75rem;
     }

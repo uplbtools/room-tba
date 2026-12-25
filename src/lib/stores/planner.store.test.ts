@@ -410,4 +410,150 @@ describe("PlannerStore", () => {
       "My schedule (2)",
     );
   });
+
+  test("undo and redo restore section changes and clear redo on new edits", () => {
+    const store = makeStore();
+    store.addOffering([row({ id: 1, section: "AB", type: "LEC" })]);
+    store.addOffering([
+      row({
+        id: 2,
+        courseCode: "MATH 27",
+        section: "B-2",
+        type: "LEC",
+        schedule: ["T 10:00AM-11:00AM"],
+      }),
+    ]);
+    expect(store.canUndo).toBe(true);
+    expect(store.canRedo).toBe(false);
+
+    expect(store.undo()).toBe(true);
+    expect(store.activePlan?.sections.map((s) => s.courseCode)).toEqual([
+      "CMSC 128",
+    ]);
+    expect(store.canRedo).toBe(true);
+
+    expect(store.redo()).toBe(true);
+    expect(store.activePlan?.sections.map((s) => s.courseCode)).toEqual([
+      "CMSC 128",
+      "MATH 27",
+    ]);
+
+    store.undo();
+    store.addOffering([
+      row({ id: 3, courseCode: "STS 1", section: "C", type: "LEC" }),
+    ]);
+    expect(store.canRedo).toBe(false);
+    expect(store.activePlan?.sections.map((s) => s.courseCode)).toEqual([
+      "CMSC 128",
+      "STS 1",
+    ]);
+  });
+
+  test("metadata refreshes and notes do not create undo entries", () => {
+    const store = makeStore();
+    store.addOffering([row({ id: 1, section: "AB", type: "LEC" })]);
+    expect(store.undoStack).toHaveLength(1);
+
+    store.refreshActivePlan([
+      row({
+        id: 1,
+        section: "AB",
+        type: "LEC",
+        roomCode: "NEW ROOM",
+        courseTitle: "Updated Title",
+      }),
+    ]);
+    expect(store.undoStack).toHaveLength(1);
+    expect(store.activePlan?.sections[0]?.roomCode).toBe("NEW ROOM");
+
+    store.updateSectionNote("CMSC 128", "AB", "LEC", "Dr. Santos");
+    expect(store.undoStack).toHaveLength(1);
+
+    expect(store.undo()).toBe(true);
+    expect(store.activePlan?.sections ?? []).toEqual([]);
+  });
+
+  test("generated schedules undo as one step, including a new plan tab", () => {
+    const store = makeStore();
+    store.addOffering([row({ id: 1, section: "AB", type: "LEC" })]);
+    const originalPlanId = store.activePlan?.id;
+    expect(
+      store.applyGeneratedSchedule(
+        [
+          {
+            courseCode: "MATH 27",
+            section: "B-2",
+            type: "LEC",
+            schedule: ["M 10:00AM-11:00AM"],
+            roomCode: null,
+            courseTitle: null,
+          },
+        ],
+        { newPlan: true, label: "Generated" },
+      ),
+    ).not.toBeNull();
+    expect(store.plansForTerm).toHaveLength(2);
+    expect(store.activePlan?.label).toBe("Generated");
+
+    expect(store.undo()).toBe(true);
+    expect(store.plansForTerm).toHaveLength(1);
+    expect(store.activePlan?.id).toBe(originalPlanId);
+    expect(store.activePlan?.sections.map((s) => s.section)).toEqual(["AB"]);
+
+    expect(store.redo()).toBe(true);
+    expect(store.activePlan?.label).toBe("Generated");
+    expect(store.activePlan?.sections.map((s) => s.courseCode)).toEqual([
+      "MATH 27",
+    ]);
+  });
+
+  test("batch groups several mutations into one undo entry", () => {
+    const store = makeStore();
+    store.addOffering([
+      row({ id: 1, section: "AB", type: "LEC" }),
+      row({
+        id: 2,
+        courseCode: "MATH 27",
+        section: "B-2",
+        type: "LEC",
+        schedule: ["T 10:00AM-11:00AM"],
+      }),
+    ]);
+    store.batch(() => {
+      store.removeCourse("CMSC 128");
+      store.removeCourse("MATH 27");
+    });
+    expect(store.activePlan?.sections).toEqual([]);
+    expect(store.undo()).toBe(true);
+    expect(store.activePlan?.sections).toHaveLength(2);
+  });
+
+  test("undo and redo history survives a new store instance", () => {
+    const store = makeStore();
+    store.addOffering([row({ id: 1, section: "AB", type: "LEC" })]);
+    store.addOffering([
+      row({
+        id: 2,
+        courseCode: "MATH 27",
+        section: "B-2",
+        type: "LEC",
+        schedule: ["T 10:00AM-11:00AM"],
+      }),
+    ]);
+
+    const reloaded = makeStore();
+    expect(reloaded.canUndo).toBe(true);
+    expect(reloaded.undo()).toBe(true);
+    expect(reloaded.activePlan?.sections.map((s) => s.courseCode)).toEqual([
+      "CMSC 128",
+    ]);
+
+    const again = makeStore();
+    expect(again.canRedo).toBe(true);
+    expect(again.redo()).toBe(true);
+    expect(again.activePlan?.sections.map((s) => s.courseCode)).toEqual([
+      "CMSC 128",
+      "MATH 27",
+    ]);
+  });
 });

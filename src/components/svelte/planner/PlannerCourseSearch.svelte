@@ -413,7 +413,9 @@
 
 	function clearEditorSubjects() {
 		if (showingGeneratedEditor) {
-			for (const code of generatedSubjectCodes) plannerStore.removeCourse(code);
+			plannerStore.batch(() => {
+				for (const code of generatedSubjectCodes) plannerStore.removeCourse(code);
+			});
 			customInput = '';
 			enterCustomFromGeneration([], 'Generated schedule cleared. Switched to your own schedule.');
 			return;
