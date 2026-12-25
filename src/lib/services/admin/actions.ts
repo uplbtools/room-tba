@@ -39,6 +39,10 @@ import {
 } from '#lib/server/db/schema.js';
 import type { EventData, PlaceData, Room } from '#lib/utils/types.js';
 import { recordEditorContribution } from '../contribution/contributor-action';
+import {
+	insertUniqueProposalRoom,
+	insertUniqueProposalBuilding
+} from '../contribution/proposal-create-dedup';
 import { changedKeys, classifyContribution } from '#lib/utils/contributors/scoring.js';
 import { EditConflictError } from '../contribution/edit-conflict-error';
 import { getEventById } from '../entity/event';
@@ -478,18 +482,22 @@ export type RoomCreateInput = {
 	photos?: EntityPhoto[];
 };
 
-export async function createRoom(input: RoomCreateInput, editedBy = 'admin'): Promise<Room | null> {
-	const [inserted] = await db
-		.insert(roomsTable)
-		.values({
-			code: input.roomCode.trim(),
-			fullName: input.fullName?.trim() || null,
-			directions: input.directions?.trim() || null,
-			buildingId: input.buildingId ?? null,
-			collegeId: input.collegeId ?? null,
-			divisionId: input.divisionId ?? null
-		})
-		.returning({ id: roomsTable.id });
+export async function createRoom(
+	input: RoomCreateInput,
+	editedBy = 'admin',
+	options: { preventProposalDuplicate?: boolean } = {}
+): Promise<Room | null> {
+	const values = {
+		code: input.roomCode.trim(),
+		fullName: input.fullName?.trim() || null,
+		directions: input.directions?.trim() || null,
+		buildingId: input.buildingId ?? null,
+		collegeId: input.collegeId ?? null,
+		divisionId: input.divisionId ?? null
+	};
+	const [inserted] = options.preventProposalDuplicate
+		? await insertUniqueProposalRoom(values)
+		: await db.insert(roomsTable).values(values).returning({ id: roomsTable.id });
 
 	if (!inserted) return null;
 
@@ -811,21 +819,22 @@ export type BuildingCreateInput = {
 
 export async function createBuilding(
 	input: BuildingCreateInput,
-	editedBy = 'admin'
+	editedBy = 'admin',
+	options: { preventProposalDuplicate?: boolean } = {}
 ): Promise<BuildingAdmin | null> {
 	const photos = normalizePhotoInput(input.photos);
-	const [inserted] = await db
-		.insert(buildingsTable)
-		.values({
-			buildingName: input.buildingName.trim(),
-			lat: input.lat,
-			lon: input.lon,
-			buildingType: input.buildingType ?? 'non-admin',
-			directions: input.directions?.trim() ?? '',
-			photos,
-			imageUrl: photos[0]?.url ?? null
-		})
-		.returning();
+	const values = {
+		buildingName: input.buildingName.trim(),
+		lat: input.lat,
+		lon: input.lon,
+		buildingType: input.buildingType ?? 'non-admin',
+		directions: input.directions?.trim() ?? '',
+		photos,
+		imageUrl: photos[0]?.url ?? null
+	};
+	const [inserted] = options.preventProposalDuplicate
+		? await insertUniqueProposalBuilding(values)
+		: await db.insert(buildingsTable).values(values).returning();
 
 	if (!inserted) return null;
 

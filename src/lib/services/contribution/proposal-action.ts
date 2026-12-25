@@ -31,6 +31,7 @@ import {
 } from '#lib/utils/entity/entity-photos.js';
 import { resolvePhotoAttribution } from './entity-photo';
 import { canWithdrawProposal } from './proposal-access';
+import { ProposalCreateConflictError } from './proposal-create-dedup';
 export { canViewProposalSubmitterDetails, canWithdrawProposal } from './proposal-access';
 import {
 	EditConflictError,
@@ -84,6 +85,7 @@ import { allowEntityScopedProposalMerge } from '#lib/utils/proposals/proposal-me
 import {
 	ProposalValidationError,
 	parseBundledRooms,
+	validateBundledRooms,
 	validateCreateProposalPatch
 } from '#lib/utils/proposals/create-proposal-validation.js';
 
@@ -928,6 +930,7 @@ async function applyProposalPatch(proposal: EditProposalRow, editedBy: string) {
 		switch (entityType) {
 			case 'create_building': {
 				const rooms = parseBundledRooms(patch);
+				validateBundledRooms(rooms);
 				const building = await createBuilding(
 					{
 						buildingName: typeof patch.buildingName === 'string' ? patch.buildingName : '',
@@ -937,7 +940,8 @@ async function applyProposalPatch(proposal: EditProposalRow, editedBy: string) {
 						lon: patch.lon as number,
 						photos: patch.photos as BuildingUpdateInput['photos']
 					},
-					editedBy
+					editedBy,
+					{ preventProposalDuplicate: true }
 				);
 				if (!building) {
 					throw new ProposalActionError('Failed to create building.', 500);
@@ -955,7 +959,8 @@ async function applyProposalPatch(proposal: EditProposalRow, editedBy: string) {
 									attributionProfileUrl: null
 								}))
 							},
-							editedBy
+							editedBy,
+							{ preventProposalDuplicate: true }
 						);
 					}
 				} catch (error) {
@@ -963,6 +968,7 @@ async function applyProposalPatch(proposal: EditProposalRow, editedBy: string) {
 					// orphaned building on the map. Editor history keeps the attempt.
 					await db.delete(roomsTable).where(eq(roomsTable.buildingId, building.id));
 					await db.delete(buildingsTable).where(eq(buildingsTable.id, building.id));
+					if (error instanceof ProposalCreateConflictError) throw error;
 					const reason = error instanceof Error ? error.message : 'unknown error';
 					throw new ProposalActionError(
 						`Failed to create bundled rooms (${reason}); building was rolled back.`,
@@ -994,7 +1000,7 @@ async function applyProposalPatch(proposal: EditProposalRow, editedBy: string) {
 			case 'create_place':
 				return createPlace(patch as PlaceCreateInput, editedBy);
 			case 'create_room':
-				return createRoom(patch as RoomCreateInput, editedBy);
+				return createRoom(patch as RoomCreateInput, editedBy, { preventProposalDuplicate: true });
 			case 'create_event':
 				return createEvent(patch as EventWriteInput, editedBy);
 			case 'create_organization':
@@ -1154,7 +1160,11 @@ export async function approveProposal(id: number, reviewer: SessionUser) {
 				409
 			);
 		}
-		if (err instanceof DuplicateSlugError) {
+		if (
+			err instanceof DuplicateSlugError ||
+			err instanceof ProposalCreateConflictError ||
+			err instanceof ProposalValidationError
+		) {
 			throw new ProposalActionError(err.message, 409);
 		}
 		throw err;
