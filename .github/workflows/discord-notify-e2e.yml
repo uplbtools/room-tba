@@ -7,7 +7,9 @@ on:
   workflow_run:
     workflows:
       - E2E
+      - E2E advisory
       - E2E staging
+      - Staging smoke
     types:
       - completed
 

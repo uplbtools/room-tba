@@ -1,0 +1,39 @@
+---
+import AppRoot from "@ui/AppRoot.svelte";
+import Layout from "@layouts/Layout.astro";
+import {
+  breadcrumbSchema,
+  jsonLd,
+  ogCardPath,
+  webpageSchema,
+  websiteSchema,
+} from "@lib/site";
+
+// Deep link to the Today agenda: /today?term=<crs_id>. Entry.svelte opens the
+// screen on this path; the term comes from ?term via termStore.
+const title = "Today | Room TBA";
+const description =
+  "See your UPLB classes today, tomorrow and the rest of the week in time order, with a link to each room on the campus map.";
+const structuredData = jsonLd(
+  websiteSchema(),
+  webpageSchema({ title, description, path: "/today" }),
+  breadcrumbSchema([
+    { name: "Home", path: "/" },
+    { name: "Today", path: "/today" },
+  ]),
+);
+---
+
+<Layout
+  title={title}
+  description={description}
+  canonicalPath="/today"
+  imagePath={ogCardPath({
+    title: "Today",
+    subtitle: "Your next UPLB classes at a glance",
+    kicker: "Today",
+  })}
+  structuredData={structuredData}
+>
+  <AppRoot client:only="svelte" openToday={true} suppressLandingModal={true} />
+</Layout>

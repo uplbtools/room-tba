@@ -1,0 +1,988 @@
+/* Shared map chrome: toggles, chips, panels, FAB triggers. Uses .app-layout CSS vars.
+   Contrast tokens live in Entry.svelte — warm off-white surfaces and stronger borders/shadows
+   so chrome reads clearly on light map tiles without a full-screen dim overlay. */
+
+:root {
+  --motion-duration-fast: 150ms;
+  --motion-duration-micro: 200ms;
+  --motion-duration-panel: 280ms;
+  --motion-duration-shelf: 260ms;
+  --motion-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --map-chrome-scrollbar-thumb: var(--theme-border, #d4d4d8);
+  --map-chrome-scrollbar-thumb-hover: var(--theme-border-strong, #a1a1aa);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-duration-fast: 0ms;
+    --motion-duration-micro: 0ms;
+    --motion-duration-panel: 0ms;
+    --motion-duration-shelf: 0ms;
+  }
+}
+
+.map-chrome-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--map-chrome-scrollbar-thumb, #d4d4d8) transparent;
+}
+
+.map-chrome-scroll::-webkit-scrollbar {
+  width: 0.5rem;
+  height: 0.5rem;
+}
+
+.map-chrome-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.map-chrome-scroll::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-color: var(
+    --map-chrome-scrollbar-thumb,
+    var(--theme-surface-3, #d4d4d8)
+  );
+  background-clip: content-box;
+}
+
+.map-chrome-scroll:hover::-webkit-scrollbar-thumb {
+  background-color: var(--map-chrome-scrollbar-thumb-hover, #a1a1aa);
+}
+
+.map-chrome-toggle-btn,
+.chrome-toggle-btn {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--map-chrome-toggle-size, 2.75rem);
+  height: var(--map-chrome-toggle-size, 2.75rem);
+  border: 1px solid var(--theme-accent-border, #d8b9ba);
+  border-radius: var(--map-chrome-toggle-radius, 0.625rem);
+  background: var(--theme-accent-soft, #fffafa);
+  color: var(--theme-accent-text, #7b1113);
+  transition:
+    background-color 0.16s,
+    border-color 0.16s;
+}
+
+button.map-chrome-toggle-btn,
+button.chrome-toggle-btn {
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+}
+
+button.map-chrome-toggle-btn:hover,
+button.map-chrome-toggle-btn:focus-visible,
+button.chrome-toggle-btn:hover,
+button.chrome-toggle-btn:focus-visible {
+  border-color: var(--theme-accent-border, #c58f91);
+  background: var(--theme-accent-soft, #fdf3f3);
+}
+
+/* Negative outline-offset: chrome rows / panel bodies clip outward rings. */
+button.map-chrome-toggle-btn:focus-visible,
+button.chrome-toggle-btn:focus-visible {
+  outline: 2px solid var(--theme-accent-text, #7b1113);
+  outline-offset: -2px;
+}
+
+button.map-chrome-toggle-btn[aria-expanded="true"],
+button.chrome-toggle-btn[aria-expanded="true"] {
+  border-color: var(--theme-accent-text, #7b1113);
+  background: var(--theme-accent-fill, #7b1113);
+  color: #fffafa;
+}
+
+.map-chrome-ghost-btn {
+  flex: 0 0 auto;
+  border: none;
+  border-radius: 0.5rem;
+  background: none;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--theme-accent-text, hsl(5, 53%, 32%));
+  cursor: pointer;
+  padding: 0.125rem 0.375rem;
+  white-space: nowrap;
+}
+
+.map-chrome-ghost-btn:hover,
+.map-chrome-ghost-btn:focus-visible {
+  background-color: hsla(0, 0%, 0%, 0.08);
+}
+
+.map-chrome-ghost-btn--muted {
+  color: inherit;
+}
+
+.map-chrome-ghost-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  text-decoration: none;
+  color: inherit;
+  padding: 0.125rem 0.375rem;
+  border-radius: 0.5rem;
+  font: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.map-chrome-ghost-link:hover,
+.map-chrome-ghost-link:focus-visible {
+  background-color: hsla(0, 0%, 0%, 0.1);
+}
+
+.map-chrome-session {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+  flex: 0 1 auto;
+  max-width: 100%;
+}
+
+.map-chrome-session-chip {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 1.5rem;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--theme-green-border, hsl(160, 40%, 72%));
+  border-radius: 999px;
+  background-color: var(--theme-green-soft, hsl(160, 45%, 96%));
+  color: var(--theme-green-text, hsl(160, 84%, 22%));
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.map-chrome-session-expanded {
+  display: flex;
+  flex: 0 0 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  min-width: 0;
+  padding-bottom: 0;
+}
+
+.map-chrome-session-expanded-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--theme-green-text, hsl(160, 84%, 22%));
+}
+
+.map-chrome-session-expanded-label span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.map-chrome-session-expanded :global(.map-chrome-ghost-btn) {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--theme-accent-text, hsl(0, 70%, 38%));
+}
+
+.map-chrome-session-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--theme-text-2, hsl(0, 0%, 32%));
+}
+
+.map-chrome-action-chip {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 1.75rem;
+  padding: 0.3125rem 0.5rem;
+  white-space: nowrap;
+  border: 1px solid var(--theme-accent-border, #c58f91);
+  border-radius: 0.75rem;
+  background: var(--theme-surface, #ffffff);
+  color: var(--theme-accent-text, hsl(5, 65%, 22%));
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  transition:
+    background-color 0.16s,
+    border-color 0.16s,
+    color 0.16s,
+    opacity 0.16s;
+}
+
+.map-chrome-action-chip:hover:not(:disabled) {
+  border-color: var(--theme-accent-border, #c58f91);
+  background: var(--theme-accent-soft, #fdf3f3);
+}
+
+.map-chrome-action-chip:focus-visible {
+  border-color: var(--theme-accent-border, #c58f91);
+  background: var(--theme-accent-soft, #fdf3f3);
+  outline: 2px solid var(--theme-accent-text, #7b1113);
+  outline-offset: -2px;
+}
+
+.map-chrome-action-chip:disabled {
+  cursor: progress;
+  opacity: 0.65;
+}
+
+/* Entity header / list card action rows — one chip look app-wide. */
+.map-chrome-action-chip--toolbar {
+  min-height: 2rem;
+  padding: 0.4375rem 0.625rem;
+}
+
+.map-chrome-action-chip--toolbar:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px #7b1113;
+}
+
+.map-chrome-action-chip--toolbar svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+/* The one filled action on a place sheet (Directions), GMaps-style. */
+.map-chrome-action-chip--primary,
+.map-chrome-action-chip--primary:hover:not(:disabled),
+.map-chrome-action-chip--primary:focus-visible {
+  border-color: var(--theme-accent-text, #7b1113);
+  border-radius: 999px;
+  background: var(--theme-accent-fill, #7b1113);
+  color: #fff;
+}
+
+.map-chrome-action-chip--primary:hover:not(:disabled) {
+  border-color: var(--theme-accent-text, hsl(359, 75%, 22%));
+  background: var(--theme-accent-fill, hsl(359, 75%, 22%));
+}
+
+.map-chrome-action-chip--primary.map-chrome-action-chip--toolbar {
+  min-height: 2.25rem;
+  padding: 0.5rem 0.875rem;
+}
+
+/* Desktop drawer restyles every chip as a white shadow pill (Entry.svelte);
+   the primary action keeps its fill there too (`:root` outranks that
+   component-scoped rule). */
+:root
+  .app-layout.redesign-desktop
+  .drawer-card
+  .map-chrome-action-chip.map-chrome-action-chip--primary,
+:root
+  .app-layout.redesign-desktop
+  .drawer-card
+  .map-chrome-action-chip.map-chrome-action-chip--primary:hover:not(:disabled) {
+  min-height: 2rem;
+  padding: 0.375rem 0.75rem;
+  border-radius: 999px;
+  background: var(--theme-accent-fill, #7b1113);
+  color: #fff;
+  font-weight: 700;
+}
+
+.map-chrome-action-chip--primary:focus-visible {
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 4px #7b1113;
+}
+
+.map-chrome-chip {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 1.75rem;
+  height: 1.75rem;
+  padding: 0 0.625rem;
+  border: 1px solid
+    var(--map-chrome-border, var(--theme-border-strong, hsl(0, 0%, 58%)));
+  border-radius: 999px;
+  background-color: var(
+    --map-chrome-surface,
+    var(--theme-surface-translucent, rgba(255, 255, 255, 0.98))
+  );
+  color: var(--theme-text, hsl(0, 0%, 22%));
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: auto;
+  touch-action: manipulation;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+button.map-chrome-chip:hover:not(:disabled):not(
+  .map-chrome-chip--toggle-active
+):not(.map-chrome-chip--editor-active):not(.map-chrome-chip--filter-selected) {
+  border-color: var(--theme-accent-border, #c58f91);
+  background-color: var(--theme-accent-soft, #fdf3f3);
+}
+
+button.map-chrome-chip:focus-visible {
+  outline: 2px solid var(--theme-accent-text, hsl(5, 53%, 32%));
+  outline-offset: -2px;
+}
+
+button.map-chrome-chip:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.map-chrome-chip--toggle-active {
+  border-color: var(--theme-accent-text, hsl(5, 53%, 32%));
+  background-color: var(--theme-accent-soft, hsl(5, 53%, 96%));
+  color: var(--theme-accent-text, hsl(5, 53%, 22%));
+}
+
+.map-chrome-chip--editor-active {
+  border-color: var(--theme-green-border, hsl(160, 40%, 72%));
+  background-color: var(--theme-green-soft, hsl(160, 45%, 96%));
+  color: var(--theme-green-text, hsl(160, 84%, 22%));
+}
+
+.map-chrome-chip--filter-selected {
+  border-color: var(--theme-accent-text, hsl(5, 53%, 32%));
+  background: var(--theme-accent-fill, hsl(5, 53%, 32%));
+  color: white;
+}
+
+.map-chrome-chip__count {
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 1;
+  opacity: 0.62;
+  font-variant-numeric: tabular-nums;
+}
+
+.map-chrome-chip--filter-selected .map-chrome-chip__count {
+  opacity: 0.82;
+}
+
+.map-chrome-chip__icon {
+  flex-shrink: 0;
+  display: inline-flex;
+}
+
+.map-chrome-chip__icon--all {
+  color: var(--theme-text-2, hsl(0, 0%, 42%));
+}
+
+.map-chrome-chip__icon--building,
+.map-chrome-chip__icon--admin {
+  color: var(--theme-accent-text, hsl(5, 53%, 32%));
+}
+
+.map-chrome-chip__icon--up-dorm {
+  color: var(--theme-blue-text, hsl(170, 50%, 35%));
+}
+
+.map-chrome-chip__icon--non-up-dorm {
+  color: var(--theme-amber-text, hsl(25, 70%, 50%));
+}
+
+.map-chrome-chip__route-color {
+  flex-shrink: 0;
+  display: inline-block;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px hsla(0, 0%, 100%, 0.85);
+}
+
+.map-chrome-chip--filter-selected .map-chrome-chip__route-color {
+  box-shadow: 0 0 0 1px hsla(0, 0%, 100%, 0.65);
+}
+
+.map-chrome-chip--filter-selected .map-chrome-chip__icon {
+  color: currentColor;
+}
+
+/* Settings rows: label on the left, current value or control on the right.
+   One short hint line under a row is the ceiling — longer copy belongs in a
+   title, a <details>, or nowhere. */
+.map-chrome-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.5rem;
+  min-width: 0;
+}
+
+.map-chrome-row__label {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--theme-text, hsl(0, 0%, 22%));
+}
+
+.map-chrome-row__value {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-size: 0.8125rem;
+  line-height: 1.25;
+  color: var(--theme-text, hsl(0, 0%, 30%));
+}
+
+.map-chrome-row__control,
+.map-chrome-row-actions {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.map-chrome-row__control {
+  justify-content: flex-end;
+}
+
+/* Row controls carry a 44px touch target; the bare chips are band-sized. The
+   squarer radius is not cosmetic: a 999px pill at 44px tall with a two-glyph
+   label ("1x", "On") comes out a circle. */
+.map-chrome-row .map-chrome-chip,
+.map-chrome-row .map-chrome-action-chip,
+.map-chrome-row-actions .map-chrome-action-chip {
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+  height: auto;
+  gap: 0.375rem;
+  border-radius: 0.625rem;
+  padding: 0.375rem 0.75rem;
+}
+
+/* Nothing here is busy while disabled (Reset view is off until terrain is on),
+   so the action chip's progress cursor would lie. */
+.map-chrome-row .map-chrome-action-chip:disabled {
+  cursor: default;
+}
+
+.map-chrome-row-hint {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--theme-text-2, hsl(0, 0%, 38%));
+}
+
+.map-chrome-row-hint--warn {
+  color: var(--theme-amber-text, hsl(25, 85%, 28%));
+  font-weight: 600;
+}
+
+.map-chrome-row-hint--ok {
+  color: var(--theme-green-text, hsl(150, 45%, 25%));
+  font-weight: 600;
+}
+
+/* Small print that has to be there: attribution, licence credits. */
+.map-chrome-row-note {
+  margin: 0;
+  font-size: 0.6875rem;
+  line-height: 1.35;
+  color: var(--theme-text-2, hsl(0, 0%, 40%));
+}
+
+/* No invisible ::after tap target here on purpose: #905 removed exactly that
+   pattern from this file after it swallowed the map attribution's own links.
+   The attribution stays a plain inline link until that is redone properly. */
+.map-chrome-row-note a {
+  color: var(--theme-accent-text, hsl(5, 53%, 32%));
+  font-weight: 700;
+}
+
+/* On/off settings are a switch (role="switch" + aria-checked); choices stay
+   segmented chips. The button is the 44px touch target, the track is drawn
+   inside it. */
+.map-chrome-switch {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  flex: 0 0 auto;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.625rem;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.map-chrome-switch::before {
+  content: "";
+  position: absolute;
+  inset: 0.625rem 0;
+  border-radius: 999px;
+  background: var(--theme-border-strong, hsl(0, 0%, 72%));
+  transition: background-color 0.15s ease;
+}
+
+.map-chrome-switch::after {
+  content: "";
+  position: absolute;
+  top: 0.75rem;
+  left: 0.125rem;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  background: var(--theme-surface, white);
+  box-shadow: 0 1px 2px hsla(0, 0%, 0%, 0.3);
+  transition: translate 0.15s ease;
+}
+
+.map-chrome-switch[aria-checked="true"]::before {
+  background: var(--theme-accent-fill, hsl(5, 53%, 32%));
+}
+
+.map-chrome-switch[aria-checked="true"]::after {
+  translate: 1.25rem 0;
+}
+
+.map-chrome-switch:focus-visible {
+  outline: 2px solid var(--theme-accent-text, hsl(5, 53%, 32%));
+  outline-offset: 1px;
+}
+
+.map-chrome-switch:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-chrome-switch::before,
+  .map-chrome-switch::after {
+    transition: none;
+  }
+}
+
+.map-chrome-fab-trigger {
+  display: flex;
+  flex-shrink: 0;
+  /* Was padding-sized, which landed on a 42px box with a 16px icon while every
+     neighbour in the bottom chrome is a 2.75rem box with a 1.125rem icon. Pin
+     to the same tokens as .map-chrome-control-btn--compact so the row reads as
+     one set of controls and the chip keeps a 44px touch target. */
+  width: var(--map-chrome-toggle-size, 2.75rem);
+  height: var(--map-chrome-toggle-size, 2.75rem);
+  padding: 0;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid
+    var(--map-chrome-border-accent, var(--theme-accent-text, hsl(5, 40%, 42%)));
+  border-radius: 50%;
+  background-color: var(
+    --map-chrome-surface,
+    var(--theme-surface-translucent, rgba(255, 255, 255, 0.98))
+  );
+  backdrop-filter: blur(10px);
+  color: var(--theme-accent-text, hsl(5, 53%, 32%));
+  cursor: pointer;
+  box-shadow: var(
+    --map-chrome-fab-shadow,
+    inset 0 0 0 1px hsla(0, 0%, 100%, 0.72),
+    0 2px 6px hsla(0, 0%, 0%, 0.2),
+    0 6px 16px hsla(0, 0%, 0%, 0.14)
+  );
+  transition:
+    background-color 0.2s,
+    border-color 0.2s;
+}
+
+.map-chrome-fab-trigger:hover {
+  background-color: var(--theme-accent-soft, hsl(5 25% 98%));
+  border-color: var(--theme-accent-text, hsl(5, 53%, 32%));
+}
+
+.map-chrome-fab-trigger:focus-visible {
+  outline: 2px solid var(--theme-accent-text, hsl(5, 53%, 32%));
+  outline-offset: 2px;
+}
+
+.map-chrome-fab-trigger[aria-expanded="true"] {
+  border-color: var(--theme-accent-text, hsl(5, 53%, 32%));
+  background-color: var(--theme-accent-fill, hsl(5, 53%, 32%));
+  color: white;
+  box-shadow:
+    inset 0 0 0 1px hsla(0, 0%, 100%, 0.2),
+    0 2px 6px hsla(0, 0%, 0%, 0.18),
+    0 6px 14px hsla(0, 0%, 0%, 0.12);
+}
+
+/* Bottom-chrome + / locate / legend — one size, no pill drift. */
+.map-chrome-control-btn {
+  position: relative;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  border: 1.5px solid
+    var(--map-chrome-border-accent, var(--theme-accent-text, hsl(5, 40%, 42%)));
+  border-radius: 50%;
+  width: 3rem;
+  height: 3rem;
+  background-color: var(
+    --map-chrome-surface,
+    var(--theme-surface-translucent, rgba(255, 255, 255, 0.98))
+  );
+  backdrop-filter: blur(10px);
+  color: var(--theme-accent-text, hsl(5, 53%, 32%));
+  cursor: pointer;
+  font: inherit;
+  line-height: 0;
+  box-shadow: var(
+    --map-chrome-shadow,
+    0 0 0 1px hsla(0, 0%, 0%, 0.18),
+    0 2px 6px hsla(0, 0%, 0%, 0.18),
+    0 8px 20px hsla(0, 0%, 0%, 0.14)
+  );
+  transition:
+    background-color 0.2s,
+    border-color 0.2s;
+}
+
+.map-chrome-control-btn--compact {
+  width: 2.75rem;
+  height: 2.75rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  max-width: 2.75rem;
+  max-height: 2.75rem;
+  border-width: 1px;
+  box-shadow: var(
+    --map-chrome-fab-shadow,
+    inset 0 0 0 1px hsla(0, 0%, 100%, 0.72),
+    0 1px 4px hsla(0, 0%, 0%, 0.16)
+  );
+}
+
+/* One icon size across the bottom chrome controls, whatever `size` prop each
+   component passes — otherwise adjacent buttons drift (Map tools shipped a
+   16px icon beside the legend's 18px one). */
+.map-chrome-control-btn--compact svg,
+.map-chrome-fab-trigger svg {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex-shrink: 0;
+}
+
+.map-chrome-control-btn:hover {
+  background-color: var(--theme-surface, hsl(0, 0%, 99%));
+  border-color: var(--theme-accent-text, hsl(5, 53%, 32%));
+}
+
+.map-chrome-control-btn:focus-visible {
+  outline: 2px solid var(--theme-accent-text, hsl(5, 53%, 32%));
+  outline-offset: 2px;
+}
+
+.map-chrome-control-btn.active,
+.map-chrome-control-btn[aria-expanded="true"] {
+  border-color: var(--theme-accent-text, hsl(5, 53%, 32%));
+  background-color: var(--theme-accent-fill, hsl(5, 53%, 32%));
+  color: white;
+  box-shadow:
+    inset 0 0 0 1px hsla(0, 0%, 100%, 0.2),
+    0 2px 6px hsla(0, 0%, 0%, 0.18),
+    0 6px 14px hsla(0, 0%, 0%, 0.12);
+}
+
+.map-chrome-panel,
+.map-chrome-popover {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  border: 1px solid
+    var(--map-chrome-border, var(--theme-border-strong, hsl(0, 0%, 58%)));
+  border-radius: 0.875rem;
+  background-color: var(
+    --map-chrome-surface,
+    var(--theme-surface-translucent, rgba(255, 255, 255, 0.98))
+  );
+  backdrop-filter: blur(10px);
+  padding: 0.5rem;
+  box-shadow: var(
+    --map-chrome-panel-shadow,
+    0 0 0 1px hsla(0, 0%, 0%, 0.14),
+    0 4px 14px hsla(0, 0%, 0%, 0.2),
+    0 10px 28px hsla(0, 0%, 0%, 0.12)
+  );
+  overflow: visible;
+}
+
+.map-chrome-panel {
+  width: min(20rem, calc(100vw - 1rem));
+  max-height: min(75vh, 28rem);
+  min-width: 0;
+}
+
+/* Map tools flyout — shared width; mobile sizing in Entry.svelte */
+.map-tools-panel {
+  width: min(24rem, calc(100vw - 1rem));
+  /* --tools-panel-max-h is set by MapToolsFlyout to the space below the
+     trigger, so the panel never runs off the bottom of a short viewport; the
+     body scrolls within it. Falls back to the plain viewport cap. */
+  max-height: min(28rem, var(--tools-panel-max-h, 75vh));
+}
+
+.map-tools-panel
+  .map-chrome-accordion-body
+  :global(.map-view-controls.embedded:not(.camera-only)) {
+  width: 100%;
+}
+
+.map-chrome-popover {
+  text-align: left;
+  cursor: default;
+  pointer-events: auto;
+}
+
+.map-chrome-panel-header {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.375rem;
+  padding: 0.125rem 0.25rem;
+  color: var(--theme-text, hsl(0, 0%, 20%));
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.map-chrome-panel-header > span {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.map-chrome-panel-close {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  border: none;
+  border-radius: 0.375rem;
+  background: transparent;
+  color: var(--theme-text-2, hsl(0, 0%, 40%));
+  cursor: pointer;
+  padding: 0;
+}
+
+.map-chrome-panel-close:hover,
+.map-chrome-panel-close:focus-visible {
+  background-color: var(--theme-surface-2, hsl(0, 0%, 95%));
+}
+
+.map-chrome-panel-body {
+  display: flex;
+  min-height: 0;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.25rem;
+  overflow-x: clip;
+  overflow-y: auto;
+  overscroll-behavior-x: none;
+}
+
+.map-chrome-accordion-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  width: 100%;
+  min-height: 1.75rem;
+  padding: 0.25rem 0.375rem;
+  border: none;
+  border-radius: 0.625rem;
+  background: var(--theme-surface, hsl(0, 0%, 97%));
+  color: var(--theme-text, hsl(0, 0%, 20%));
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.map-chrome-accordion-toggle:hover {
+  background: var(--theme-surface-2, hsl(0, 0%, 94%));
+}
+
+.map-chrome-accordion-body {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
+  overflow-y: visible;
+  padding: 0.1875rem 0 0.375rem;
+}
+
+.map-chrome-accordion-body--enter {
+  animation: map-chrome-accordion-in var(--motion-duration-micro)
+    var(--motion-ease-out) both;
+}
+
+@keyframes map-chrome-accordion-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-chrome-accordion-body--enter {
+    animation: none;
+  }
+}
+
+.map-chrome-accordion-body > :global(*) {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.map-chrome-name-field {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.map-chrome-name-field input {
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  border: 1px solid
+    var(--map-chrome-border, var(--theme-accent-border, hsl(5, 25%, 78%)));
+  border-radius: 0.625rem;
+  padding: 0.4375rem 0.625rem;
+  max-width: 8rem;
+  color: var(--theme-text, hsl(0, 0%, 14%));
+  background: var(--map-chrome-surface, var(--theme-surface, #fffafa));
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.map-chrome-name-field input::placeholder {
+  color: var(--theme-text-muted, hsl(0, 0%, 54%));
+}
+
+.map-chrome-name-field input:focus {
+  outline: none;
+  border-color: var(--theme-accent-text, hsl(5, 53%, 42%));
+  box-shadow: inset 0 0 0 2px hsla(5, 53%, 32%, 0.12);
+}
+
+.map-chrome-name-field:not(.map-chrome-name-field--block) input {
+  height: 1.75rem;
+  padding: 0 0.5rem;
+}
+
+.map-chrome-name-field--block {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.3125rem;
+  font-size: 0.8125rem;
+  color: var(--theme-text-2, hsl(0, 0%, 32%));
+}
+
+.map-chrome-name-field--block input {
+  max-width: none;
+}
+
+.map-chrome-name-field label {
+  color: inherit;
+  font-size: inherit;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.map-chrome-popover-line {
+  margin: 0;
+  font-weight: 600;
+  font-size: 0.8125rem;
+  color: var(--theme-text, black);
+}
+
+.map-chrome-popover-sub {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--theme-text-2, hsl(0, 0%, 40%));
+}
+
+.map-chrome-popover-footnote {
+  margin: 0.125rem 0 0;
+  padding-top: 0.375rem;
+  border-top: 1px solid var(--theme-border, hsl(0, 0%, 92%));
+  font-size: 0.6875rem;
+  color: var(--theme-text-muted, hsl(0, 0%, 55%));
+}
+
+.map-chrome-progress {
+  height: 0.5rem;
+  border-radius: 0.5rem;
+  background-color: var(--theme-surface-3, #ddd);
+  overflow: hidden;
+}
+
+.map-chrome-progress__value {
+  height: 100%;
+  background-color: var(--theme-accent-fill, #7b1113);
+  border-radius: 0.5rem;
+  transition: width 0.2s ease;
+}
+
+.map-chrome-progress--lg {
+  height: 0.75rem;
+  position: relative;
+}
+
+.map-chrome-progress--lg .map-chrome-progress__value {
+  position: absolute;
+  top: 0;
+  left: 0;
+}

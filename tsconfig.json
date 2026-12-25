@@ -1,10 +1,36 @@
 {
-	"extends": "$app/tsconfig",
-	"compilerOptions": {
-		"rewriteRelativeImportExtensions": true,
-		"sourceMap": true,
-		"strict": true,
-		"types": ["$app/types", "node"]
-	},
-	"include": ["src", "vite.config.ts", "drizzle.config.ts", "playwright.config.ts"]
+  "extends": "astro/tsconfigs/base",
+  "include": [
+    ".astro/types.d.ts",
+    "src/**/*.ts",
+    "src/**/*.astro",
+    "src/**/*.svelte",
+    "scripts/**/*.ts",
+    "drizzle/**/*.ts",
+    "drizzle.config.ts"
+  ],
+  "exclude": ["dist", "node_modules", ".vercel", "coverage"],
+  "compilerOptions": {
+    "strict": true,
+    "types": ["vite-plugin-pwa/client", "vite-plugin-pwa/info", "svelte"],
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "allowUnusedLabels": false,
+    "noUncheckedSideEffectImports": true,
+    "noFallthroughCasesInSwitch": true,
+    "allowUnreachableCode": false,
+    "noUncheckedIndexedAccess": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "erasableSyntaxOnly": false,
+    "verbatimModuleSyntax": true,
+    "paths": {
+      "@ui/*": ["./src/components/svelte/*"],
+      "@seo/*": ["./src/components/seo/*"],
+      "@constants/*": ["./src/constants/*"],
+      "@lib/*": ["./src/lib/*"],
+      "@drizzle/*": ["./drizzle/*"],
+      "@layouts/*": ["./src/layouts/*"],
+      "@test/*": ["./src/test/*"]
+    }
+  }
 }

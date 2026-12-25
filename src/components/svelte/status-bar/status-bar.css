@@ -1,0 +1,115 @@
+.status-bar {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.5rem;
+  width: 100%;
+  min-width: 0;
+  min-height: 1.75rem;
+  box-sizing: border-box;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.status-bar__badges {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+
+.status-bar__badges .sync-status--inline {
+  border-right: none;
+  padding-right: 0;
+  margin-right: 0;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.status-bar__offline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  box-sizing: border-box;
+  height: 1.75rem;
+  padding: 0 0.625rem;
+  border-radius: 999px;
+  border: 1px solid var(--theme-border, hsl(0, 0%, 82%));
+  background: var(--theme-surface, hsl(0, 0%, 97%));
+  color: var(--theme-text-2, hsl(0, 0%, 38%));
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.15;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.status-bar__directions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.status-bar__directions :global(.map-chrome-progress) {
+  width: min(4.5rem, 22vw);
+  flex: 0 0 auto;
+  height: 0.375rem;
+}
+
+.status-bar__directions-count {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  font-size: 0.75rem;
+  color: var(--theme-text, hsl(0, 0%, 22%));
+}
+
+.status-bar__count-wide {
+  display: inline;
+}
+
+.status-bar__count-narrow {
+  display: none;
+}
+
+.status-bar__nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1875rem;
+  white-space: nowrap;
+}
+
+.status-bar :global(.map-chrome-ghost-link),
+.status-bar :global(.map-chrome-ghost-btn) {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0 0.1875rem;
+}
+
+@media (max-width: 48rem) {
+  .status-bar {
+    gap: 0.375rem;
+  }
+}
+
+@media (max-width: 22rem) {
+  .status-bar__directions :global(.map-chrome-progress) {
+    width: 2.5rem;
+  }
+
+  .status-bar__count-wide {
+    display: none;
+  }
+
+  .status-bar__count-narrow {
+    display: inline;
+  }
+}

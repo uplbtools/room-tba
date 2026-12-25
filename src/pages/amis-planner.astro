@@ -1,0 +1,17 @@
+---
+import AmisPlanner from "@ui/planner/AmisPlanner.svelte";
+import "../styles/font-face.css";
+import "../styles/global.css";
+import { themeCss } from "@lib/theme";
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>Room TBA in AMIS</title>
+    <style is:inline set:html={themeCss}></style>
+  </head>
+  <body><AmisPlanner client:only="svelte" /></body>
+</html>

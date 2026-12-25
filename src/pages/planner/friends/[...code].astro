@@ -1,0 +1,23 @@
+---
+import AppRoot from "@ui/AppRoot.svelte";
+import Layout from "@layouts/Layout.astro";
+import { ogCardPath } from "@lib/site";
+
+// /planner/friends starts a group and /planner/friends/<code> opens one.
+// Entry.svelte reads the path, so the HTML holds nothing about the group.
+export const prerender = false;
+---
+
+<Layout
+  title="Friends schedule | Room TBA"
+  description="See when your group is free this week."
+  canonicalPath="/planner/friends"
+  robots="noindex,nofollow"
+  imagePath={ogCardPath({
+    title: "Friends schedule",
+    subtitle: "See when your group is free this week",
+    kicker: "Planner",
+  })}
+>
+  <AppRoot client:only="svelte" suppressLandingModal={true} />
+</Layout>
