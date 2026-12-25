@@ -73,6 +73,9 @@ test("planner switches a section when a mouse drag ends on its first target move
   const planner = page.getByRole("dialog", { name: "Class Planner" });
   const source = planner.getByRole("button", { name: /ZZZ 1\s+LEC\s+A/i });
   await expect(source).toBeVisible();
+  // The planner body scrolls on phones; bring the block above the fixed
+  // bottom nav before measuring pointer coordinates.
+  await source.scrollIntoViewIfNeeded();
   const sourceBox = await source.boundingBox();
   expect(sourceBox).not.toBeNull();
 

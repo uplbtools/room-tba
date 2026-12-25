@@ -134,6 +134,7 @@
       editMode: mapEditStore.enabled,
       termId: termStore.activeTermId,
       defaultTermId: termStore.defaultTermId,
+      termsLoaded: termStore.loaded,
       screen: isScreenId(sidebarStore.panelOpen) ? sidebarStore.panelOpen : null,
       friendsCode: friendsStore.openCode,
       transitRouteId: jeepneyStore.selectedRouteId,

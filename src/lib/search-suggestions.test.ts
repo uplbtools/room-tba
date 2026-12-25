@@ -150,6 +150,12 @@ describe("normalizeCoursePrefix", () => {
     expect(normalizeCoursePrefix("  cmsc  2 ")).toBe("CMSC 2");
     expect(normalizeCoursePrefix("   ")).toBeNull();
   });
+
+  it("keeps letter-digit-letter tokens like E2E whole", () => {
+    expect(normalizeCoursePrefix("E2E")).toBe("E2E");
+    expect(normalizeCoursePrefix("e2e")).toBe("E2E");
+    expect(normalizeCoursePrefix("E2E 101")).toBe("E2E 101");
+  });
 });
 
 describe("course typo matching", () => {

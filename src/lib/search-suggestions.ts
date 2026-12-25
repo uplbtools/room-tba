@@ -181,7 +181,9 @@ export function normalizeCoursePrefix(query: string): string | null {
     .replace(/[^A-Z0-9]+/g, " ")
     .trim();
   if (!cleaned) return null;
-  const match = /^([A-Z]{1,10})(?:\s*([0-9][0-9A-Z\s]*))?$/.exec(cleaned);
+  // Course subject codes have at least two letters ("CMSC 21", "HK 12").
+  // Do not split identifiers like "E2E" into a fake subject + number ("E 2E").
+  const match = /^([A-Z]{2,10})(?:\s*([0-9][0-9A-Z\s]*))?$/.exec(cleaned);
   if (!match) return cleaned.slice(0, 24);
   const letters = match[1] ?? "";
   const rest = (match[2] ?? "").replace(/\s+/g, "");

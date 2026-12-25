@@ -496,14 +496,7 @@
   }
 </script>
 
-<div
-  bind:this={containerEl}
-  class="suggestions-container search-suggestions"
-  role="listbox"
-  aria-label="Search suggestions"
-  tabindex="-1"
-  onmousedown={(event) => event.preventDefault()}
->
+<div bind:this={containerEl} class="suggestions-container search-suggestions">
   {#if query === ""}
     {#if showShortcuts}
       <div class="suggestions-shortcuts">
