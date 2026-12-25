@@ -51,6 +51,8 @@ export type EntityUrlSyncSnapshot = RoutableQueryState & {
   editMode: boolean;
   termId: number | null;
   defaultTermId: number | null;
+  /** False while the term list is still loading; never rewrite ?term away yet. */
+  termsLoaded?: boolean;
   screen: ScreenId | null;
   /** The friends group on screen, part of its path. */
   friendsCode?: string | null;
@@ -384,6 +386,15 @@ export function createEntityUrlSync(context: EntityUrlSyncContext) {
 
   function syncFromQuery(snapshot: EntityUrlSyncSnapshot) {
     if (!initialized || applyingFromHistory || snapshot.editMode) return;
+    // The term list loads after mount. Before it is ready, null term ids would
+    // look like "no term" and rewrite /planner?term=1252 to /planner, losing
+    // the deep-linked term before TermStore reads window.location.search.
+    if (
+      snapshot.termsLoaded === false &&
+      parseTermIdFromSearch(window.location.search) !== null
+    ) {
+      return;
+    }
     if (snapshot.type === "result" && snapshot.category !== null) {
       // A result (hydrated or picked) supersedes the boot path.
       pendingPath = null;

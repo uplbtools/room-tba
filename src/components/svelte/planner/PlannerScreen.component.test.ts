@@ -42,6 +42,7 @@ describe("PlannerScreen", () => {
     termStore.activeTermId = 1252;
     plannerStore.plans = [];
     plannerStore.activePlanIdByTerm = {};
+    plannerStore.resetHistory();
     vi.mocked(fetch).mockClear();
   });
 
@@ -339,5 +340,237 @@ describe("PlannerScreen", () => {
     await vi.waitFor(() => {
       expect(document.querySelectorAll("[data-ghost]")).toHaveLength(0);
     });
+  });
+
+  test("Apply to AMIS opens the confirmation dialog and posts the plan payload", async () => {
+    plannerStore.addOffering([
+      row({ id: 1, section: "AB", type: "LEC" }),
+      row({
+        id: 2,
+        section: "AB-1L",
+        type: "LAB",
+        schedule: ["F 01:00PM-04:00PM"],
+      }),
+    ]);
+    plannerStore.addOffering([
+      row({
+        id: 3,
+        courseCode: "MATH 27",
+        section: "B-2",
+        type: "LEC",
+        schedule: ["M 10:00AM-11:00AM"],
+      }),
+    ]);
+    const stale = plannerStore.activePlan?.sections.find(
+      (section) => section.courseCode === "MATH 27",
+    );
+    if (stale) stale.stale = true;
+    render(PlannerScreen);
+
+    const postMessage = vi
+      .spyOn(window, "postMessage")
+      .mockImplementation(() => {});
+    try {
+      const apply = screen.getByRole("button", { name: "Apply to AMIS" });
+      expect(apply).toBeEnabled();
+      await fireEvent.click(apply);
+
+      const dialog = screen.getByRole("alertdialog");
+      expect(dialog).toHaveTextContent("Apply Schedule to AMIS?");
+      expect(dialog).toHaveTextContent(
+        "Continuing will remove your current AMIS schedule/bookmarked courses and replace it with the applied planner schedule.",
+      );
+      expect(postMessage).not.toHaveBeenCalled();
+
+      await fireEvent.click(
+        screen.getByRole("button", { name: "Yes, Continue" }),
+      );
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+      expect(postMessage).toHaveBeenCalledTimes(1);
+      const call = postMessage.mock.calls[0];
+      expect(call).toBeDefined();
+      if (!call) return;
+      const [message, origin] = call;
+      expect(origin).toBe(window.location.origin);
+      expect(message).toMatchObject({
+        type: "ROOM_TBA_APPLY_AMIS",
+        payload: {
+          active: true,
+          status: "applying",
+          term: 1252,
+          courses: [
+            {
+              courseCode: "CMSC 128",
+              lectureSection: "AB",
+              childSection: "AB-1L",
+              sections: ["AB", "AB-1L"],
+            },
+          ],
+        },
+      });
+    } finally {
+      postMessage.mockRestore();
+    }
+  });
+
+  test("Apply to AMIS cancel closes the confirmation without posting", async () => {
+    plannerStore.addOffering([row({})]);
+    render(PlannerScreen);
+    const postMessage = vi
+      .spyOn(window, "postMessage")
+      .mockImplementation(() => {});
+    try {
+      await fireEvent.click(
+        screen.getByRole("button", { name: "Apply to AMIS" }),
+      );
+      expect(screen.getByRole("alertdialog")).toBeVisible();
+      await fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+      expect(postMessage).not.toHaveBeenCalled();
+    } finally {
+      postMessage.mockRestore();
+    }
+  });
+
+  test("Apply to AMIS warns about conflicts and never posts a conflicting plan", async () => {
+    plannerStore.addOffering([row({})]);
+    plannerStore.addOffering([
+      row({
+        id: 5,
+        courseCode: "MATH 27",
+        section: "B-2",
+        schedule: ["M 07:30AM-08:30AM"],
+      }),
+    ]);
+    render(PlannerScreen);
+    const postMessage = vi
+      .spyOn(window, "postMessage")
+      .mockImplementation(() => {});
+    try {
+      await fireEvent.click(
+        screen.getByRole("button", { name: "Apply to AMIS" }),
+      );
+      const dialog = screen.getByRole("alertdialog");
+      expect(dialog).toHaveTextContent("Schedule needs attention");
+      expect(dialog).toHaveTextContent(
+        "CMSC 128 AB-1L overlaps MATH 27 B-2 in your planner on Mon",
+      );
+      expect(dialog).toHaveTextContent(
+        "Create a valid, non-conflicting planner schedule before applying.",
+      );
+      expect(
+        screen.queryByRole("button", { name: "Yes, Continue" }),
+      ).toBeNull();
+      expect(postMessage).not.toHaveBeenCalled();
+      await fireEvent.click(screen.getByRole("button", { name: "Close" }));
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+    } finally {
+      postMessage.mockRestore();
+    }
+  });
+
+  test("separates HK 12 activities into their own groups and removes only that one", async () => {
+    plannerStore.addOffering([
+      row({
+        id: 11,
+        courseCode: "HK 12",
+        section: "BC1",
+        type: "LAB",
+        schedule: ["F 09:00AM-11:00AM"],
+        roomCode: "SWIMMING POOL",
+        courseTitle: "Human Kinetics Activities (SWIMMING (MALE))",
+      }),
+    ]);
+    plannerStore.addOffering([
+      row({
+        id: 12,
+        courseCode: "HK 12",
+        section: "TU7",
+        type: "LAB",
+        schedule: ["Th 09:00AM-11:00AM"],
+        roomCode: "BASKETBALL COURT",
+        courseTitle: "Human Kinetics Activities (HANDBALL (FEMALE))",
+      }),
+    ]);
+    render(PlannerScreen);
+
+    expect(document.querySelectorAll(".planner-offering")).toHaveLength(2);
+    expect(
+      screen.getByText("Human Kinetics Activities (SWIMMING (MALE))"),
+    ).toBeVisible();
+    expect(
+      screen.getByText("Human Kinetics Activities (HANDBALL (FEMALE))"),
+    ).toBeVisible();
+    const removeButtons = [
+      ...document.querySelectorAll<HTMLButtonElement>(
+        ".planner-offering__remove",
+      ),
+    ];
+    expect(removeButtons).toHaveLength(2);
+    await fireEvent.click(removeButtons[0]!);
+    expect(plannerStore.activePlan?.sections.map((s) => s.section)).toEqual([
+      "TU7",
+    ]);
+  });
+
+  test("Apply to AMIS stays disabled until the plan has a non-stale section", async () => {
+    plannerStore.ensurePlanForActiveTerm();
+    render(PlannerScreen);
+    expect(
+      screen.getByRole("button", { name: "Apply to AMIS" }),
+    ).toBeDisabled();
+  });
+
+  test("Undo and Redo buttons restore the planner state", async () => {
+    plannerStore.addOffering([row({ id: 1, section: "AB", type: "LEC" })]);
+    render(PlannerScreen);
+    const undo = screen.getByRole("button", {
+      name: "Undo last planner change",
+    });
+    const redo = screen.getByRole("button", {
+      name: "Redo last planner change",
+    });
+    expect(undo).toBeEnabled();
+    expect(redo).toBeDisabled();
+
+    await fireEvent.click(undo);
+    expect(plannerStore.activePlan?.sections ?? []).toEqual([]);
+    expect(undo).toBeDisabled();
+    expect(redo).toBeEnabled();
+
+    await fireEvent.click(redo);
+    expect(plannerStore.activePlan?.sections).toHaveLength(1);
+    expect(undo).toBeEnabled();
+    expect(redo).toBeDisabled();
+  });
+
+  test("Ctrl+Z and Ctrl+Y undo and redo, but not while typing", async () => {
+    plannerStore.addOffering([row({ id: 1, section: "AB", type: "LEC" })]);
+    plannerStore.addOffering([
+      row({
+        id: 2,
+        courseCode: "MATH 27",
+        section: "B-2",
+        type: "LEC",
+        schedule: ["T 10:00AM-11:00AM"],
+      }),
+    ]);
+    render(PlannerScreen);
+    const search = screen.getByPlaceholderText(
+      /Search courses/i,
+    ) as HTMLInputElement;
+
+    await fireEvent.keyDown(search, { key: "z", ctrlKey: true });
+    expect(plannerStore.activePlan?.sections).toHaveLength(2);
+
+    await fireEvent.keyDown(window, { key: "z", ctrlKey: true });
+    expect(plannerStore.activePlan?.sections.map((s) => s.courseCode)).toEqual(
+      ["CMSC 128"],
+    );
+
+    await fireEvent.keyDown(window, { key: "y", ctrlKey: true });
+    expect(plannerStore.activePlan?.sections.map((s) => s.courseCode)).toEqual(
+      ["CMSC 128", "MATH 27"],
+    );
   });
 });

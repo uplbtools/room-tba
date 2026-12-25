@@ -12,6 +12,14 @@
   export function pressEnter() {
     suggestions?.handleEnter();
   }
+
+  export function pressArrow(direction: 1 | -1) {
+    suggestions?.moveActive(direction);
+  }
+
+  export function clearActive() {
+    suggestions?.clearActive();
+  }
 </script>
 
 <AppContextTestShell {data}>

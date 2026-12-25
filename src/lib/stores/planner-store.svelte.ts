@@ -12,7 +12,7 @@ import {
 import { sectionNaturalKey } from "../planner/types.js";
 import type { PlannedSection, PlannerPlan } from "../planner/types.js";
 import type { ClassMapValue } from "@lib/types";
-import { PLANNER_LS_KEY } from "./store-types.js";
+import { PLANNER_HISTORY_LS_KEY, PLANNER_LS_KEY } from "./store-types.js";
 
 function rowToPlannedSection(row: ClassMapValue): PlannedSection | null {
   if (!row.courseCode || !row.section || !row.type) return null;
@@ -32,11 +32,112 @@ function normalizeTitle(title: string | null | undefined): string | null {
   return t ? t : null;
 }
 
+const MAX_HK_ENTRIES = 2;
+
+function normalizeHkCode(value: string | null | undefined): string {
+  return String(value ?? "")
+    .trim()
+    .replace(/\s+/g, " ")
+    .toUpperCase();
+}
+
+function isHkCourse(code: string | null | undefined): boolean {
+  return /^HK(?:\s|$)/.test(normalizeHkCode(code));
+}
+
+function hkEntryKeys(
+  sections: { courseCode?: string | null; section?: string | null }[],
+) {
+  const keys = new Set<string>();
+  for (const section of sections) {
+    if (!isHkCourse(section.courseCode)) continue;
+    const code = normalizeHkCode(section.courseCode);
+    const name = normalizeHkCode(section.section);
+    if (code && name) keys.add(`${code}::${name}`);
+  }
+  return keys;
+}
+
+function hkLimitExceededAfter(
+  baseSections: { courseCode?: string | null; section?: string | null }[],
+  rows: { courseCode?: string | null; section?: string | null }[],
+): boolean {
+  const keys = hkEntryKeys(baseSections);
+  for (const row of rows) {
+    if (!isHkCourse(row.courseCode)) continue;
+    const code = normalizeHkCode(row.courseCode);
+    const name = normalizeHkCode(row.section);
+    if (code && name) keys.add(`${code}::${name}`);
+  }
+  return keys.size > MAX_HK_ENTRIES;
+}
+
+// ---- Planner undo/redo (ported from GradeSim's planner history) ------------
+// Snapshots are the serialized `room-tba-planner` localStorage value. Plan
+// structure changes (sections added/removed/swapped/generated) become undo
+// entries; metadata refreshes (schedule/room/title/stale), notes, tab picks
+// and plan renames follow the latest snapshot silently.
+const HISTORY_LIMIT = 50;
+
+function normalizeHistoryText(value: string | null | undefined): string {
+  return String(value ?? "")
+    .trim()
+    .replace(/\s+/g, " ")
+    .toUpperCase();
+}
+
+function compactHistoryKey(value: string | null | undefined): string {
+  return normalizeHistoryText(value).replace(/[^A-Z0-9]/g, "");
+}
+
+export function plannerStructureSignature(raw: string | null): string {
+  if (raw == null) return "";
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return String(raw);
+  }
+  if (!parsed || typeof parsed !== "object") return String(raw);
+  const plans = (parsed as { plans?: unknown }).plans;
+  if (!Array.isArray(plans)) return String(raw);
+  return plans
+    .filter(
+      (plan): plan is PlannerPlan =>
+        !!plan &&
+        typeof plan === "object" &&
+        Array.isArray((plan as PlannerPlan).sections) &&
+        (plan as PlannerPlan).sections.some(
+          (section) => section && typeof section === "object",
+        ),
+    )
+    .map((plan) => {
+      const term = String(plan.termId ?? "");
+      const sections = plan.sections
+        .filter((section) => section && typeof section === "object")
+        .map((section) => {
+          const code = normalizeHistoryText(section.courseCode);
+          return `${code}|${compactHistoryKey(section.section)}|${normalizeHistoryText(section.type || "LEC")}`;
+        });
+      return `${String(plan.id ?? "")}@${term}:${sections.join(",")}`;
+    })
+    .join("||");
+}
+
 export class PlannerStore {
   plans = $state<PlannerPlan[]>([]);
   activePlanIdByTerm = $state<Record<string, string>>({});
   onChange: (() => void) | null = null;
+  undoStack = $state<string[]>([]);
+  redoStack = $state<string[]>([]);
+  canUndo = $derived(this.undoStack.length > 0);
+  canRedo = $derived(this.redoStack.length > 0);
   private _hydrated = false;
+  private _historyReady = false;
+  private _lastSnapshot: string | null = null;
+  private _batchDepth = 0;
+  private _batchStart: string | null = null;
+  private _latestBatchRaw: string | null = null;
 
   constructor(private getActiveTermId: () => number | null) {}
 
@@ -73,25 +174,188 @@ export class PlannerStore {
     const state = parsePlanner(localStorage.getItem(PLANNER_LS_KEY));
     this.plans = state.plans;
     this.activePlanIdByTerm = state.activePlanIdByTerm;
+    this.#loadHistory();
   };
+
+  #snapshot = (): string =>
+    serializePlanner({
+      plans: this.plans,
+      activePlanIdByTerm: this.activePlanIdByTerm,
+    });
+
+  #loadHistory = () => {
+    const current = this.#snapshot();
+    let saved: unknown = null;
+    try {
+      const raw = localStorage.getItem(PLANNER_HISTORY_LS_KEY);
+      if (raw) saved = JSON.parse(raw);
+    } catch {
+      // History is optional; a corrupt record starts fresh.
+    }
+    const data =
+      saved && typeof saved === "object"
+        ? (saved as { undo?: unknown; redo?: unknown; last?: unknown })
+        : null;
+    const readStack = (value: unknown): string[] =>
+      Array.isArray(value)
+        ? value
+            .filter((entry): entry is string => typeof entry === "string")
+            .slice(-HISTORY_LIMIT)
+        : [];
+    let undo = readStack(data?.undo);
+    let redo = readStack(data?.redo);
+    let last = typeof data?.last === "string" ? data.last : null;
+    if (last === null || last !== current) {
+      if (
+        last !== null &&
+        plannerStructureSignature(last) === plannerStructureSignature(current)
+      ) {
+        // Metadata-only difference (schedule/room/title refresh): follow it.
+        last = current;
+      } else {
+        // No saved history or the plan changed outside this history: start
+        // clean instead of offering an undo across an unrelated state.
+        last = current;
+        undo = [];
+        redo = [];
+      }
+    }
+    this.undoStack = undo;
+    this.redoStack = redo;
+    this._lastSnapshot = last;
+    this._historyReady = true;
+    this.#saveHistory();
+  };
+
+  #saveHistory = () => {
+    try {
+      localStorage.setItem(
+        PLANNER_HISTORY_LS_KEY,
+        JSON.stringify({
+          undo: this.undoStack,
+          redo: this.redoStack,
+          last: this._lastSnapshot,
+        }),
+      );
+    } catch {
+      // History is optional (private mode/quota); planner still works.
+    }
+  };
+
+  #recordHistory = (raw: string) => {
+    if (!this._historyReady) {
+      this._historyReady = true;
+      this._lastSnapshot = raw;
+      this.#saveHistory();
+      return;
+    }
+    if (raw === this._lastSnapshot) return;
+    const previous = this._lastSnapshot;
+    if (
+      previous !== null &&
+      plannerStructureSignature(previous) === plannerStructureSignature(raw)
+    ) {
+      this._lastSnapshot = raw;
+      this.#saveHistory();
+      return;
+    }
+    if (previous !== null) {
+      this.undoStack = [...this.undoStack, previous].slice(-HISTORY_LIMIT);
+    }
+    this.redoStack = [];
+    this._lastSnapshot = raw;
+    this.#saveHistory();
+  };
+
+  /** Reset history to the current plans (e.g. account sync or tests). */
+  resetHistory = () => {
+    this.undoStack = [];
+    this.redoStack = [];
+    this._lastSnapshot = this.#snapshot();
+    this._historyReady = true;
+    this.#saveHistory();
+  };
+
+  /**
+   * Group several synchronous planner mutations (e.g. clearing generated
+   * subjects) into one undo entry.
+   */
+  batch = <T>(fn: () => T): T => {
+    if (this._batchDepth === 0) {
+      this._batchStart = this._lastSnapshot;
+      this._latestBatchRaw = null;
+    }
+    this._batchDepth += 1;
+    try {
+      return fn();
+    } finally {
+      this._batchDepth -= 1;
+      if (this._batchDepth === 0) {
+        const start = this._batchStart;
+        const end = this._latestBatchRaw;
+        this._batchStart = null;
+        this._latestBatchRaw = null;
+        if (start !== null && end !== null && end !== this._lastSnapshot) {
+          this.#recordHistory(end);
+        }
+      }
+    }
+  };
+
+  private stepHistory(direction: "undo" | "redo"): boolean {
+    if (this._batchDepth > 0) return false;
+    const source = direction === "undo" ? this.undoStack : this.redoStack;
+    if (source.length === 0) return false;
+    const current = this._lastSnapshot ?? this.#snapshot();
+    const next = source[source.length - 1];
+    if (next === undefined) return false;
+    const state = parsePlanner(next);
+    if (direction === "undo") {
+      this.undoStack = this.undoStack.slice(0, -1);
+      this.redoStack = [...this.redoStack, current].slice(-HISTORY_LIMIT);
+    } else {
+      this.redoStack = this.redoStack.slice(0, -1);
+      this.undoStack = [...this.undoStack, current].slice(-HISTORY_LIMIT);
+    }
+    this.plans = state.plans;
+    this.activePlanIdByTerm = state.activePlanIdByTerm;
+    const restored = this.#snapshot();
+    this._lastSnapshot = restored;
+    try {
+      localStorage.setItem(PLANNER_LS_KEY, restored);
+    } catch {
+      // localStorage may be unavailable; the restored state still lives here.
+    }
+    this.#saveHistory();
+    this.#pushToAccount();
+    this.onChange?.();
+    return true;
+  }
+
+  undo = (): boolean => this.stepHistory("undo");
+
+  redo = (): boolean => this.stepHistory("redo");
 
   /** Add every LEC/LAB row of one offering group. Rows without a natural key are skipped. */
   addOffering = (rows: ClassMapValue[]) => {
     const sections = rows
       .map(rowToPlannedSection)
       .filter((s): s is PlannedSection => s !== null);
-    if (sections.length === 0) return;
+    if (sections.length === 0) return false;
     const termId = rows[0].termId ?? this.activeTermId;
-    if (termId == null) return;
+    if (termId == null) return false;
 
     const plan = this.ensurePlanForTerm(termId);
     const existing = new Set(plan.sections.map(sectionNaturalKey));
-    for (const section of sections) {
-      if (!existing.has(sectionNaturalKey(section))) {
-        plan.sections.push(section);
-      }
+    const additions = sections.filter(
+      (section) => !existing.has(sectionNaturalKey(section)),
+    );
+    if (hkLimitExceededAfter(plan.sections, additions)) return false;
+    for (const section of additions) {
+      plan.sections.push(section);
     }
     this.persist();
+    return true;
   };
 
   removeSections = (rows: ClassMapValue[]) => {
@@ -110,6 +374,17 @@ export class PlannerStore {
     this.persist();
   };
 
+  removeCourse = (courseCode: string) => {
+    const plan = this.activePlan;
+    if (!plan) return;
+    const code = courseCode.trim().toUpperCase();
+    if (!code) return;
+    plan.sections = plan.sections.filter(
+      (section) => section.courseCode.trim().toUpperCase() !== code,
+    );
+    this.persist();
+  };
+
   /**
    * Swap a course to another section: drop the planned rows of the same
    * course, add the new offering. "Same course" means same code and same
@@ -117,22 +392,69 @@ export class PlannerStore {
    * Aerobic Dance), and students take more than one in a term, so picking a
    * second activity must add it, not replace the first.
    */
-  replaceCourse = (courseCode: string, rows: ClassMapValue[]) => {
+  replaceCourse = (courseCode: string, rows: ClassMapValue[]): boolean => {
+    if (rows.length === 0) return false;
     // Only prune when a plan already exists; addOffering lazily creates the
     // plan for the term, so the first add (no active plan yet) must not bail.
     const plan = this.activePlan;
     if (plan) {
       const title = normalizeTitle(rows[0]?.courseTitle);
-      plan.sections = plan.sections.filter(
+      const remaining = plan.sections.filter(
         (s) =>
           s.courseCode !== courseCode ||
           (title !== null &&
             normalizeTitle(s.courseTitle) !== null &&
             normalizeTitle(s.courseTitle) !== title),
       );
+      if (hkLimitExceededAfter(remaining, rows)) return false;
+      plan.sections = remaining;
+    } else if (hkLimitExceededAfter([], rows)) {
+      return false;
     }
     this.addOffering(rows);
     this.persist();
+    return true;
+  };
+
+  /**
+   * Swap the offering a dragged block belongs to onto another section of the
+   * same course (drag-and-drop). Removes only the dragged unit; other HK 12
+   * activities stay, and an already-planned target is replaced rather than
+   * duplicated.
+   */
+  swapCourseSection = (
+    courseCode: string,
+    fromSection: string,
+    rows: ClassMapValue[],
+  ): boolean => {
+    const plan = this.activePlan;
+    if (!plan) return false;
+    const code = courseCode.trim().toUpperCase();
+    const from = fromSection.trim().toUpperCase();
+    if (!code || !from || rows.length === 0) return false;
+    const targetTitle = normalizeTitle(rows[0]?.courseTitle);
+    const sameCourse = plan.sections.filter(
+      (s) => s.courseCode.trim().toUpperCase() === code,
+    );
+    const planned = sameCourse.map((s) => s.section);
+    const unitOf = (section: string) =>
+      resolveParentLecture({ section }, planned) ??
+      parentLectureSection({ section }) ??
+      section;
+    const sourceUnit = unitOf(from);
+    const remaining = plan.sections.filter((s) => {
+      if (s.courseCode.trim().toUpperCase() !== code) return true;
+      if (unitOf(s.section) === sourceUnit) return false;
+      if (targetTitle && normalizeTitle(s.courseTitle) === targetTitle) {
+        return false;
+      }
+      return true;
+    });
+    if (hkLimitExceededAfter(remaining, rows)) return false;
+    plan.sections = remaining;
+    this.addOffering(rows);
+    this.persist();
+    return true;
   };
 
   removeOffering = (courseCode: string, section: string) => {
@@ -183,6 +505,31 @@ export class PlannerStore {
     this.selectPlan(plan.id);
     return plan;
   };
+
+  /** Replace the active plan with a generated schedule, or put it in a fresh plan tab. */
+  applyGeneratedSchedule = (
+    sections: PlannedSection[],
+    { newPlan = false, label = "" }: { newPlan?: boolean; label?: string } = {},
+  ): PlannerPlan | null =>
+    this.batch(() => {
+      let plan = newPlan ? this.createPlan() : this.activePlan;
+      if (newPlan && !plan) return null;
+      if (!plan) plan = this.createPlan();
+      if (!plan) return null;
+      // `createPlan()` hands back the raw object; mutate the reactive array's
+      // proxy so the saved plan and the UI stay in sync.
+      plan = this.plans.find((item) => item.id === plan?.id) ?? plan;
+      plan.sections = sections.map((section) => ({
+        ...section,
+        schedule: [...(section.schedule ?? [])],
+      }));
+      const trimmed = label.trim();
+      if (newPlan && trimmed) {
+        plan.label = this.uniqueLabel(trimmed, plan.termId, plan.id);
+      }
+      this.persist();
+      return plan;
+    });
 
   /**
    * Keep the active term from hitting an empty plan list (incomprehensible UI).
@@ -323,17 +670,20 @@ export class PlannerStore {
   }
 
   private persist() {
+    const raw = serializePlanner({
+      plans: this.plans,
+      activePlanIdByTerm: this.activePlanIdByTerm,
+    });
     try {
-      localStorage.setItem(
-        PLANNER_LS_KEY,
-        serializePlanner({
-          plans: this.plans,
-          activePlanIdByTerm: this.activePlanIdByTerm,
-        }),
-      );
+      localStorage.setItem(PLANNER_LS_KEY, raw);
     } catch {
       // localStorage may be unavailable (private mode); plan still works
       // for the current session.
+    }
+    if (this._batchDepth > 0) {
+      this._latestBatchRaw = raw;
+    } else {
+      this.#recordHistory(raw);
     }
     this.#pushToAccount();
     this.onChange?.();
@@ -376,6 +726,8 @@ export class PlannerStore {
       );
       this.plans = merged.plans;
       this.activePlanIdByTerm = merged.activePlanIdByTerm;
+      // A merged account snapshot is not a user edit; start history fresh.
+      this.resetHistory();
       // Writes local cache and pushes the merged union back to the account.
       this.persist();
     } catch {
