@@ -75,7 +75,7 @@
       onclick={dismiss}
     ></button>
     <div
-      class="crib-dialog"
+      class="crib-dialog" data-site={activeTab}
       role="dialog"
       aria-modal="true"
       aria-labelledby="rtba-crib-overlay-title"
@@ -83,12 +83,12 @@
     >
       <div class="crib-media">
         <img
-          src={activeTab === "crib" ? "/crib-pond.webp" : "/mc-hosting.webp"}
+          src={activeTab === "crib" ? "/crib/spawn.webp" : "/mc-hosting.webp"}
           alt={activeTab === "crib"
-            ? "The Crib Minecraft lantern pond at dusk"
-            : "HearthCraft Minecraft server world hosted by Stimmie"}
-          width="640"
-          height="360"
+            ? "The Crib spawn"
+            : "Forest canopy"}
+          width="900"
+          height="391"
         />
         <button
           type="button"
@@ -138,10 +138,7 @@
             aria-labelledby="rtba-crib-tab-server"
           >
             <h2 id="rtba-crib-overlay-title">Play Minecraft on The Crib</h2>
-            <p>
-              Bring your friends and build a home. Java and Bedrock players can
-              join.
-            </p>
+            <p>Join with Minecraft Java or Bedrock Edition.</p>
 
             <div class="crib-info-row">
               <span class="crib-info-label">Server address</span>
@@ -185,14 +182,11 @@
             aria-labelledby="rtba-crib-tab-hosting"
           >
             <h2 id="rtba-crib-overlay-title">Game server hosting</h2>
-            <p>
-              Need a 24/7 server for your friends? Minecraft, Terraria, Valheim,
-              Palworld, and 11 more games hosted in Singapore.
-            </p>
+            <p>Host your own Minecraft, Terraria or Valheim server in Singapore.</p>
 
             <div class="crib-info-row">
-              <span class="crib-info-label">Hosted by Stimmie</span>
-              <span class="crib-info-value">From ₱750/mo via GCash</span>
+              <span class="crib-info-label">Stimmie’s Game Servers</span>
+              <span class="crib-info-value">From ₱750 a month</span>
             </div>
 
             <div class="crib-actions">
@@ -203,7 +197,7 @@
                 rel="noopener noreferrer"
                 onclick={dismiss}
               >
-                See hosting plans
+                View plans
               </a>
               <a
                 class="crib-btn crib-btn-secondary"
@@ -223,6 +217,19 @@
 {/if}
 
 <style>
+  @font-face {
+    font-family: "Crib Jersey";
+    src: url("/crib/jersey-25-latin-400-normal.woff2") format("woff2");
+    font-display: swap;
+  }
+
+  @font-face {
+    font-family: "Crib Bricolage";
+    src: url("/crib/bricolage-grotesque-latin-wght-normal.woff2") format("woff2");
+    font-weight: 200 800;
+    font-display: swap;
+  }
+
   .crib-backdrop {
     position: fixed;
     inset: 0;
@@ -253,22 +260,38 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    border-radius: 16px;
-    border: 1px solid var(--theme-border, #3a3330);
-    background: var(--theme-surface, #ffffff);
-    color: var(--theme-text, #1f1918);
-    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.42);
+    border-radius: 12px;
+    --accent: #ffb347;
+    --edge: #c97b1f;
+    --display: "Crib Jersey", system-ui, sans-serif;
+    font-family: "Crib Bricolage", system-ui, sans-serif;
+    color: oklch(93.4% 0.037 79);
+    background: oklch(18.5% 0.012 25);
+    border: 1px solid #f7e7ce33;
+  }
+
+  .crib-dialog[data-site="hosting"] {
+    background: #281e1a;
+    --accent: #ffb547;
+    --edge: #66371e;
+  }
+
+  .crib-dialog :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
 
   .crib-media {
     position: relative;
     flex-shrink: 0;
-    aspect-ratio: 16 / 9;
+    aspect-ratio: 900 / 391;
     max-height: 30dvh;
     background: #181110;
   }
 
   .crib-media img {
+    position: absolute;
+    inset: 0;
     display: block;
     width: 100%;
     height: 100%;
@@ -279,10 +302,10 @@
     position: absolute;
     top: 10px;
     right: 10px;
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
     border: 0;
-    border-radius: 999px;
+    border-radius: 8px;
     background: rgba(15, 11, 10, 0.72);
     color: #ffffff;
     font-size: 20px;
@@ -310,18 +333,18 @@
     grid-template-columns: 1fr 1fr;
     gap: 4px;
     padding: 4px;
-    border-radius: 10px;
-    border: 1px solid var(--theme-border, #3a3330);
-    background: var(--theme-surface-2, rgba(0, 0, 0, 0.04));
+    border-radius: 8px;
+    border: 1px solid #f7e7ce40;
+    background: #0003;
   }
 
   .crib-tab {
-    min-height: 36px;
+    min-height: 44px;
     padding: 6px 10px;
     border: 0;
     border-radius: 7px;
     background: transparent;
-    color: var(--theme-text-2, #5c5350);
+    color: oklch(78% 0.03 75);
     font: inherit;
     font-size: 0.875rem;
     font-weight: 600;
@@ -336,11 +359,8 @@
   }
 
   .crib-tab[aria-selected="true"] {
-    background: color-mix(in srgb, currentColor 10%, transparent);
-    color: var(--theme-text, #1f1918);
-    box-shadow:
-      inset 0 0 0 1px var(--theme-border, #3a3330),
-      0 1px 2px rgba(0, 0, 0, 0.16);
+    background: var(--accent);
+    color: #1c0f0d;
   }
 
   .crib-panel {
@@ -351,8 +371,7 @@
 
   .crib-panel h2 {
     margin: 0;
-    font-size: 1.25rem;
-    line-height: 1.25;
+    font: 400 2rem/1 var(--display);
     color: inherit;
   }
 
@@ -360,7 +379,7 @@
     margin: 0;
     font-size: 0.9375rem;
     line-height: 1.5;
-    color: var(--theme-text-2, #5c5350);
+    color: oklch(78% 0.03 75);
   }
 
   .crib-info-row {
@@ -370,14 +389,14 @@
     justify-content: space-between;
     gap: 8px 12px;
     padding: 10px 12px;
-    border-radius: 10px;
-    border: 1px solid var(--theme-border, #7a716d);
-    background: var(--theme-surface-2, rgba(0, 0, 0, 0.04));
+    border-radius: 8px;
+    border: 1px solid #f7e7ce40;
+    background: #0003;
   }
 
   .crib-info-label {
     font-size: 0.8125rem;
-    color: var(--theme-text-2, #5c5350);
+    color: oklch(78% 0.03 75);
   }
 
   .crib-info-value {
@@ -406,7 +425,7 @@
   .crib-address-copy span {
     font-size: 0.75rem;
     font-weight: 600;
-    color: var(--theme-accent-text, #a8362b);
+    color: var(--accent);
   }
 
   .crib-actions {
@@ -422,31 +441,32 @@
     align-items: center;
     justify-content: center;
     min-height: 44px;
-    padding: 0 16px;
-    border-radius: 10px;
-    font-size: 0.875rem;
-    font-weight: 600;
+    padding: 0 8px;
+    border-radius: 8px;
+    font: 400 1.375rem/1 var(--display);
     text-decoration: none;
     text-align: center;
   }
 
   .crib-btn-primary {
-    background: #a8362b;
-    color: #ffffff;
-  }
-
-  .crib-btn-primary:hover {
-    background: #8f2d23;
+    background: var(--accent);
+    color: #1c0f0d;
+    box-shadow: 0 4px 0 var(--edge);
   }
 
   .crib-btn-secondary {
-    border: 1px solid var(--theme-border, #7a716d);
-    color: inherit;
-    background: transparent;
+    background: #1c0f0d;
+    color: #f7e7ce;
+    box-shadow: 0 4px 0 #8f7d63;
   }
 
-  .crib-btn-secondary:hover {
-    background: var(--theme-surface-2, rgba(0, 0, 0, 0.06));
+  .crib-btn:hover {
+    filter: brightness(1.12);
+  }
+
+  .crib-btn:active {
+    transform: translateY(3px);
+    box-shadow: none;
   }
 
   @media (max-width: 480px) {
@@ -456,7 +476,7 @@
     }
 
     .crib-panel h2 {
-      font-size: 1.125rem;
+      font-size: 1.75rem;
     }
 
     .crib-panel p {
