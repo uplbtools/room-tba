@@ -104,7 +104,7 @@
         <div
           class="crib-tabs"
           role="tablist"
-          aria-label="Minecraft servers and hosting"
+          aria-label="Game servers and hosting"
         >
           <button
             type="button"
@@ -126,7 +126,7 @@
             aria-controls="rtba-crib-panel-hosting"
             onclick={() => (activeTab = "hosting")}
           >
-            Server Hosting
+            Game Hosting
           </button>
         </div>
 
@@ -184,10 +184,10 @@
             id="rtba-crib-panel-hosting"
             aria-labelledby="rtba-crib-tab-hosting"
           >
-            <h2 id="rtba-crib-overlay-title">Minecraft server hosting</h2>
+            <h2 id="rtba-crib-overlay-title">Game server hosting</h2>
             <p>
-              Need a 24/7 server for your friends? Java and Bedrock, mods or
-              plugins, setup and hosting in Singapore.
+              Need a 24/7 server for your friends? Minecraft, Terraria, Valheim,
+              Palworld, and 11 more games hosted in Singapore.
             </p>
 
             <div class="crib-info-row">
@@ -198,7 +198,7 @@
             <div class="crib-actions">
               <a
                 class="crib-btn crib-btn-primary"
-                href="https://minecraft.stimmie.dev"
+                href="https://games.stimmie.dev"
                 target="_blank"
                 rel="noopener noreferrer"
                 onclick={dismiss}
