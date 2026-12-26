@@ -228,17 +228,24 @@
       ? queryStore.queryValue
       : queryStore.category === "classes"
         ? "classes"
-        : null,
+        : queryStore.category === "college"
+          ? "colleges"
+          : null,
   );
   const showBuildingPins = $derived(
-    browseTab === null ||
+    (browseTab === null ||
       browseTab === "buildings" ||
       browseTab === "colleges" ||
       browseTab === "divisions" ||
-      browseTab === "classes",
+      browseTab === "classes") &&
+      queryStore.category !== "organization",
   );
-  const showDormPins = $derived(browseTab === null || browseTab === "dorms");
+  const showDormPins = $derived(
+    (browseTab === null || browseTab === "dorms") &&
+      queryStore.category !== "organization",
+  );
   const orgPinFilter = $derived.by((): "all" | "student" | "office" | "none" => {
+    if (queryStore.category === "organization") return "all";
     if (browseTab === null) return "all";
     if (browseTab === "organizations") return "student";
     if (browseTab === "offices") return "office";
@@ -246,6 +253,7 @@
   });
   const placePinFilter = $derived.by(
     (): "all" | "landmark" | "establishment" | "none" => {
+      if (queryStore.category === "organization") return "none";
       if (browseTab === null) return "all";
       if (browseTab === "landmarks") return "landmark";
       if (browseTab === "services") return "establishment";
@@ -318,17 +326,24 @@
 
   /** [lng, lat] of every pin the active category chip leaves on the map. */
   function categoryPinPoints(category: string): [number, number][] {
-    if (category === "events") {
-      return eventMarkerGroups.map((group) => group.lngLat);
-    }
-    return [
-      ...filteredBuildings.map((b) => [b.lon, b.lat]),
-      ...filteredDorms.map((d) => [d.lon, d.lat]),
-      ...filteredPlaces.map((p) => [p.lon, p.lat]),
-      ...filteredOrganizations.map((o) => [o.lon, o.lat]),
-    ].filter((point): point is [number, number] =>
-      point.every((value) => typeof value === "number"),
+    const raw: [number, number][] =
+      category === "events"
+        ? eventMarkerGroups.map((group) => group.lngLat)
+        : [
+            ...filteredBuildings.map((b) => [b.lon, b.lat]),
+            ...filteredDorms.map((d) => [d.lon, d.lat]),
+            ...filteredPlaces.map((p) => [p.lon, p.lat]),
+            ...filteredOrganizations.map((o) => [o.lon, o.lat]),
+          ].filter((point): point is [number, number] =>
+            point.every((value) => typeof value === "number"),
+          );
+    // Keep category framing on UPLB campus rather than distant mountain/off-campus
+    // landmarks (e.g. Mt. Makiling Peak 2) that pull the camera toward Pansol/Tanauan.
+    const inCampus = raw.filter(
+      ([lon, lat]) =>
+        lat >= 14.148 && lat <= 14.178 && lon >= 121.228 && lon <= 121.268,
     );
+    return inCampus.length > 0 ? inCampus : raw;
   }
 
   // A category chip filters the map in place; frame what it left on screen,
