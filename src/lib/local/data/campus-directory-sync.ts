@@ -133,10 +133,25 @@ export async function syncCampusDirectoryForOffline(options?: {
         totalSteps: 4,
         label: task.label,
       });
-      await Promise.race([
-        task.run(),
-        new Promise<void>((resolve) => setTimeout(resolve, ENTITY_TIMEOUT_MS)),
-      ]);
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        await Promise.race([
+          task.run(),
+          new Promise<never>((_, reject) => {
+            timer = setTimeout(
+              () =>
+                reject(
+                  new Error(
+                    "Campus directory download timed out. Please try again.",
+                  ),
+                ),
+              ENTITY_TIMEOUT_MS,
+            );
+          }),
+        ]);
+      } finally {
+        clearTimeout(timer);
+      }
     }
 
     const roomTargets: Array<{
