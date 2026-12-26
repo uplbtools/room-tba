@@ -75,6 +75,7 @@
   import CampusLoadProgress from "./CampusLoadProgress.svelte";
   import OfflineBanner from "./OfflineBanner.svelte";
   import FirstRunTips from "./FirstRunTips.svelte";
+  import TheCribOverlay from "./TheCribOverlay.svelte";
   import StagingBanner from "./StagingBanner.svelte";
   import AnnouncementBar from "./AnnouncementBar.svelte";
   import KeyboardShortcutsPopup from "./map-chrome/KeyboardShortcutsPopup.svelte";
@@ -648,6 +649,12 @@
     {/if}
   {/if}
   <Modal />
+  <TheCribOverlay
+    blocked={suppressLandingModal ||
+      firstRunTipsOpen ||
+      modalStore.open ||
+      editorChromeStore.additionModalOpen}
+  />
   <KeyboardShortcutsPopup />
   {#if building3DStore.buildingName}
     <Building3DViewer name={building3DStore.buildingName} />

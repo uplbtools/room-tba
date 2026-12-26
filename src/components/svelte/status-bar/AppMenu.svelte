@@ -22,6 +22,7 @@
   import Star from "@lucide/svelte/icons/star";
   import Trophy from "@lucide/svelte/icons/trophy";
   import PencilLine from "@lucide/svelte/icons/pencil-line";
+  import Gamepad2 from "@lucide/svelte/icons/gamepad-2";
   import Globe from "@lucide/svelte/icons/globe";
   import GraduationCap from "@lucide/svelte/icons/graduation-cap";
   import Info from "@lucide/svelte/icons/info";
@@ -499,6 +500,15 @@
               external
             >
               {#snippet leading()}<img src="/uplb-tools.png" alt="" width="24" height="28" />{/snippet}
+            </SettingsRow>
+            <SettingsRow
+              icon={Gamepad2}
+              label="The Crib"
+              supporting="Survival Minecraft at mc.stimmie.dev"
+              href="https://crib.stimmie.dev"
+              external
+            >
+              {#snippet leading()}<img src="/the-crib.png" alt="" width="24" height="24" />{/snippet}
             </SettingsRow>
           </SettingsSection>
 
