@@ -89,7 +89,10 @@ export function measureVisibleMapPadding(
   } else if (leftPanelWidth > 0) {
     // Keep desktop left padding within 42% of the map frame so medium viewports
     // (e.g. 769px-1000px) do not crush fitBounds into a thin strip and zoom out.
-    padding.left = Math.min(leftPanelWidth + gap, Math.floor(frame.width * 0.42));
+    padding.left = Math.min(
+      leftPanelWidth + gap,
+      Math.floor(frame.width * 0.42),
+    );
   }
   // Never ask for more padding than the map has room for.
   const maxTop = Math.floor(frame.height * 0.3);

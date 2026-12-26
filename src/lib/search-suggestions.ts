@@ -68,7 +68,9 @@ function normalizeApostrophes(value: string): string {
 
 /** "PS 105" and "ps105" are the same code; drop spacing and punctuation. */
 function compact(value: string): string {
-  return normalizeApostrophes(value).toLowerCase().replace(/[^a-z0-9]+/g, "");
+  return normalizeApostrophes(value)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "");
 }
 
 function acronym(name: string): string {
