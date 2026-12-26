@@ -84,6 +84,22 @@ test.describe("landing", () => {
 });
 
 test.describe("bootstrap", () => {
+  test("The Crib stays closed after dismissal and reload", async ({ page }) => {
+    await page.goto("/");
+    await page.evaluate(() =>
+      localStorage.removeItem("rtba-crib-overlay-seen-v1"),
+    );
+    await page.reload();
+    const dialog = page.getByRole("dialog", {
+      name: "Play Minecraft on The Crib",
+    });
+    await dialog.getByRole("button", { name: "Close overlay" }).click();
+    await expect(dialog).toBeHidden();
+    await page.reload();
+    await waitForAppBoot(page);
+    await expect(dialog).toBeHidden();
+  });
+
   test("map canvas loads after boot", async ({ page }) => {
     await page.goto("/");
     await waitForAppBoot(page);

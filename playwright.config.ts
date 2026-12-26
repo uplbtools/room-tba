@@ -28,7 +28,10 @@ export default defineConfig({
       origins: [
         {
           origin: baseURL.replace(/\/$/, ""),
-          localStorage: [{ name: "hideLandingModal", value: "true" }],
+          localStorage: [
+            { name: "hideLandingModal", value: "true" },
+            { name: "rtba-crib-overlay-seen-v1", value: "1" },
+          ],
         },
       ],
     },
