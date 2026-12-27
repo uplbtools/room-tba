@@ -133,6 +133,6 @@
     "vitest": "^5.1.2"
   },
   "overrides": {
-    "maplibre-gl": "^6.4.1"
+    "maplibre-gl": "$maplibre-gl"
   }
 }
