@@ -42,14 +42,18 @@ type ContributionInput = {
 	kind: ContributionKind;
 };
 
-async function recordContribution(input: ContributionInput): Promise<void> {
-	await db.insert(contributionsTable).values(input);
+async function recordContribution(
+	input: ContributionInput,
+	writer: Pick<typeof db, 'insert'> = db
+): Promise<void> {
+	await writer.insert(contributionsTable).values(input);
 }
 
 export async function recordEditorContribution(
-	input: Omit<ContributionInput, 'source'>
+	input: Omit<ContributionInput, 'source'>,
+	writer: Pick<typeof db, 'insert'> = db
 ): Promise<void> {
-	await recordContribution({ ...input, source: 'editor_published' });
+	await recordContribution({ ...input, source: 'editor_published' }, writer);
 }
 
 export async function recordProposalContribution(proposal: EditProposalSummary): Promise<void> {

@@ -5,6 +5,7 @@ import {
 	buildingsTable,
 	roomsTable,
 	editProposalsTable,
+	editorHistoryTable,
 	contributionsTable
 } from '#lib/server/db/schema.js';
 
@@ -143,7 +144,12 @@ describe('duplicate creation during proposal review (local database)', () => {
 		const duplicate = await proposal('create_room', { roomCode: 'b2', buildingId: target });
 		await fixture.db
 			.update(editProposalsTable)
-			.set({ status: 'needs_changes', adminNote: 'Verify this room.' })
+			.set({
+				status: 'needs_changes',
+				adminNote: 'Verify this room.',
+				reviewedBy: 'Previous reviewer',
+				reviewedAt: '2026-01-02 03:04:05'
+			})
 			.where(eq(editProposalsTable.id, duplicate));
 		await approveProposal(first, reviewer);
 		await expect(approveProposal(duplicate, reviewer)).rejects.toMatchObject({
@@ -156,6 +162,8 @@ describe('duplicate creation during proposal review (local database)', () => {
 			.where(eq(editProposalsTable.id, duplicate));
 		expect(row.status).toBe('needs_changes');
 		expect(row.adminNote).toBe('Verify this room.');
+		expect(row.reviewedBy).toBe('Previous reviewer');
+		expect(row.reviewedAt).toBe('2026-01-02 03:04:05');
 		expect(await fixture.db.select().from(roomsTable)).toHaveLength(1);
 		expect(await fixture.db.select().from(contributionsTable)).toHaveLength(1);
 	});
@@ -176,6 +184,47 @@ describe('duplicate creation during proposal review (local database)', () => {
 		expect(await fixture.db.select().from(contributionsTable)).toHaveLength(1);
 		const proposals = await fixture.db.select().from(editProposalsTable);
 		expect(proposals.map((row) => row.status).sort()).toEqual(['approved', 'pending']);
+	});
+
+	test('publishes a building and all bundled rooms in the same transaction', async () => {
+		const id = await proposal('create_building', {
+			buildingName: 'Fixture Hall',
+			lat: 10,
+			lon: 20,
+			rooms: [{ roomCode: 'A' }, { roomCode: 'B' }]
+		});
+		await approveProposal(id, reviewer);
+		// Each inserted row records the writing transaction in PostgreSQL's xmin.
+		const { rows } = await fixture.client.query<{ writer: string }>(`
+			SELECT xmin::text AS writer FROM buildings
+			UNION ALL SELECT xmin::text AS writer FROM rooms
+		`);
+		expect(rows).toHaveLength(3);
+		expect(new Set(rows.map((row) => row.writer)).size).toBe(1);
+		expect(await fixture.db.select().from(editorHistoryTable)).toHaveLength(3);
+		expect(await fixture.db.select().from(contributionsTable)).toHaveLength(1);
+	});
+
+	test('a failed second room rolls back the whole bundle and its history', async () => {
+		const id = await proposal('create_building', {
+			buildingName: 'Fixture Hall',
+			lat: 10,
+			lon: 20,
+			rooms: [{ roomCode: 'A' }, { roomCode: 'B' }]
+		});
+		await fixture.client.exec(
+			"ALTER TABLE rooms ADD CONSTRAINT fixture_room_check CHECK (room_code <> 'B')"
+		);
+		try {
+			await expect(approveProposal(id, reviewer)).rejects.toThrow();
+			await expectStillPending(id);
+			expect(await fixture.db.select().from(buildingsTable)).toHaveLength(0);
+			expect(await fixture.db.select().from(roomsTable)).toHaveLength(0);
+			expect(await fixture.db.select().from(editorHistoryTable)).toHaveLength(0);
+			expect(await fixture.db.select().from(contributionsTable)).toHaveLength(0);
+		} finally {
+			await fixture.client.exec('ALTER TABLE rooms DROP CONSTRAINT fixture_room_check');
+		}
 	});
 
 	test('a building bundle listing the same room twice stays open without partial publication', async () => {

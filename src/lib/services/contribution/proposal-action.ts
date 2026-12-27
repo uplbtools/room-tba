@@ -37,6 +37,7 @@ import {
 	EditConflictError,
 	DuplicateSlugError,
 	createBuilding,
+	publishProposalBundle,
 	getBuildingById,
 	createCollege,
 	createDivision,
@@ -931,51 +932,50 @@ async function applyProposalPatch(proposal: EditProposalRow, editedBy: string) {
 			case 'create_building': {
 				const rooms = parseBundledRooms(patch);
 				validateBundledRooms(rooms);
-				const building = await createBuilding(
-					{
-						buildingName: typeof patch.buildingName === 'string' ? patch.buildingName : '',
-						directions: typeof patch.directions === 'string' ? patch.directions : '',
-						buildingType: patch.buildingType === 'admin' ? 'admin' : 'non-admin',
-						lat: patch.lat as number,
-						lon: patch.lon as number,
-						photos: patch.photos as BuildingUpdateInput['photos']
-					},
-					editedBy,
-					{ preventProposalDuplicate: true }
-				);
-				if (!building) {
-					throw new ProposalActionError('Failed to create building.', 500);
-				}
-				try {
-					for (const room of rooms) {
-						await createRoom(
-							{
-								roomCode: room.roomCode,
-								directions: room.directions || null,
-								buildingId: building.id,
-								photos: room.photoUrls.map((url) => ({
-									url,
-									attributionName: null,
-									attributionProfileUrl: null
-								}))
-							},
-							editedBy,
-							{ preventProposalDuplicate: true }
+				return publishProposalBundle(async (publication) => {
+					const building = await createBuilding(
+						{
+							buildingName: typeof patch.buildingName === 'string' ? patch.buildingName : '',
+							directions: typeof patch.directions === 'string' ? patch.directions : '',
+							buildingType: patch.buildingType === 'admin' ? 'admin' : 'non-admin',
+							lat: patch.lat as number,
+							lon: patch.lon as number,
+							photos: patch.photos as BuildingUpdateInput['photos']
+						},
+						editedBy,
+						{ publication }
+					);
+					if (!building) {
+						throw new ProposalActionError('Failed to create building.', 500);
+					}
+					try {
+						for (const room of rooms) {
+							const published = await createRoom(
+								{
+									roomCode: room.roomCode,
+									directions: room.directions || null,
+									buildingId: building.id,
+									photos: room.photoUrls.map((url) => ({
+										url,
+										attributionName: null,
+										attributionProfileUrl: null
+									}))
+								},
+								editedBy,
+								{ publication }
+							);
+							if (!published) throw new Error('Failed to create bundled room.');
+						}
+					} catch (error) {
+						if (error instanceof ProposalCreateConflictError) throw error;
+						const reason = error instanceof Error ? error.message : 'unknown error';
+						throw new ProposalActionError(
+							`Failed to create bundled rooms (${reason}); building was rolled back.`,
+							500
 						);
 					}
-				} catch (error) {
-					// Roll back the building so a failed bundle doesn't leave an
-					// orphaned building on the map. Editor history keeps the attempt.
-					await db.delete(roomsTable).where(eq(roomsTable.buildingId, building.id));
-					await db.delete(buildingsTable).where(eq(buildingsTable.id, building.id));
-					if (error instanceof ProposalCreateConflictError) throw error;
-					const reason = error instanceof Error ? error.message : 'unknown error';
-					throw new ProposalActionError(
-						`Failed to create bundled rooms (${reason}); building was rolled back.`,
-						500
-					);
-				}
-				return building;
+					return building;
+				});
 			}
 			case 'create_college': {
 				const collegeName = typeof patch.collegeName === 'string' ? patch.collegeName : '';
@@ -1106,36 +1106,31 @@ async function finalizeProposal(
 }
 
 export async function approveProposal(id: number, reviewer: SessionUser) {
-	const proposal = await getProposalById(id);
-	if (!proposal) throw new ProposalActionError('Proposal not found.', 404);
-	if (!['pending', 'needs_changes'].includes(proposal.status)) {
-		throw new ProposalActionError('This proposal is no longer open.', 409);
-	}
-
 	const reviewedBy = reviewer.displayName || reviewer.username;
-	const priorStatus = proposal.status;
-	const priorNote = proposal.adminNote;
-
-	const [claimed] = await db
-		.update(editProposalsTable)
-		.set({
-			status: 'approved',
-			reviewedBy,
-			reviewedAt: sql`now()`,
-			adminNote: null,
-			updatedAt: sql`now()`
-		})
-		.where(
-			and(
-				eq(editProposalsTable.id, id),
-				inArray(editProposalsTable.status, ['pending', 'needs_changes'] as const)
-			)
-		)
-		.returning();
-
-	if (!claimed) {
-		throw new ProposalActionError('This proposal is no longer open.', 409);
-	}
+	// Capture the exact review being replaced, not a stale pre-claim snapshot.
+	const { prior, claimed } = await db.transaction(async (tx) => {
+		const [prior] = await tx
+			.select()
+			.from(editProposalsTable)
+			.where(eq(editProposalsTable.id, id))
+			.for('update');
+		if (!prior) throw new ProposalActionError('Proposal not found.', 404);
+		if (!['pending', 'needs_changes'].includes(prior.status)) {
+			throw new ProposalActionError('This proposal is no longer open.', 409);
+		}
+		const [claimed] = await tx
+			.update(editProposalsTable)
+			.set({
+				status: 'approved',
+				reviewedBy,
+				reviewedAt: sql`now()`,
+				adminNote: null,
+				updatedAt: sql`now()`
+			})
+			.where(eq(editProposalsTable.id, id))
+			.returning();
+		return { prior, claimed };
+	});
 
 	try {
 		const published = await applyProposalPatch(claimed, reviewedBy);
@@ -1146,13 +1141,19 @@ export async function approveProposal(id: number, reviewer: SessionUser) {
 		await db
 			.update(editProposalsTable)
 			.set({
-				status: priorStatus,
-				reviewedBy: null,
-				reviewedAt: null,
-				adminNote: priorNote,
+				status: prior.status,
+				reviewedBy: prior.reviewedBy,
+				reviewedAt: prior.reviewedAt,
+				adminNote: prior.adminNote,
 				updatedAt: sql`now()`
 			})
-			.where(eq(editProposalsTable.id, id));
+			.where(
+				and(
+					eq(editProposalsTable.id, id),
+					eq(editProposalsTable.status, 'approved'),
+					eq(editProposalsTable.updatedAt, claimed.updatedAt)
+				)
+			);
 
 		if (err instanceof EditConflictError) {
 			throw new ProposalActionError(

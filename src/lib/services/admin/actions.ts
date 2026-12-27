@@ -41,7 +41,8 @@ import type { EventData, PlaceData, Room } from '#lib/utils/types.js';
 import { recordEditorContribution } from '../contribution/contributor-action';
 import {
 	insertUniqueProposalRoom,
-	insertUniqueProposalBuilding
+	insertUniqueProposalBuilding,
+	type ProposalWriteTx
 } from '../contribution/proposal-create-dedup';
 import { changedKeys, classifyContribution } from '#lib/utils/contributors/scoring.js';
 import { EditConflictError } from '../contribution/edit-conflict-error';
@@ -97,13 +98,36 @@ export class ManualPositionError<TLatest = unknown> extends Error {
 	}
 }
 
+type ProposalPublication = { tx: ProposalWriteTx; paths: Set<string> };
+type CreateOptions = { preventProposalDuplicate?: boolean; publication?: ProposalPublication };
+
+/** Invalidate caches only after the entire proposal bundle is visible. */
+export async function publishProposalBundle<T>(
+	write: (publication: ProposalPublication) => Promise<T>
+): Promise<T> {
+	const paths = new Set<string>();
+	const result = await db.transaction((tx) => write({ tx, paths }), {
+		isolationLevel: 'read committed'
+	});
+	revalidateIsrPaths([...paths]);
+	return result;
+}
+
 /** Refresh the sync key for a table so viewers detect the change and re-sync. */
-export async function refreshSyncKey(tableName: string, revalidatePaths?: string[]): Promise<void> {
-	await db
+export async function refreshSyncKey(
+	tableName: string,
+	revalidatePaths?: string[],
+	publication?: ProposalPublication
+): Promise<void> {
+	await (publication?.tx ?? db)
 		.update(updateTable)
 		.set({ syncKey: randomUUID() })
 		.where(eq(updateTable.tableName, tableName));
-	revalidateIsrPaths(revalidatePaths);
+	if (publication) {
+		for (const path of revalidatePaths ?? []) publication.paths.add(path);
+	} else {
+		revalidateIsrPaths(revalidatePaths);
+	}
 }
 
 type EditorHistoryInput = {
@@ -123,20 +147,23 @@ export type EditorHistoryOverride = {
 	summary?: string | null;
 };
 
-export async function recordEditorHistory({
-	entityType,
-	entityId,
-	action,
-	before,
-	after,
-	versionBefore,
-	versionAfter,
-	editedBy = 'admin',
-	summary = null
-}: EditorHistoryInput): Promise<void> {
+export async function recordEditorHistory(
+	{
+		entityType,
+		entityId,
+		action,
+		before,
+		after,
+		versionBefore,
+		versionAfter,
+		editedBy = 'admin',
+		summary = null
+	}: EditorHistoryInput,
+	writer: Pick<typeof db, 'insert'> = db
+): Promise<void> {
 	const publishingActor = parsePublishingActor(editedBy);
 	const actorName = publishingActor?.displayName ?? editedBy;
-	await db.insert(editorHistoryTable).values({
+	await writer.insert(editorHistoryTable).values({
 		entityType,
 		entityId,
 		action,
@@ -154,14 +181,17 @@ export async function recordEditorHistory({
 						(value) => typeof value === 'string' && value.trim()
 					)
 				: null;
-		await recordEditorContribution({
-			userId: publishingActor.userId,
-			submitterName: publishingActor.displayName,
-			entityType,
-			entityId,
-			entityLabel: typeof label === 'string' ? label : `${entityType} #${entityId}`,
-			kind: classifyContribution({ entityType, action, keys: changedKeys(before, after) })
-		});
+		await recordEditorContribution(
+			{
+				userId: publishingActor.userId,
+				submitterName: publishingActor.displayName,
+				entityType,
+				entityId,
+				entityLabel: typeof label === 'string' ? label : `${entityType} #${entityId}`,
+				kind: classifyContribution({ entityType, action, keys: changedKeys(before, after) })
+			},
+			writer
+		);
 	}
 }
 
@@ -216,8 +246,11 @@ async function performEntityUpdate<TEntity extends { id: number; version: number
 
 export type RoomWithRelations = Room;
 
-export async function getRoomById(id: number): Promise<Room | null> {
-	const rows = await db
+export async function getRoomById(
+	id: number,
+	reader: Pick<typeof db, 'select'> = db
+): Promise<Room | null> {
+	const rows = await reader
 		.select({
 			id: roomsTable.id,
 			code: roomsTable.code,
@@ -485,7 +518,7 @@ export type RoomCreateInput = {
 export async function createRoom(
 	input: RoomCreateInput,
 	editedBy = 'admin',
-	options: { preventProposalDuplicate?: boolean } = {}
+	options: CreateOptions = {}
 ): Promise<Room | null> {
 	const values = {
 		code: input.roomCode.trim(),
@@ -495,27 +528,32 @@ export async function createRoom(
 		collegeId: input.collegeId ?? null,
 		divisionId: input.divisionId ?? null
 	};
-	const [inserted] = options.preventProposalDuplicate
-		? await insertUniqueProposalRoom(values)
-		: await db.insert(roomsTable).values(values).returning({ id: roomsTable.id });
+	const [inserted] =
+		options.publication || options.preventProposalDuplicate
+			? await insertUniqueProposalRoom(values, options.publication?.tx)
+			: await db.insert(roomsTable).values(values).returning({ id: roomsTable.id });
 
 	if (!inserted) return null;
 
-	const after = await getRoomById(inserted.id);
+	const after = await getRoomById(inserted.id, options.publication?.tx);
 	if (after) {
-		await recordEditorHistory({
-			entityType: 'room',
-			entityId: inserted.id,
-			action: 'create',
-			before: null,
-			after,
-			versionAfter: after.version,
-			editedBy
-		});
+		await recordEditorHistory(
+			{
+				entityType: 'room',
+				entityId: inserted.id,
+				action: 'create',
+				before: null,
+				after,
+				versionAfter: after.version,
+				editedBy
+			},
+			options.publication?.tx
+		);
 	}
 	await refreshSyncKey(
 		'rooms',
-		after ? [roomIsrPath(after), entityIndexPath('rooms')] : [entityIndexPath('rooms')]
+		after ? [roomIsrPath(after), entityIndexPath('rooms')] : [entityIndexPath('rooms')],
+		options.publication
 	);
 	return after;
 }
@@ -820,7 +858,7 @@ export type BuildingCreateInput = {
 export async function createBuilding(
 	input: BuildingCreateInput,
 	editedBy = 'admin',
-	options: { preventProposalDuplicate?: boolean } = {}
+	options: CreateOptions = {}
 ): Promise<BuildingAdmin | null> {
 	const photos = normalizePhotoInput(input.photos);
 	const values = {
@@ -832,22 +870,30 @@ export async function createBuilding(
 		photos,
 		imageUrl: photos[0]?.url ?? null
 	};
-	const [inserted] = options.preventProposalDuplicate
-		? await insertUniqueProposalBuilding(values)
-		: await db.insert(buildingsTable).values(values).returning();
+	const [inserted] =
+		options.publication || options.preventProposalDuplicate
+			? await insertUniqueProposalBuilding(values, options.publication?.tx)
+			: await db.insert(buildingsTable).values(values).returning();
 
 	if (!inserted) return null;
 
-	await recordEditorHistory({
-		entityType: 'building',
-		entityId: inserted.id,
-		action: 'create',
-		before: null,
-		after: inserted,
-		versionAfter: inserted.version,
-		editedBy
-	});
-	await refreshSyncKey('buildings', [buildingIsrPath(inserted), entityIndexPath('buildings')]);
+	await recordEditorHistory(
+		{
+			entityType: 'building',
+			entityId: inserted.id,
+			action: 'create',
+			before: null,
+			after: inserted,
+			versionAfter: inserted.version,
+			editedBy
+		},
+		options.publication?.tx
+	);
+	await refreshSyncKey(
+		'buildings',
+		[buildingIsrPath(inserted), entityIndexPath('buildings')],
+		options.publication
+	);
 	return inserted;
 }
 
