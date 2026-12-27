@@ -307,7 +307,7 @@ function classListWhere(termId?: number, courseCodePrefix?: string) {
 	}
 	const prefix = courseCodePrefix?.trim();
 	if (prefix) {
-		filters.push(ilike(classesTable.courseCode, `${prefix.toUpperCase()}%`));
+		filters.push(ilike(classesTable.courseCode, `${escapeLikePattern(prefix.toUpperCase())}%`));
 	}
 	return filters.length > 0 ? and(...filters) : undefined;
 }
