@@ -7,6 +7,7 @@ import { checkRateLimit, clientIp, rateLimitResponse } from '#lib/api/rate-limit
 import { db } from '#lib/server/db/index.js';
 import { classesTable, roomsTable } from '#lib/server/db/schema.js';
 import { attachProbableLocations } from '#lib/services/probable-location.js';
+import { escapeLikePattern } from '#lib/utils/like-escape.js';
 import type { ClassMapValue } from '#lib/utils/types.js';
 import type { RequestHandler } from './$types';
 
@@ -76,7 +77,9 @@ export const GET: RequestHandler = async ({ request, url, setHeaders }) => {
 		.where(
 			and(
 				termFilter,
-				prefix ? ilike(classesTable.courseCode, `${prefix.toUpperCase()}%`) : undefined,
+				prefix
+					? ilike(classesTable.courseCode, `${escapeLikePattern(prefix.toUpperCase())}%`)
+					: undefined,
 				cursor
 					? sql`(${courseCodeKey}, ${sectionKey}, ${classesTable.id}) > (${cursor.courseCode}, ${cursor.section}, ${cursor.id})`
 					: undefined
