@@ -218,6 +218,73 @@ export function getProgramGroups(programCode: string): SchedulerGroup[] {
   );
 }
 
+export type CatalogSubject = { code: string; title: string };
+
+/** Every subject in the bundled UPLB catalog, sorted by course code. */
+export function getCatalogSubjects(): CatalogSubject[] {
+  const catalog = globals().UPLB_CATALOG || {};
+  const subjects: CatalogSubject[] = [];
+  for (const [code, raw] of Object.entries(catalog)) {
+    const normalized = normalizeText(code);
+    if (!normalized) continue;
+    const entry =
+      raw && typeof raw === "object" ? (raw as { title?: unknown }) : null;
+    subjects.push({
+      code: normalized,
+      title: typeof entry?.title === "string" ? entry.title.trim() : "",
+    });
+  }
+  return subjects.sort((a, b) => a.code.localeCompare(b.code));
+}
+
+const compactSubject = (value: string) => value.replace(/[^A-Z0-9]/g, "");
+
+/** Catalog matches for the custom-schedule input, best code matches first. */
+export function filterCatalogSubjects(
+  subjects: CatalogSubject[],
+  query: string,
+  limit = 8,
+): CatalogSubject[] {
+  const needle = normalizeText(query);
+  if (!needle) return [];
+  const compactNeedle = compactSubject(needle);
+  const ranked: { subject: CatalogSubject; rank: number }[] = [];
+  for (const subject of subjects) {
+    const code = normalizeText(subject.code);
+    const title = normalizeText(subject.title);
+    const compactCode = compactSubject(code);
+    let rank = -1;
+    if (code === needle || (compactNeedle && compactCode === compactNeedle)) {
+      rank = 0;
+    } else if (
+      code.startsWith(`${needle} `) ||
+      code.startsWith(needle) ||
+      (compactNeedle && compactCode.startsWith(compactNeedle))
+    ) {
+      rank = 1;
+    } else if (title.startsWith(needle)) {
+      rank = 2;
+    } else if (title.includes(needle)) {
+      rank = 3;
+    } else if (
+      compactNeedle.length >= 2 &&
+      compactCode.includes(compactNeedle)
+    ) {
+      rank = 4;
+    }
+    if (rank >= 0) ranked.push({ subject, rank });
+  }
+  return ranked
+    .sort(
+      (a, b) =>
+        a.rank - b.rank ||
+        a.subject.code.length - b.subject.code.length ||
+        a.subject.code.localeCompare(b.subject.code),
+    )
+    .slice(0, Math.max(0, limit))
+    .map((entry) => entry.subject);
+}
+
 export function getCatalogTitle(code: string): string {
   const catalog = globals().UPLB_CATALOG || {};
   const entry = catalog[normalizeText(code)] as { title?: unknown } | undefined;

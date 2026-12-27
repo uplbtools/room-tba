@@ -50,6 +50,28 @@ vi.mock("@lib/planner/gradesim-engine", () => ({
   getCatalogTitle: vi.fn((code: string) =>
     code === "CMSC 12" ? "Foundations of Computer Science" : "",
   ),
+  getCatalogSubjects: vi.fn(() => [
+    { code: "CMSC 12", title: "Foundations of Computer Science" },
+    { code: "CMSC 100", title: "Object-Oriented Programming" },
+    { code: "CMSC 128", title: "Software Engineering" },
+    { code: "MATH 27", title: "Analytic Geometry and Calculus II" },
+  ]),
+  filterCatalogSubjects: vi.fn(
+    (subjects: { code: string; title: string }[], query: string) => {
+      const needle = query
+        .trim()
+        .toUpperCase()
+        .replace(/[^A-Z0-9]/g, "");
+      if (!needle) return [];
+      return subjects
+        .filter(
+          (subject) =>
+            subject.code.replace(/[^A-Z0-9]/g, "").includes(needle) ||
+            subject.title.toUpperCase().includes(query.trim().toUpperCase()),
+        )
+        .slice(0, 8);
+    },
+  ),
 }));
 
 const rows: ClassMapValue[] = [
@@ -216,6 +238,50 @@ describe("PlannerCourseSearch", () => {
       termId: 1253,
       courseCodePrefix: "CMSC 12",
     });
+  });
+
+  test("typing in the custom subject input shows nearby catalog suggestions and picks one", async () => {
+    const program = await renderSearch();
+    await fireEvent.change(program, { target: { value: "BSCS" } });
+    const curriculum = screen.getByLabelText(
+      "Curriculum year and semester",
+    ) as HTMLSelectElement;
+    await fireEvent.change(curriculum, { target: { value: "__custom__" } });
+    const custom = document.querySelector(
+      '[data-gradesim-custom="true"]',
+    ) as HTMLElement;
+    const input = within(custom).getByPlaceholderText(
+      /Add subject 1/,
+    ) as HTMLInputElement;
+    expect(input).toHaveAttribute("role", "combobox");
+    expect(input).toHaveAttribute("aria-expanded", "false");
+
+    await fireEvent.input(input, { target: { value: "cmsc" } });
+    const listbox = within(custom).getByRole("listbox", {
+      name: "Subject suggestions",
+    });
+    expect(listbox).toBeVisible();
+    expect(input).toHaveAttribute("aria-expanded", "true");
+    expect(
+      within(listbox).getByRole("option", { name: /CMSC 100/ }),
+    ).toBeVisible();
+    expect(
+      within(listbox).queryByRole("option", { name: /MATH 27/ }),
+    ).toBeNull();
+
+    await fireEvent.keyDown(input, { key: "ArrowDown" });
+    const options = within(listbox).getAllByRole("option");
+    expect(options[0]).toHaveAttribute("aria-selected", "true");
+    await fireEvent.keyDown(input, { key: "Enter" });
+    expect(input.value).toBe("CMSC 12");
+    expect(within(custom).queryByRole("listbox")).toBeNull();
+
+    await fireEvent.input(input, { target: { value: "cmsc10" } });
+    await fireEvent.click(
+      within(custom).getByRole("option", { name: /CMSC 100/ }),
+    );
+    expect(input.value).toBe("CMSC 100");
+    expect(within(custom).queryByRole("listbox")).toBeNull();
   });
 
   test("Add your own schedule opens the custom editor, adds and removes subjects", async () => {

@@ -27,10 +27,13 @@
 		isRoleToken
 	} from '@lib/planner/curriculum';
 	import {
+		filterCatalogSubjects,
+		getCatalogSubjects,
 		getCatalogTitle,
 		getGradeSimPrograms,
 		getProgramGroups,
 		loadGradeSimPlannerEngine,
+		type CatalogSubject,
 		type GradeSimProgramOption,
 		type SchedulerGroup
 	} from '@lib/planner/gradesim-engine';
@@ -146,6 +149,134 @@
 	let customInput = $state('');
 	let customAdding = $state(false);
 	let createOpen = $state(false);
+	let catalogSubjects = $state<CatalogSubject[]>([]);
+	let customSuggestOpen = $state(false);
+	let customSuggestionIndex = $state(-1);
+	let customInputEl = $state<HTMLInputElement | null>(null);
+	let customSuggestList = $state<HTMLUListElement | null>(null);
+
+	function loadCatalogSubjects(): CatalogSubject[] {
+		try {
+			if (typeof getCatalogSubjects === 'function') {
+				const list = getCatalogSubjects();
+				if (Array.isArray(list) && list.length) return list;
+			}
+		} catch {
+			// Fall back to the global catalog when the helper is unavailable.
+		}
+		const catalog = (
+			globalThis as { UPLB_CATALOG?: Record<string, { title?: unknown }> }
+		).UPLB_CATALOG;
+		if (!catalog) return [];
+		return Object.entries(catalog)
+			.map(([code, entry]) => ({
+				code: code.trim().replace(/\s+/g, ' ').toUpperCase(),
+				title: typeof entry?.title === 'string' ? entry.title.trim() : ''
+			}))
+			.filter((subject) => subject.code)
+			.sort((a, b) => a.code.localeCompare(b.code));
+	}
+
+	function filterCustomSubjects(list: CatalogSubject[], query: string): CatalogSubject[] {
+		try {
+			if (typeof filterCatalogSubjects === 'function') {
+				return filterCatalogSubjects(list, query, 8);
+			}
+		} catch {
+			// Fall back to prefix matching below.
+		}
+		const needle = query.trim().replace(/\s+/g, ' ').toUpperCase();
+		if (!needle) return [];
+		const compact = (value: string) => value.replace(/[^A-Z0-9]/g, '');
+		const compactNeedle = compact(needle);
+		return list
+			.filter(
+				(subject) =>
+					subject.code.startsWith(needle) ||
+					(compactNeedle.length >= 2 && compact(subject.code).includes(compactNeedle)) ||
+					subject.title.toUpperCase().includes(needle)
+			)
+			.slice(0, 8);
+	}
+
+	const customSuggestions = $derived(
+		customSuggestOpen && customInput.trim() && !customAdding && catalogSubjects.length
+			? filterCustomSubjects(catalogSubjects, customInput)
+			: []
+	);
+
+	function customOptionId(index: number) {
+		return `planner-custom-subject-option-${index}`;
+	}
+
+	function pickCustomSuggestion(code: string) {
+		customInput = code;
+		customInputEl?.focus();
+		customSuggestOpen = false;
+		customSuggestionIndex = -1;
+	}
+
+	function moveCustomSuggestion(delta: number) {
+		const count = customSuggestions.length;
+		if (!count) return;
+		const next =
+			customSuggestionIndex < 0
+				? delta > 0
+					? 0
+					: count - 1
+				: (customSuggestionIndex + delta + count) % count;
+		customSuggestionIndex = next;
+		const option = customSuggestList?.querySelectorAll<HTMLElement>('[role="option"]')[next];
+		if (option?.scrollIntoView) option.scrollIntoView({ block: 'nearest' });
+	}
+
+	function onCustomInput(event: Event & { currentTarget: HTMLInputElement }) {
+		customInput = event.currentTarget.value;
+		customSuggestOpen = Boolean(customInput.trim());
+		customSuggestionIndex = -1;
+	}
+
+	function handleCustomKeydown(event: KeyboardEvent) {
+		if (event.isComposing) return;
+		if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+			if (!customInput.trim() || !customSuggestions.length) return;
+			event.preventDefault();
+			if (!customSuggestOpen) customSuggestOpen = true;
+			moveCustomSuggestion(event.key === 'ArrowDown' ? 1 : -1);
+			return;
+		}
+		if (event.key === 'Enter') {
+			if (customSuggestions.length && customSuggestionIndex >= 0) {
+				const picked = customSuggestions[customSuggestionIndex];
+				if (picked) {
+					event.preventDefault();
+					pickCustomSuggestion(picked.code);
+					return;
+				}
+			}
+			if (!customInput.trim()) return;
+			event.preventDefault();
+			void addCustomSubject();
+			return;
+		}
+		if (event.key === 'Escape' && customSuggestOpen) {
+			event.preventDefault();
+			customSuggestOpen = false;
+			customSuggestionIndex = -1;
+			return;
+		}
+		if (event.key === 'Tab') {
+			customSuggestOpen = false;
+			customSuggestionIndex = -1;
+		}
+	}
+
+	$effect(() => {
+		if (!customInput.trim()) {
+			customSuggestOpen = false;
+			customSuggestionIndex = -1;
+		}
+	});
 
 	type GeneratedPreview = { termId: number; label: string; sections: PlannedSection[] };
 	let generated = $state<GeneratedPreview | null>(null);
@@ -253,6 +384,7 @@
 				await loadGradeSimPlannerEngine();
 				if (disposed) return;
 				programs = getGradeSimPrograms();
+				catalogSubjects = loadCatalogSubjects();
 			} catch (error) {
 				if (disposed) return;
 				assetsError =
@@ -388,6 +520,8 @@
 				curriculumStatus = `Added ${code}. Input ${customSubjects.length + 1} is ready.`;
 			}
 			customInput = '';
+			customSuggestOpen = false;
+			customSuggestionIndex = -1;
 		} catch {
 			curriculumStatus = `Could not add ${initial}.`;
 		} finally {
@@ -808,16 +942,56 @@
 				<div class="curriculum-custom__addrow">
 					<div class="curriculum-custom__addbox">
 						<input
+							bind:this={customInputEl}
 							type="search"
 							placeholder={`Add subject ${editorSubjects.length + 1} — e.g. CMSC 100`}
-							bind:value={customInput}
+							value={customInput}
 							disabled={customAdding}
-							onkeydown={(event) => {
-								if (event.key !== 'Enter') return;
-								event.preventDefault();
-								void addCustomSubject();
+							role="combobox"
+							aria-autocomplete="list"
+							aria-expanded={customSuggestOpen && customSuggestions.length > 0}
+							aria-controls="planner-custom-subject-suggestions"
+							aria-activedescendant={customSuggestionIndex >= 0
+								? customOptionId(customSuggestionIndex)
+								: undefined}
+							oninput={onCustomInput}
+							onfocus={() => {
+								if (customInput.trim() && catalogSubjects.length) customSuggestOpen = true;
 							}}
+							onkeydown={handleCustomKeydown}
 						/>
+						{#if customSuggestOpen && customSuggestions.length > 0}
+							<ul
+								id="planner-custom-subject-suggestions"
+								class="curriculum-custom__suggestions"
+								role="listbox"
+								aria-label="Subject suggestions"
+								bind:this={customSuggestList}
+							>
+								{#each customSuggestions as suggestion, index (suggestion.code)}
+									<li role="presentation">
+										<button
+											type="button"
+											role="option"
+											id={customOptionId(index)}
+											class="curriculum-custom__suggestion"
+											aria-selected={customSuggestionIndex === index}
+											onmousedown={(event) => event.preventDefault()}
+											onclick={() => pickCustomSuggestion(suggestion.code)}
+										>
+											<span class="curriculum-custom__suggestion-code">
+												{suggestion.code}
+											</span>
+											{#if suggestion.title}
+												<span class="curriculum-custom__suggestion-title">
+													{suggestion.title}
+												</span>
+											{/if}
+										</button>
+									</li>
+								{/each}
+							</ul>
+						{/if}
 					</div>
 					<button
 						type="button"
@@ -1303,6 +1477,7 @@
 	}
 
 	.curriculum-custom__addbox {
+		position: relative;
 		display: flex;
 		align-items: center;
 		min-width: 0;
@@ -1312,6 +1487,63 @@
 		border-radius: 8px;
 		background: #fff;
 		box-shadow: inset 0 1px 2px #00000005;
+	}
+
+	.curriculum-custom__suggestions {
+		position: absolute;
+		z-index: 30;
+		top: calc(100% + 4px);
+		right: 0;
+		left: 0;
+		box-sizing: border-box;
+		max-height: 220px;
+		margin: 0;
+		padding: 4px;
+		overflow-y: auto;
+		list-style: none;
+		border: 1px solid #d6d3d1;
+		border-radius: 8px;
+		background: #fff;
+		box-shadow: 0 8px 24px #0000001a;
+	}
+
+	.curriculum-custom__suggestion {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 1px;
+		width: 100%;
+		min-width: 0;
+		padding: 6px 8px;
+		border: 0;
+		border-radius: 6px;
+		background: transparent;
+		color: #292524;
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+	}
+
+	.curriculum-custom__suggestion:hover,
+	.curriculum-custom__suggestion[aria-selected='true'] {
+		background: #fef2f2;
+	}
+
+	.curriculum-custom__suggestion-code {
+		font-size: 12px;
+		font-weight: 800;
+		line-height: 1.25;
+	}
+
+	.curriculum-custom__suggestion-title {
+		max-width: 100%;
+		overflow: hidden;
+		font-size: 10px;
+		font-weight: 500;
+		line-height: 1.3;
+		color: #78716c;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 
 	.curriculum-custom__addbox:focus-within {
