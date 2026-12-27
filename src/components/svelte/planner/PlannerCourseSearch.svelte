@@ -26,7 +26,11 @@
     plannerStore.activePlan?.termId ?? termStore.activeTermId,
   );
 
-  let query = $state("");
+  let query = $state(
+    typeof window !== "undefined"
+      ? (new URLSearchParams(window.location.search).get("q")?.trim() ?? "")
+      : "",
+  );
   let loading = $state(false);
   let loadingMore = $state(false);
   let rows = $state<ClassMapValue[]>([]);

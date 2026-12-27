@@ -56,8 +56,14 @@
 
   onMount(() => {
     const unregisterFocus = registerSearchFocus(() => {
-      searchElement?.focus();
-      searchElement?.select();
+      const apply = () => {
+        searchFocused = true;
+        searchElement?.focus();
+        searchElement?.select();
+      };
+      apply();
+      // Re-assert after modal focus-trap teardown restores focus to the trigger.
+      requestAnimationFrame(() => requestAnimationFrame(apply));
     });
     const unregisterDismiss = registerEphemeralOverlayDismisser(() => {
       searchFocused = false;

@@ -62,9 +62,15 @@ const ACRONYM_STOPWORDS = new Set([
   "on",
 ]);
 
+function normalizeApostrophes(value: string): string {
+  return value.replace(/[\u2018\u2019\u02bc`]/g, "'");
+}
+
 /** "PS 105" and "ps105" are the same code; drop spacing and punctuation. */
 function compact(value: string): string {
-  return value.toLowerCase().replace(/[^a-z0-9]+/g, "");
+  return normalizeApostrophes(value)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "");
 }
 
 function acronym(name: string): string {
@@ -105,27 +111,37 @@ export function nameMatchScore(
   needle: string,
 ): number | null {
   if (!name || needle === "") return null;
-  const haystack = name.toLowerCase();
-  const compactNeedle = compact(needle);
+  const haystack = normalizeApostrophes(name).toLowerCase();
+  const normalizedNeedle = normalizeApostrophes(needle);
+  const compactNeedle = compact(normalizedNeedle);
   const compactHaystack = compact(haystack);
   if (
-    haystack === needle ||
+    haystack === normalizedNeedle ||
     (compactNeedle !== "" && compactHaystack === compactNeedle) ||
-    haystack.includes(`(${needle})`) ||
+    haystack.includes(`(${normalizedNeedle})`) ||
     (compactNeedle.length >= 2 &&
-      !/\s/.test(needle) &&
+      !/\s/.test(normalizedNeedle) &&
       acronym(haystack) === compactNeedle)
   ) {
     return MATCH.exact;
   }
-  const index = bestMatchIndex(haystack, needle);
+  const index = bestMatchIndex(haystack, normalizedNeedle);
   if (index === 0) return MATCH.prefix;
   if (index > 0) {
     return isWordStart(haystack, index) ? MATCH.wordPrefix : MATCH.midWord;
   }
-  // "cmsc12" against "CMSC 123": same code once spacing is ignored.
+  // "cmsc12" against "CMSC 123" or "mens" against "Men's Residence Hall".
   if (compactNeedle !== "" && compactHaystack.startsWith(compactNeedle)) {
     return MATCH.prefix;
+  }
+  if (compactNeedle.length >= 3) {
+    const words = haystack.split(/\s+/).filter(Boolean);
+    if (words.some((w) => compact(w).startsWith(compactNeedle))) {
+      return MATCH.wordPrefix;
+    }
+    if (compactHaystack.includes(compactNeedle)) {
+      return MATCH.midWord;
+    }
   }
   return null;
 }
