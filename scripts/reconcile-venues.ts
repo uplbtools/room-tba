@@ -51,6 +51,7 @@ const CURATED_ALIASES: Record<string, string> = {
 	'DA1 EB Gym': 'DANCE AREA 1',
 	'DA2-EB GYM': 'DANCE AREA 2',
 	'DA2 EB Gym': 'DANCE AREA 2',
+	'DA3-EB GYM': 'DANCE AREA 3',
 	'Ballet Area EB Gym': 'BALLET AREA',
 	'BALLET ARE': 'BALLET AREA',
 	'BB Court EB Gym': 'BASKETBALL COURT',
