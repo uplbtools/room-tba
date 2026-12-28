@@ -83,7 +83,11 @@ describe("PlannerScreen", () => {
         message?: string;
         error?: string;
         loggedOut?: boolean;
-        failedItems?: { courseCode: string; section?: string; reason?: string }[];
+        failedItems?: {
+          courseCode: string;
+          section?: string;
+          reason?: string;
+        }[];
       };
     } = {},
   ) {
@@ -105,11 +109,8 @@ describe("PlannerScreen", () => {
           queueMicrotask(() => {
             const status =
               options.authStatus ??
-              ((options.loggedIn ?? true)
-                ? "authenticated"
-                : "not_logged_in");
-            const loggedIn =
-              options.loggedIn ?? (status === "authenticated");
+              ((options.loggedIn ?? true) ? "authenticated" : "not_logged_in");
+            const loggedIn = options.loggedIn ?? status === "authenticated";
             window.dispatchEvent(
               new MessageEvent("message", {
                 data: {
@@ -668,7 +669,9 @@ describe("PlannerScreen", () => {
         screen.getByRole("button", { name: "Apply to AMIS" }),
       );
       expect(await screen.findByText("Apply Schedule to AMIS?")).toBeVisible();
-      await fireEvent.click(screen.getByRole("button", { name: "Yes, Continue" }));
+      await fireEvent.click(
+        screen.getByRole("button", { name: "Yes, Continue" }),
+      );
       const notice = document.querySelector<HTMLElement>("[data-apply-notice]");
       expect(notice).toBeTruthy();
       expect(notice).toHaveTextContent("GradeSim extension not connected");
@@ -845,9 +848,13 @@ describe("PlannerScreen", () => {
     const history = document.querySelector(".planner-history");
     expect(history).toBeTruthy();
     expect(history?.contains(apply)).toBe(true);
-    expect(document.querySelectorAll('[data-gradesim-apply-native="true"]')).toHaveLength(1);
+    expect(
+      document.querySelectorAll('[data-gradesim-apply-native="true"]'),
+    ).toHaveLength(1);
     expect(document.querySelectorAll(".planner-history-btn")).toHaveLength(2);
-    expect(screen.getAllByRole("button", { name: /Undo|Redo/i })).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: /Undo|Redo/i })).toHaveLength(
+      2,
+    );
   });
 
   test("separates HK 12 activities into their own groups and removes only that one", async () => {
@@ -1041,12 +1048,14 @@ describe("PlannerScreen", () => {
       document.documentElement.dataset["gradesimAuthStatus"] = "authenticated";
       await vi.waitFor(() => expect(apply).toBeEnabled());
       document.documentElement.dataset["gradesimAuth"] = "session_expired";
-      document.documentElement.dataset["gradesimAuthStatus"] = "session_expired";
+      document.documentElement.dataset["gradesimAuthStatus"] =
+        "session_expired";
       await vi.waitFor(() => expect(apply).toBeEnabled());
       expect(apply).not.toHaveAttribute("aria-disabled", "true");
       expect(apply).not.toHaveAttribute("aria-busy", "true");
       document.documentElement.dataset["gradesimAuth"] = "bridge_unavailable";
-      document.documentElement.dataset["gradesimAuthStatus"] = "bridge_unavailable";
+      document.documentElement.dataset["gradesimAuthStatus"] =
+        "bridge_unavailable";
       await vi.waitFor(() => expect(apply).toBeEnabled());
       expect(apply).toHaveAttribute(
         "title",
@@ -1071,9 +1080,7 @@ describe("PlannerScreen", () => {
       });
       expect(apply).toBeEnabled();
       await fireEvent.click(apply);
-      expect(
-        await screen.findByText("Apply Schedule to AMIS?"),
-      ).toBeVisible();
+      expect(await screen.findByText("Apply Schedule to AMIS?")).toBeVisible();
       expect(document.querySelector('[role="dialog"]')).toHaveAttribute(
         "data-apply-state",
         "confirming",

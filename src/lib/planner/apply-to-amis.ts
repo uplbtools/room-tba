@@ -473,10 +473,7 @@ export function requestAmisAuthStatus(
           (status === "wrong_route" && loggedIn),
         loggedIn,
         status,
-        code:
-          typeof data.code === "string"
-            ? data.code
-            : status.toUpperCase(),
+        code: typeof data.code === "string" ? data.code : status.toUpperCase(),
         error:
           typeof data.error === "string"
             ? data.error

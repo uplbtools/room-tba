@@ -257,9 +257,7 @@ describe("apply-to-amis helpers", () => {
         remove(type, listener, options);
       },
       receive(data: unknown, origin = location.origin) {
-        target.dispatchEvent(
-          new MessageEvent("message", { data, origin }),
-        );
+        target.dispatchEvent(new MessageEvent("message", { data, origin }));
       },
       listenerCount() {
         return listeners;
@@ -451,11 +449,15 @@ describe("apply-to-amis helpers", () => {
       section({ courseCode: "MATH 27", section: "B-2", stale: true }),
     ]);
     expect(stale).toMatchObject({ ok: false, title: "Stale plan" });
-    if (!stale.ok) expect(stale.message).toContain("Refresh or rebuild the plan");
+    if (!stale.ok)
+      expect(stale.message).toContain("Refresh or rebuild the plan");
     const malformed = validateApplySections([
       section({ courseCode: "bad code!!", section: "A" }),
     ]);
-    expect(malformed).toMatchObject({ ok: false, title: "Schedule needs attention" });
+    expect(malformed).toMatchObject({
+      ok: false,
+      title: "Schedule needs attention",
+    });
   });
 
   test("strict origin/runId correlation and explicit auth failure statuses", async () => {
@@ -530,7 +532,11 @@ describe("apply-to-amis helpers", () => {
       message: "New schedule application done.",
       error: "1 quarantined",
       failedItems: [
-        { courseCode: "CHEM 192", section: "EF1L", reason: "Add control missing" },
+        {
+          courseCode: "CHEM 192",
+          section: "EF1L",
+          reason: "Add control missing",
+        },
       ],
     });
     await expect(pending).resolves.toMatchObject({
@@ -539,7 +545,11 @@ describe("apply-to-amis helpers", () => {
       code: "PARTIAL_APPLY",
       runId: "apply-partial",
       failedItems: [
-        { courseCode: "CHEM 192", section: "EF1L", reason: "Add control missing" },
+        {
+          courseCode: "CHEM 192",
+          section: "EF1L",
+          reason: "Add control missing",
+        },
       ],
     });
 
