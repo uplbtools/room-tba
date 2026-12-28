@@ -607,4 +607,10 @@
       font-size: 0.75rem;
     }
   }
+
+  .directions__modes { padding:0.25rem; border-radius:1rem; background:var(--theme-surface-3); }
+  .directions__mode { border-radius:0.75rem; min-height:2.5rem; }
+  .directions__mode[aria-selected="true"] { background:var(--theme-surface); color:var(--theme-text); box-shadow:var(--shadow-search); }
+  .option { border-radius:1rem; padding:1rem; }
+
 </style>

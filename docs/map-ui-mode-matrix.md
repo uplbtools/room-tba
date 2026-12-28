@@ -18,6 +18,12 @@ Directions opens the mobile sheet at **peek**. Stop sequence (origin / waypoints
 
 Implementation: `getMapChromeVisibility()` in `src/lib/map-chrome.ts`.
 
+## Browse overview
+
+The map opens with first-visit tips until dismissed. Returning visitors with a scheduled class later today see the next class and a directions action when the room has coordinates. Desktop also shows up to three recent places. The overview steps aside during search, editing, directions and entity details. The mobile controls and map credits use the measured overview height.
+
+The primary tabs are Map, Today and Planner. You holds Final exams and Add something to the map on phones. Desktop also exposes Add in the search field.
+
 ## Browse and map-tools exclusivity
 
 Only one browse overlay from the chip row is active at a time (except **All** pins, the neutral default):

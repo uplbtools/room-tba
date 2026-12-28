@@ -80,7 +80,17 @@ describe("dark tokens meet WCAG AA", () => {
 
 test("light text tokens meet WCAG AA on white", () => {
   for (const [name, value] of Object.entries(L)) {
-    if (name === "border") continue;
+    if (
+      [
+        "border",
+        "page",
+        "surface",
+        "surface-2",
+        "surface-3",
+        "accent-soft",
+      ].includes(name)
+    )
+      continue;
     expect(contrastRatio(value, "#ffffff")).toBeGreaterThanOrEqual(4.5);
   }
 });

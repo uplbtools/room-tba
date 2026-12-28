@@ -577,4 +577,8 @@
       max-width: min(24rem, 52vw);
     }
   }
+
+  .directions-route-chips { border-radius:1.5rem; background:var(--theme-surface); box-shadow:var(--shadow-card); }
+  .directions-route-chips__field { min-height:3rem; border:1px solid var(--theme-border-strong,#81716b); border-radius:0.75rem; padding-inline:0.75rem; font-size:1rem; }
+
 </style>

@@ -178,4 +178,9 @@
   .primary:disabled {
     opacity: 0.6;
   }
+
+  .field { min-height:3rem; border-radius:0.75rem; padding-inline:1rem; border-color:var(--theme-border-strong,#81716b); }
+  .radio input { width:1.5rem; height:1.5rem; }
+  .primary { border-radius:1rem; font-size:0.875rem; }
+
 </style>

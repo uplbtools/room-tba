@@ -544,4 +544,10 @@
     width: 100%;
     box-sizing: border-box;
   }
+
+  .admin-home { color:var(--theme-text); }
+  .admin-grid > :global(*) { padding:1.25rem; border-radius:1.5rem; border:0; background:var(--theme-surface); box-shadow:var(--shadow-card); }
+  .admin-stat { font-size:1.5rem; font-weight:700; }
+  .admin-primary, .admin-secondary { min-height:2.75rem; border-radius:1rem; font-size:0.875rem; font-weight:600; }
+
 </style>

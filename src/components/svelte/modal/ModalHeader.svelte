@@ -163,4 +163,8 @@
     align-items: center;
     gap: 0.5rem;
   }
+
+  .modal-header__title { font-size:1.5rem; font-weight:700; line-height:1.33; }
+  .modal-header__description { font-size:1rem; line-height:1.5; color:var(--theme-text-2); }
+
 </style>

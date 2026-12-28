@@ -87,6 +87,18 @@ describe("PlannerScreen", () => {
     }
   });
 
+  test("switching views retains the active plan and its blocks", async () => {
+    plannerStore.addOffering([row({})]);
+    render(PlannerScreen);
+    const list = screen.getByRole("button", { name: "List" });
+    await fireEvent.click(list);
+    expect(list).toHaveAttribute("aria-pressed", "true");
+    await fireEvent.click(screen.getByRole("button", { name: "Week" }));
+    expect(list).toHaveAttribute("aria-pressed", "false");
+    expect(plannerStore.activePlan?.sections).toHaveLength(1);
+    expect(document.querySelector(".planner-block")).toBeTruthy();
+  });
+
   test("renders grid blocks and section list for a seeded plan", () => {
     plannerStore.addOffering([
       row({}),

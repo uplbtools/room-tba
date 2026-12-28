@@ -1,4 +1,5 @@
 <script lang="ts">
+  import DesignIcon from "@ui/DesignIcon.svelte";
   import type { BuildingData, EventData } from "@lib/types";
   import {
     directionsStore,
@@ -17,18 +18,11 @@
     eventPreviewFromRow,
   } from "@lib/entity-hover-preview.svelte";
   import ArrowUpRight from "@lucide/svelte/icons/arrow-up-right";
-  import BookText from "@lucide/svelte/icons/book-text";
-  import CalendarDays from "@lucide/svelte/icons/calendar-days";
   import Check from "@lucide/svelte/icons/check";
-  import DoorClosed from "@lucide/svelte/icons/door-closed";
   import GraduationCap from "@lucide/svelte/icons/graduation-cap";
-  import Home from "@lucide/svelte/icons/home";
-  import MapPin from "@lucide/svelte/icons/map-pin";
   import Plus from "@lucide/svelte/icons/plus";
   import Route from "@lucide/svelte/icons/route";
   import School from "@lucide/svelte/icons/school";
-  import University from "@lucide/svelte/icons/university";
-  import Users from "@lucide/svelte/icons/users";
   import X from "@lucide/svelte/icons/x";
 
   let {
@@ -176,27 +170,27 @@
 {#snippet icon(type: typeof category)}
   <span class="icon">
     {#if type === "building"}
-      <University size={20} />
+      <DesignIcon name="building" />
     {:else if type === "division"}
       <School size={20} />
     {:else if type === "college"}
       <GraduationCap size={20} />
     {:else if type === "room"}
-      <DoorClosed size={20} />
+      <DesignIcon name="class" />
     {:else if type === "class"}
-      <BookText size={20} />
+      <DesignIcon name="planner" />
     {:else if type === "dorm"}
-      <Home size={20} />
+      <DesignIcon name="dorm" />
     {:else if type === "event" || type === "events"}
-      <CalendarDays size={20} />
+      <DesignIcon name="event" />
     {:else if type === "organization"}
-      <Users size={20} />
+      <DesignIcon name="organization" />
     {:else if type === "place"}
-      <MapPin size={20} />
+      <DesignIcon name="pin" />
     {:else if type === "trail"}
       <Route size={20} />
     {:else}
-      <MapPin size={20} />
+      <DesignIcon name="pin" />
     {/if}
   </span>
 {/snippet}
@@ -414,4 +408,7 @@
       padding: 0.875rem 0.25rem;
     }
   }
+  .suggestion .icon { color:var(--theme-accent-text); }
+  .suggestion .text { font-size:1rem; line-height:1.5; }
+  .suggestion .text-secondary { font-size:0.875rem; line-height:1.25rem; }
 </style>

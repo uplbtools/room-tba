@@ -355,4 +355,9 @@
       padding: 0.75rem 0.75rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
     }
   }
+
+  .finals-screen { background:var(--theme-page); }
+  .finals-title { font-size:1.5rem; }
+  .finals-empty { background:var(--theme-surface); border-radius:1.5rem; padding:1.25rem; box-shadow:var(--shadow-card); }
+
 </style>

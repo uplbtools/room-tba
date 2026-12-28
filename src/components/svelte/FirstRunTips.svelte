@@ -1,13 +1,15 @@
 <script lang="ts">
-  import Lightbulb from "@lucide/svelte/icons/lightbulb";
+  import DesignIcon from "@ui/DesignIcon.svelte";
+  const icons = ["search", "pin", "planner"];
 
   type Props = {
+    height?: number;
     ondismiss: () => void;
     /** Opens the full "How Room TBA works" tour. */
     onguide: () => void;
   };
 
-  const { ondismiss, onguide }: Props = $props();
+  let { ondismiss, onguide, height = $bindable(0) }: Props = $props();
 
   const TIPS = [
     "Search a room, building, or course code like CMSC\u00a012.",
@@ -17,103 +19,41 @@
 </script>
 
 <!-- Non-modal on purpose: the map behind it stays fully usable. -->
-<section class="first-run-tips" aria-labelledby="first-run-tips-title">
+<section bind:offsetHeight={height} class="first-run-tips" aria-labelledby="first-run-tips-title">
   <h2 class="first-run-tips__title" id="first-run-tips-title">
-    <Lightbulb size={16} aria-hidden="true" />
+
     Welcome to Room TBA
   </h2>
   <ul class="first-run-tips__list">
-    {#each TIPS as tip (tip)}
-      <li>{tip}</li>
+    {#each TIPS as tip, index (tip)}
+      {@const Icon = icons[index]}
+      <li>{#if Icon}<DesignIcon name={Icon} />{/if}{tip}</li>
     {/each}
   </ul>
   <div class="first-run-tips__actions">
-    <button type="button" class="first-run-tips__link" onclick={onguide}>
-      How it works
-    </button>
     <button type="button" class="first-run-tips__primary" onclick={ondismiss}>
       Got it
     </button>
+    <button type="button" class="first-run-tips__link" onclick={onguide}>How it works</button>
   </div>
 </section>
 
 <style>
-  .first-run-tips {
-    /* Phones: left-aligned and narrower than the screen so the Layers and
-       locate buttons on the right edge stay visible and tappable. */
-    position: fixed;
-    left: 0.75rem;
-    bottom: calc(var(--mobile-bottom-nav-height, 0px) + 0.75rem);
-    z-index: 19;
-    box-sizing: border-box;
-    width: min(24rem, calc(100vw - 0.75rem - 4.75rem));
-    padding: 0.875rem 1rem 0.75rem;
-    border: 1px solid var(--map-chrome-border, var(--theme-accent-border, hsl(5, 25%, 85%)));
-    border-radius: 1rem;
-    background: var(--map-chrome-surface, var(--theme-surface, #fff));
-    color: var(--theme-text, hsl(0, 0%, 15%));
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
+  section {
+    position:fixed; z-index:19; left:0; bottom:var(--mobile-bottom-nav-height,4rem);
+    width:100%; max-height:calc(100dvh - var(--mobile-bottom-nav-height,4rem) - 5rem);
+    overflow:auto; padding:1rem; pointer-events:auto; color:var(--theme-text);
+    background:var(--theme-surface); box-shadow:var(--shadow-results); border-radius:1.5rem 1.5rem 0 0;
   }
-
-  @media (min-width: 48rem) {
-    .first-run-tips {
-      left: 1.5rem;
-      bottom: 1.5rem;
-    }
-  }
-
-  .first-run-tips__title {
-    display: flex;
-    align-items: center;
-    gap: 0.375rem;
-    margin: 0 0 0.375rem;
-    font-size: 0.9375rem;
-    font-weight: 700;
-    color: var(--theme-accent-text, hsl(5, 53%, 32%));
-  }
-
-  .first-run-tips__list {
-    display: grid;
-    gap: 0.25rem;
-    margin: 0;
-    padding-left: 1.125rem;
-    font-size: 0.8125rem;
-    line-height: 1.4;
-  }
-
-  .first-run-tips__actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 0.5rem;
-    margin-top: 0.625rem;
-  }
-
-  .first-run-tips__link,
-  .first-run-tips__primary {
-    min-height: 2.25rem;
-    padding: 0 0.875rem;
-    border-radius: 999px;
-    font: inherit;
-    font-size: 0.8125rem;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  .first-run-tips__link {
-    border: none;
-    background: transparent;
-    color: var(--theme-accent-text, hsl(5, 53%, 32%));
-  }
-
-  .first-run-tips__primary {
-    border: none;
-    background: var(--theme-accent-fill, hsl(5, 53%, 32%));
-    color: white;
-  }
-
-  .first-run-tips__link:focus-visible,
-  .first-run-tips__primary:focus-visible {
-    outline: 2px solid var(--theme-accent-text, hsl(5, 53%, 32%));
-    outline-offset: 2px;
+  h2 { font-size:1.5rem; font-weight:700; line-height:1.5; }
+  ul { display:grid; gap:1rem; margin:1rem 0; }
+  li { display:grid; grid-template-columns:1.25rem 1fr; align-items:center; gap:1rem; line-height:1.5; }
+  li :global([aria-hidden]) { color:var(--theme-accent-text); }
+  .first-run-tips__actions { display:flex; gap:0.5rem; }
+  button { display:flex; align-items:center; justify-content:center; cursor:pointer; border-radius:1rem; padding:0.625rem 1rem; white-space:nowrap; font-size:0.875rem; font-weight:600; min-height:2.75rem; line-height:1.25rem; background:var(--theme-surface-3); }
+  .first-run-tips__actions button { height:2.75rem; }
+  .first-run-tips__primary { flex:1; background:var(--theme-accent-fill); color:white; }
+  @media (min-width:48.0625rem) {
+    section { left:1.5rem; bottom:auto; top:calc(var(--desktop-top-bar-height,4rem) + 5rem); width:min(25rem,44vw); padding:1.25rem; border-radius:1.5rem; max-height:calc(100dvh - 11rem); }
   }
 </style>
