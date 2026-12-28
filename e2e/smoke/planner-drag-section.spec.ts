@@ -42,6 +42,9 @@ test('planner switches a section when a mouse drag ends on a target', async ({ p
 	const planner = page.getByRole('dialog', { name: 'Class Planner' });
 	const source = planner.getByRole('button', { name: /E2E 101\s+Lec\s+AB/i }).first();
 	await expect(source).toBeVisible();
+	// The planner body scrolls on phones; bring the block above the fixed
+	// bottom nav before measuring pointer coordinates.
+	await source.scrollIntoViewIfNeeded();
 	const sourceBox = await source.boundingBox();
 	expect(sourceBox).not.toBeNull();
 

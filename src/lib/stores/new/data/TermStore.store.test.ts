@@ -91,4 +91,34 @@ describe('TermStore planner default', () => {
 		open.add('planner');
 		expect(store.activeTermId).toBe(1261);
 	});
+
+	test('preserves a ?term deep link while terms load', async () => {
+		getTerms.mockResolvedValue([
+			...terms,
+			{
+				id: 1252,
+				label: 'AY 2026-2027 Summer',
+				startsOn: null,
+				endsOn: null,
+				isDefault: false,
+				isActive: true,
+				sortOrder: 0,
+				classesImportedAt: null,
+				classCount: 10
+			}
+		]);
+		window.history.replaceState(null, '', '/map/planner?term=1252');
+		try {
+			const store = new TermStore(() => true);
+			const pending = store.init();
+			// Before the term list resolves, the deep link must stay in the URL.
+			expect(window.location.search).toBe('?term=1252');
+
+			await pending;
+			expect(store.activeTermId).toBe(1252);
+			expect(window.location.search).toBe('?term=1252');
+		} finally {
+			window.history.replaceState(null, '', '/');
+		}
+	});
 });

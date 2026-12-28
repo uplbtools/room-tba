@@ -41,6 +41,7 @@ test.describe('planner interactions', () => {
 		// The Sections side panel appears and lists the added offering.
 		const offering = planner.locator('.planner-offering', { hasText: 'E2E 101' });
 		await expect(offering).toBeVisible();
+		await expect(offering.locator('.planner-offering__part-section')).toHaveText('AB');
 		await expect(planner.getByRole('heading', { name: /Sections \(1\)/ })).toBeVisible();
 
 		await planner.getByRole('button', { name: 'Remove', exact: true }).first().click();

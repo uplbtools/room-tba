@@ -255,15 +255,10 @@
 </script>
 
 {#if query}
-	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div
 		bind:this={containerEl}
 		id="search-suggestions"
 		class="suggestions-container search-suggestions absolute top-full left-0 w-full bg-elevated"
-		role="listbox"
-		aria-label="Search suggestions"
-		tabindex="-1"
-		onmousedown={(event) => event.preventDefault()}
 	>
 		{#each unionResults as { id, name, type }, index (`entity-${type}-${id}-${index}`)}
 			<Suggestion category={type} value={name} entityId={id} />
