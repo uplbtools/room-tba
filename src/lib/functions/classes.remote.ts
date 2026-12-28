@@ -1,9 +1,11 @@
 import { query } from '$app/server';
+import { resolveFuzzyCourseCodes } from '#lib/server/course-resolve.js';
 import { classesTable, roomsTable } from '#lib/server/db/schema.js';
 import { attachProbableLocations } from '#lib/services/probable-location.js';
 import { db } from '#lib/utils/db.js';
 import { escapeLikePattern } from '#lib/utils/like-escape.js';
-import { and, eq, ilike, isNotNull } from 'drizzle-orm';
+import { normalizeCoursePrefix } from '#lib/utils/search-suggestions.js';
+import { and, eq, ilike, inArray, isNotNull, type SQL } from 'drizzle-orm';
 import * as v from 'valibot';
 
 const classFields = {
@@ -27,18 +29,23 @@ export const getClassesByCourseCode = query(
 		courseCode: v.pipe(v.string(), v.trim(), v.minLength(1))
 	}),
 	async ({ termId, courseCode }) => {
-		const rows = await db
-			.select(classFields)
-			.from(classesTable)
-			.leftJoin(roomsTable, eq(roomsTable.id, classesTable.roomId))
-			.where(
-				and(
-					eq(classesTable.termId, termId),
-					ilike(classesTable.courseCode, `${escapeLikePattern(courseCode)}%`)
-				)
-			)
-			.orderBy(classesTable.courseCode, classesTable.section)
-			.limit(2000);
+		const wanted = normalizeCoursePrefix(courseCode);
+		if (!wanted) return [];
+		const load = async (courseFilter: SQL) => {
+			const rows = await db
+				.select(classFields)
+				.from(classesTable)
+				.leftJoin(roomsTable, eq(roomsTable.id, classesTable.roomId))
+				.where(and(eq(classesTable.termId, termId), courseFilter))
+				.orderBy(classesTable.courseCode, classesTable.section)
+				.limit(2000);
+			return rows;
+		};
+		let rows = await load(ilike(classesTable.courseCode, `${escapeLikePattern(wanted)}%`));
+		if (rows.length === 0) {
+			const codes = await resolveFuzzyCourseCodes(termId, wanted);
+			if (codes.length > 0) rows = await load(inArray(classesTable.courseCode, codes));
+		}
 		await attachProbableLocations(rows);
 		return rows;
 	}

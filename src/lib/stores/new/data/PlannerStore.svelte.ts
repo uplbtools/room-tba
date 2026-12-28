@@ -35,6 +35,44 @@ function normalizeTitle(title: string | null | undefined): string | null {
 	return t ? t : null;
 }
 
+const MAX_HK_ENTRIES = 2;
+
+function normalizeHkCode(value: string | null | undefined): string {
+	return String(value ?? '')
+		.trim()
+		.replace(/\s+/g, ' ')
+		.toUpperCase();
+}
+
+function isHkCourse(code: string | null | undefined): boolean {
+	return /^HK(?:\s|$)/.test(normalizeHkCode(code));
+}
+
+function hkEntryKeys(sections: { courseCode?: string | null; section?: string | null }[]) {
+	const keys = new Set<string>();
+	for (const section of sections) {
+		if (!isHkCourse(section.courseCode)) continue;
+		const code = normalizeHkCode(section.courseCode);
+		const name = normalizeHkCode(section.section);
+		if (code && name) keys.add(`${code}::${name}`);
+	}
+	return keys;
+}
+
+function hkLimitExceededAfter(
+	baseSections: { courseCode?: string | null; section?: string | null }[],
+	rows: { courseCode?: string | null; section?: string | null }[]
+): boolean {
+	const keys = hkEntryKeys(baseSections);
+	for (const row of rows) {
+		if (!isHkCourse(row.courseCode)) continue;
+		const code = normalizeHkCode(row.courseCode);
+		const name = normalizeHkCode(row.section);
+		if (code && name) keys.add(`${code}::${name}`);
+	}
+	return keys.size > MAX_HK_ENTRIES;
+}
+
 export default class PlannerStore {
 	plans = $state<PlannerPlan[]>([]);
 	activePlanIdByTerm = $state<Record<string, string>>({});
@@ -99,18 +137,19 @@ export default class PlannerStore {
 	/** Add every LEC/LAB row of one offering group. Rows without a natural key are skipped. */
 	addOffering = (rows: ClassMapValue[]) => {
 		const sections = rows.map(rowToPlannedSection).filter((s): s is PlannedSection => s !== null);
-		if (sections.length === 0) return;
+		if (sections.length === 0) return false;
 		const termId = rows[0].termId ?? this.activeTermId;
-		if (termId == null) return;
+		if (termId == null) return false;
 
 		const plan = this.ensurePlanForTerm(termId);
 		const existing = new Set(plan.sections.map(sectionNaturalKey));
-		for (const section of sections) {
-			if (!existing.has(sectionNaturalKey(section))) {
-				plan.sections.push(section);
-			}
+		const additions = sections.filter((section) => !existing.has(sectionNaturalKey(section)));
+		if (hkLimitExceededAfter(plan.sections, additions)) return false;
+		for (const section of additions) {
+			plan.sections.push(section);
 		}
 		this.persist();
+		return true;
 	};
 
 	removeSections = (rows: ClassMapValue[]) => {
@@ -127,22 +166,72 @@ export default class PlannerStore {
 		this.persist();
 	};
 
-	replaceCourse = (courseCode: string, rows: ClassMapValue[]) => {
+	removeCourse = (courseCode: string) => {
+		const plan = this.activePlan;
+		if (!plan) return;
+		const code = courseCode.trim().toUpperCase();
+		if (!code) return;
+		plan.sections = plan.sections.filter(
+			(section) => section.courseCode.trim().toUpperCase() !== code
+		);
+		this.persist();
+	};
+
+	replaceCourse = (courseCode: string, rows: ClassMapValue[]): boolean => {
+		if (rows.length === 0) return false;
 		// Only prune when a plan already exists; addOffering lazily creates the
 		// plan for the term, so the first add (no active plan yet) must not bail.
 		const plan = this.activePlan;
 		if (plan) {
 			const title = normalizeTitle(rows[0]?.courseTitle);
-			plan.sections = plan.sections.filter(
+			const remaining = plan.sections.filter(
 				(s) =>
 					s.courseCode !== courseCode ||
 					(title !== null &&
 						normalizeTitle(s.courseTitle) !== null &&
 						normalizeTitle(s.courseTitle) !== title)
 			);
+			if (hkLimitExceededAfter(remaining, rows)) return false;
+			plan.sections = remaining;
+		} else if (hkLimitExceededAfter([], rows)) {
+			return false;
 		}
 		this.addOffering(rows);
 		this.persist();
+		return true;
+	};
+
+	/**
+	 * Swap the offering a dragged block belongs to onto another section of the
+	 * same course (drag-and-drop). Removes only the dragged unit; other HK 12
+	 * activities stay, and an already-planned target is replaced rather than
+	 * duplicated.
+	 */
+	swapCourseSection = (courseCode: string, fromSection: string, rows: ClassMapValue[]): boolean => {
+		const plan = this.activePlan;
+		if (!plan) return false;
+		const code = courseCode.trim().toUpperCase();
+		const from = fromSection.trim().toUpperCase();
+		if (!code || !from || rows.length === 0) return false;
+		const targetTitle = normalizeTitle(rows[0]?.courseTitle);
+		const sameCourse = plan.sections.filter((s) => s.courseCode.trim().toUpperCase() === code);
+		const planned = sameCourse.map((s) => s.section);
+		const unitOf = (section: string) =>
+			resolveParentLecture({ section }, planned) ?? parentLectureSection({ section }) ?? section;
+		const sourceUnit = unitOf(from);
+		const remaining = plan.sections.filter((s) => {
+			if (s.courseCode.trim().toUpperCase() !== code) return true;
+			if (unitOf(s.section) === sourceUnit) return false;
+			if (targetTitle && normalizeTitle(s.courseTitle) === targetTitle) {
+				return false;
+			}
+			return true;
+		});
+		if (hkLimitExceededAfter(remaining, rows)) return false;
+		plan.sections = remaining;
+		this.addOffering(rows);
+		this.persist();
+		return true;
 	};
 
 	removeOffering = (courseCode: string, section: string) => {
@@ -179,6 +268,30 @@ export default class PlannerStore {
 		const plan = this.newPlan(this.activeTermId);
 		this.plans.push(plan);
 		this.selectPlan(plan.id);
+		return plan;
+	};
+
+	/** Replace the active plan with a generated schedule, or put it in a fresh plan tab. */
+	applyGeneratedSchedule = (
+		sections: PlannedSection[],
+		{ newPlan = false, label = '' }: { newPlan?: boolean; label?: string } = {}
+	): PlannerPlan | null => {
+		let plan = newPlan ? this.createPlan() : this.activePlan;
+		if (newPlan && !plan) return null;
+		if (!plan) plan = this.createPlan();
+		if (!plan) return null;
+		// `createPlan()` hands back the raw object; mutate the reactive array's
+		// proxy so the saved plan and the UI stay in sync.
+		plan = this.plans.find((item) => item.id === plan?.id) ?? plan;
+		plan.sections = sections.map((section) => ({
+			...section,
+			schedule: [...(section.schedule ?? [])]
+		}));
+		const trimmed = label.trim();
+		if (newPlan && trimmed) {
+			plan.label = this.uniqueLabel(trimmed, plan.termId, plan.id);
+		}
+		this.persist();
 		return plan;
 	};
 

@@ -29,6 +29,7 @@
 	// import Suggestions from './Suggestions.svelte';
 
 	let searchElement = $state<HTMLInputElement | null>(null);
+	let suggestionsRef = $state<ReturnType<typeof Suggestions> | null>(null);
 	let shellMainEl = $state<HTMLDivElement | null>(null);
 	let chromeEl = $state<HTMLDivElement | null>(null);
 	let searchFocused = $state(false);
@@ -60,10 +61,34 @@
 	});
 
 	function handleInput(event: Event & { currentTarget: EventTarget & HTMLInputElement }) {
+		const value = event.currentTarget.value;
 		if (searchInfo.type === 'result' || searchInfo.category !== null) {
-			searchInfo.exitResultMode();
+			// Leave result mode without clearing the controlled input to "", which
+			// would wipe the first keystroke while the user types a new search.
+			searchInfo.hydrateQuery({
+				category: null,
+				type: 'query',
+				value
+			});
 		}
-		commitSearchInput(event.currentTarget.value);
+		commitSearchInput(value);
+	}
+
+	function handleKeydown(event: KeyboardEvent) {
+		if (event.isComposing) return;
+		const input = event.currentTarget as HTMLInputElement;
+		if (input.value.trim() === '') return;
+		if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+			event.preventDefault();
+			commitSearchInput.flush();
+			suggestionsRef?.moveActive(event.key === 'ArrowDown' ? 1 : -1);
+			return;
+		}
+		if (event.key === 'Enter') {
+			event.preventDefault();
+			commitSearchInput.flush();
+			suggestionsRef?.handleEnter();
+		}
 	}
 
 	const commitSearchInput = debounce((searchInput: string) => {
@@ -164,8 +189,10 @@
 			value={searchInfo.queryValue}
 			bind:this={searchElement}
 			oninput={handleInput}
-			onfocus={() => {
+			onkeydown={handleKeydown}
+			onfocus={(event) => {
 				searchFocused = true;
+				if (searchInfo.type === 'result') event.currentTarget.select();
 			}}
 			onblur={() => {
 				searchFocused = false;
@@ -214,7 +241,7 @@
 				{/if}
 			</button>
 		{/if}
-		<Suggestions />
+		<Suggestions bind:this={suggestionsRef} />
 	</label>
 
 	<!-- {#if showSearchDropdown}

@@ -18,7 +18,7 @@
 		resolvedAlternativeCourses?: string[];
 		onremove: (courseCode: string, section: string) => void;
 		onopenroom: (roomCode: string) => void;
-		onswap?: (courseCode: string, toSections: ClassMapValue[]) => void;
+		onswap?: (courseCode: string, toSections: ClassMapValue[], fromSection?: string) => void;
 	}
 
 	const {
@@ -147,6 +147,7 @@
 	let pending: { block: GridBlock; el: HTMLElement } | null = null;
 	let longPress: ReturnType<typeof setTimeout> | null = null;
 	let suppressClick = false;
+	let suppressClickTimer: ReturnType<typeof setTimeout> | null = null;
 
 	const THRESHOLD = 6;
 	const LONG_PRESS_MS = 400;
@@ -268,7 +269,14 @@
 				// capture may already be released
 			}
 		}
-		if (drag) suppressClick = true;
+		if (drag) {
+			suppressClick = true;
+			if (suppressClickTimer) clearTimeout(suppressClickTimer);
+			suppressClickTimer = setTimeout(() => {
+				suppressClick = false;
+				suppressClickTimer = null;
+			}, 0);
+		}
 		drag = null;
 		hoverGhost = null;
 		pointerPos = null;
@@ -329,7 +337,7 @@
 			const target = alternativeOfferings(alternatives, drag.courseCode, drag.fromSection).find(
 				(o) => o.section === targetGhost
 			);
-			if (target) onswap?.(drag.courseCode, target.sections);
+			if (target) onswap?.(drag.courseCode, target.sections, drag.fromSection);
 		}
 		cleanup();
 	}
@@ -337,6 +345,10 @@
 	function onBlockClick(block: GridBlock) {
 		if (suppressClick) {
 			suppressClick = false;
+			if (suppressClickTimer) {
+				clearTimeout(suppressClickTimer);
+				suppressClickTimer = null;
+			}
 			return;
 		}
 		selectedKey = selectedKey === block.key ? null : block.key;
@@ -344,6 +356,14 @@
 
 	const hour12 = (hour: number) => ((hour + 11) % 12) + 1;
 	const hourLabel = (hour: number) => `${hour12(hour)}-${hour12(hour + 1)}`;
+
+	// Pick whichever side of the block has more room when the card would not fit
+	// below it, keeping Remove / Open room inside the clipped grid.
+	const actionsOpenUp = (startMin: number, endMin: number) => {
+		const above = startMin - START_HOUR * 60;
+		const below = END_HOUR * 60 - endMin;
+		return below < 180 && above > below;
+	};
 
 	const topPct = (min: number) => ((min - START_HOUR * 60) / TOTAL_MIN) * 100;
 	const heightPct = (startMin: number, endMin: number) => ((endMin - startMin) / TOTAL_MIN) * 100;
@@ -432,7 +452,8 @@
 								{#if selectedKey === block.key}
 									<div
 										class="planner-block__actions"
-										class:planner-block__actions--end={dayIndex >= 3}
+										class:planner-block__actions--end={dayIndex >= 2}
+										class:planner-block__actions--up={actionsOpenUp(block.startMin, block.endMin)}
 									>
 										<p class="planner-block__detail">
 											<strong>{block.courseCode}</strong>
@@ -450,7 +471,10 @@
 										<div class="planner-block__buttons">
 											<button
 												type="button"
-												onclick={() => onremove(block.courseCode, block.section)}
+												onclick={() => {
+													selectedKey = null;
+													onremove(block.courseCode, block.section);
+												}}
 											>
 												Remove
 											</button>
@@ -734,6 +758,12 @@
 	.planner-block__actions--end {
 		left: auto;
 		right: 0;
+	}
+
+	/* Lower-half classes open upward instead of below the grid's clipped bottom edge. */
+	.planner-block__actions--up {
+		top: auto;
+		bottom: 100%;
 	}
 
 	.planner-block__detail {

@@ -1,4 +1,5 @@
 import { query } from '$app/server';
+import { resolveFuzzyCourseCodes } from '#lib/server/course-resolve.js';
 import { lower } from '#lib/server/db/index.js';
 import {
 	aliasesTable,
@@ -14,9 +15,10 @@ import {
 } from '#lib/server/db/schema.js';
 import { db } from '#lib/utils/db.js';
 import { escapeLikePattern } from '#lib/utils/like-escape.js';
+import { normalizeCoursePrefix } from '#lib/utils/search-suggestions.js';
 import { normalizeAlias } from '#lib/utils/site.js';
 import type { EntityType } from '#lib/utils/types.d.ts';
-import { and, eq, ilike, like, sql } from 'drizzle-orm';
+import { and, eq, ilike, inArray, like, sql } from 'drizzle-orm';
 import { unionAll } from 'drizzle-orm/pg-core';
 import * as v from 'valibot';
 
@@ -133,27 +135,42 @@ export const getUnionSuggestions = query(
 export const getClassSuggestions = query(
 	v.object({
 		termId: v.pipe(v.number(), v.integer()),
-		course: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(16))
+		course: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(24))
 	}),
-	({ termId, course }) =>
-		db
-			.select({
-				id: classesTable.id,
-				courseCode: classesTable.courseCode,
-				section: classesTable.section,
-				type: classesTable.type,
-				schedule: classesTable.schedule,
-				roomId: classesTable.roomId,
-				roomCode: roomsTable.code
-			})
-			.from(classesTable)
-			.leftJoin(roomsTable, eq(roomsTable.id, classesTable.roomId))
+	async ({ termId, course }) => {
+		const wanted = normalizeCoursePrefix(course);
+		if (!wanted) return [];
+		const selectClass = () =>
+			db
+				.select({
+					id: classesTable.id,
+					courseCode: classesTable.courseCode,
+					section: classesTable.section,
+					type: classesTable.type,
+					schedule: classesTable.schedule,
+					roomId: classesTable.roomId,
+					roomCode: roomsTable.code
+				})
+				.from(classesTable)
+				.leftJoin(roomsTable, eq(roomsTable.id, classesTable.roomId));
+		let rows = await selectClass()
 			.where(
 				and(
 					eq(classesTable.termId, termId),
-					ilike(classesTable.courseCode, `${escapeLikePattern(course)}%`)
+					ilike(classesTable.courseCode, `${escapeLikePattern(wanted)}%`)
 				)
 			)
 			.orderBy(classesTable.courseCode, classesTable.section)
-			.limit(5)
+			.limit(5);
+		if (rows.length === 0) {
+			const codes = await resolveFuzzyCourseCodes(termId, wanted);
+			if (codes.length > 0) {
+				rows = await selectClass()
+					.where(and(eq(classesTable.termId, termId), inArray(classesTable.courseCode, codes)))
+					.orderBy(classesTable.courseCode, classesTable.section)
+					.limit(5);
+			}
+		}
+		return rows;
+	}
 );

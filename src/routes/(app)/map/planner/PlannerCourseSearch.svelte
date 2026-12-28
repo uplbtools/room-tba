@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Search from '@lucide/svelte/icons/search';
 	import { debounce } from 'es-toolkit';
+	import { onMount } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import {
 		groupClassesByOffering,
@@ -11,8 +12,35 @@
 	import { formatScheduleShort, formatSectionType } from '#lib/utils/planner/format.js';
 	import { getPlannerStore, getTermStore, getToast } from '#lib/utils/context.js';
 	import { readLocalJson, writeLocalJson } from '#lib/utils/locStorage.js';
-	import { fetchPrograms, PLANNER_PROGRAM_KEY } from '#lib/utils/planner/program-courses.js';
+	import { overlaps, sectionBlocks } from '#lib/utils/planner/conflicts.js';
+	import { PLANNER_PROGRAM_KEY } from '#lib/utils/planner/program-courses.js';
+	import {
+		CUSTOM_CURRICULUM_KEY,
+		PLANNER_CURRICULUM_KEY,
+		PLANNER_CUSTOM_SUBJECTS_KEY,
+		PLANNER_GENERATED_KEY,
+		baseTextCode,
+		curriculumChipLabel,
+		curriculumChipsFor,
+		generatedUnitsFor,
+		isRoleToken
+	} from '#lib/utils/planner/curriculum.js';
+	import {
+		getCatalogTitle,
+		getGradeSimPrograms,
+		getProgramGroups,
+		loadGradeSimPlannerEngine,
+		type GradeSimProgramOption,
+		type SchedulerGroup
+	} from '#lib/utils/planner/gradesim-engine.js';
+	import {
+		courseMatchesQuery,
+		normalizeCoursePrefix,
+		resolveCourseCodes
+	} from '#lib/utils/search-suggestions.js';
 	import type { ClassMapValue } from '#lib/utils/types.js';
+	import type { PlannedSection } from '#lib/utils/planner/types.js';
+	import PlannerCreateSchedule from './PlannerCreateSchedule.svelte';
 	import AmisInstructor from './AmisInstructor.svelte';
 
 	const { externalProgram = '' }: { externalProgram?: string } = $props();
@@ -21,28 +49,461 @@
 	const termStore = getTermStore();
 	const toastStore = getToast();
 
-	const termId = $derived(plannerStore.activePlan?.termId ?? termStore.activeTermId);
+	const termId = $derived(plannerStore.activePlan?.termId ?? termStore.activeTermId ?? null);
 
+	let searchInput = $state<HTMLInputElement | null>(null);
+	let listEl = $state<HTMLDivElement | null>(null);
 	let query = $state('');
 	let courseCode = $state('');
+	let courseRows = $state<ClassMapValue[]>([]);
+	let courseLoading = $state(false);
+	let activeIndex = $state(-1);
+	let pendingEnter = $state(false);
+	let pendingMove = $state(0);
+	let pendingAutoExpand = $state(false);
+	let searchNonce = $state(0);
+	let requestSeq = 0;
 	const setCourseCode = debounce((value: string) => {
-		courseCode = value.trim();
+		if (!query.trim() || query.trim() !== value.trim()) return;
+		courseCode = normalizeCoursePrefix(value) ?? value.trim();
 	}, 250);
+
+	function onSearchInput(value: string) {
+		query = value;
+		const trimmed = value.trim();
+		setCourseCode.cancel();
+		expanded.clear();
+		activeIndex = -1;
+		pendingEnter = false;
+		pendingMove = 0;
+		courseRows = [];
+		if (!trimmed) {
+			courseCode = '';
+			courseLoading = false;
+			return;
+		}
+		courseLoading = true;
+		courseCode = '';
+		setCourseCode(value);
+	}
+
+	function rowsForQuery(code: string, rows: ClassMapValue[]): ClassMapValue[] {
+		if (!rows.length) return [];
+		const wanted = normalizeCoursePrefix(code) ?? code.trim();
+		const rowCodes = [
+			...new Set(rows.map((row) => row.courseCode).filter((value): value is string => !!value))
+		];
+		const matched = resolveCourseCodes(wanted, rowCodes, 200);
+		if (!matched.length) return [];
+		const allowed = new Set(matched.map((value) => value.trim().toUpperCase()));
+		return rows.filter((row) => allowed.has((row.courseCode ?? '').trim().toUpperCase()));
+	}
+
+	$effect(() => {
+		const code = courseCode;
+		const t = termId;
+		void searchNonce;
+		if (!code || t == null) {
+			courseRows = [];
+			courseLoading = false;
+			return;
+		}
+		const seq = ++requestSeq;
+		let cancelled = false;
+		courseLoading = true;
+		classesByCourseCode(t, code)
+			.then((rows) => {
+				if (cancelled || seq !== requestSeq) return;
+				courseRows = rows;
+				courseLoading = false;
+			})
+			.catch(() => {
+				if (cancelled || seq !== requestSeq) return;
+				courseRows = [];
+				courseLoading = false;
+			});
+		return () => {
+			cancelled = true;
+		};
+	});
 	const expanded = new SvelteSet<string>();
 	const planCourses = $derived([
 		...new Set((plannerStore.activePlan?.sections ?? []).map((s) => s.courseCode))
 	]);
 
-	let programCode = $derived(externalProgram || readLocalJson<string>(PLANNER_PROGRAM_KEY, ''));
+	let programs = $state<GradeSimProgramOption[]>([]);
+	let assetsError = $state('');
+	let programCode = $state('');
+	let groups = $state<SchedulerGroup[]>([]);
+	let curriculumYear = $state('');
+	let showAllSubjects = $state(false);
+	let curriculumStatus = $state('');
+	let customSubjects = $state<string[]>([]);
+	let customInput = $state('');
+	let customAdding = $state(false);
+	let createOpen = $state(false);
+
+	type GeneratedPreview = { termId: number; label: string; sections: PlannedSection[] };
+	let generated = $state<GeneratedPreview | null>(null);
+	let loadedTermId: number | null | undefined;
+
+	const isCustom = $derived(curriculumYear === CUSTOM_CURRICULUM_KEY);
+	const chips = $derived(curriculumChipsFor(groups, curriculumYear, showAllSubjects));
+	const generatedUnits = $derived(generated ? generatedUnitsFor(generated.sections) : []);
+	const generatedSubjectCodes = $derived([
+		...new Set(generatedUnits.map((unit) => unit.courseCode))
+	]);
+	const showingGeneratedEditor = $derived(
+		Boolean(
+			!isCustom && generated && generated.termId === termId && generatedSubjectCodes.length > 0
+		)
+	);
+	const editorVisible = $derived(isCustom || showingGeneratedEditor);
+	const editorSubjects = $derived(
+		isCustom ? customSubjects : showingGeneratedEditor ? generatedSubjectCodes : []
+	);
+	const canCreate = $derived(
+		isCustom
+			? customSubjects.length > 0
+			: Boolean(programCode && groups.some((g) => g.key === curriculumYear))
+	);
+	const canShowAll = $derived(!isCustom && groups.length > 0);
+	const scopeLabel = $derived.by(() => {
+		if (isCustom) {
+			const count = customSubjects.length;
+			return `Your own schedule (${count} subject${count === 1 ? '' : 's'})`;
+		}
+		const program = programs.find((item) => item.code === programCode);
+		const group = groups.find((item) => item.key === curriculumYear);
+		return [program?.name || programCode, group?.label].filter(Boolean).join(' — ');
+	});
+
+	function readCustomForTerm(id: number | null): string[] {
+		if (id == null) return [];
+		const all = readLocalJson<Record<string, string[]>>(PLANNER_CUSTOM_SUBJECTS_KEY, {});
+		const list = all[String(id)];
+		if (!Array.isArray(list)) return [];
+		return [...new Set(list.map(baseTextCode).filter(Boolean))].slice(0, 24);
+	}
+
+	function saveCustomSubjects() {
+		if (termId == null) return;
+		const all = readLocalJson<Record<string, string[]>>(PLANNER_CUSTOM_SUBJECTS_KEY, {});
+		const list = [...new Set(customSubjects.map(baseTextCode).filter(Boolean))].slice(0, 24);
+		if (list.length) all[String(termId)] = list;
+		else delete all[String(termId)];
+		writeLocalJson(PLANNER_CUSTOM_SUBJECTS_KEY, all);
+	}
+
+	function loadGeneratedForTerm(id: number | null) {
+		if (id == null) {
+			generated = null;
+			return;
+		}
+		const saved = readLocalJson<GeneratedPreview | null>(PLANNER_GENERATED_KEY, null);
+		generated =
+			saved && saved.termId === id && Array.isArray(saved.sections)
+				? {
+						termId: saved.termId,
+						label: String(saved.label || ''),
+						sections: saved.sections
+					}
+				: null;
+	}
+
+	function saveGenerated() {
+		if (generated) writeLocalJson(PLANNER_GENERATED_KEY, generated);
+	}
+
+	function clearGenerated() {
+		generated = null;
+		try {
+			globalThis.localStorage?.removeItem(PLANNER_GENERATED_KEY);
+		} catch {
+			// localStorage may be unavailable.
+		}
+	}
+
+	$effect(() => {
+		const id = termId;
+		if (id === loadedTermId) return;
+		loadedTermId = id;
+		if (id == null) {
+			customSubjects = [];
+			generated = null;
+			return;
+		}
+		customSubjects = readCustomForTerm(id);
+		loadGeneratedForTerm(id);
+	});
+
+	onMount(() => {
+		let disposed = false;
+		const linkedCourse = new URLSearchParams(location.search).get('course');
+		if (linkedCourse?.trim()) {
+			searchCourse(linkedCourse);
+			pendingAutoExpand = true;
+		}
+		void (async () => {
+			try {
+				await loadGradeSimPlannerEngine();
+				if (disposed) return;
+				programs = getGradeSimPrograms();
+			} catch (error) {
+				if (disposed) return;
+				assetsError =
+					error instanceof Error ? error.message : 'Could not load programs and curricula.';
+			}
+			const initial = (externalProgram || readLocalJson<string>(PLANNER_PROGRAM_KEY, ''))
+				.trim()
+				.toUpperCase();
+			if (initial) {
+				applyProgram(initial, { restore: true });
+			} else {
+				const savedYear = readLocalJson<string>(PLANNER_CURRICULUM_KEY, '');
+				if (savedYear === CUSTOM_CURRICULUM_KEY) curriculumYear = CUSTOM_CURRICULUM_KEY;
+			}
+		})();
+		return () => {
+			disposed = true;
+		};
+	});
+
+	function applyProgram(code: string, { restore = false } = {}) {
+		const next = code.trim().toUpperCase();
+		programCode = next;
+		writeLocalJson(PLANNER_PROGRAM_KEY, next);
+		showAllSubjects = false;
+		if (!next) {
+			groups = [];
+			curriculumYear = '';
+			writeLocalJson(PLANNER_CURRICULUM_KEY, '');
+			return;
+		}
+		groups = getProgramGroups(next);
+		if (restore) {
+			const saved = readLocalJson<string>(PLANNER_CURRICULUM_KEY, '');
+			if (saved === CUSTOM_CURRICULUM_KEY) curriculumYear = CUSTOM_CURRICULUM_KEY;
+			else
+				curriculumYear = groups.some((group) => group.key === saved)
+					? saved
+					: (groups[0]?.key ?? '');
+		} else {
+			curriculumYear = groups[0]?.key ?? '';
+		}
+		writeLocalJson(PLANNER_CURRICULUM_KEY, curriculumYear);
+	}
 
 	function pickProgram(code: string) {
-		programCode = code;
-		writeLocalJson(PLANNER_PROGRAM_KEY, code);
+		const next = code.trim().toUpperCase();
+		if (next === programCode && groups.length) return;
+		clearGenerated();
+		curriculumStatus = '';
+		applyProgram(next);
+	}
+
+	function pickCurriculum(value: string) {
+		curriculumYear = value;
+		showAllSubjects = false;
+		clearGenerated();
+		writeLocalJson(PLANNER_CURRICULUM_KEY, value);
+		curriculumStatus =
+			value === CUSTOM_CURRICULUM_KEY || !value
+				? ''
+				: 'Curriculum changed. Press Create a Schedule.';
+	}
+
+	function toggleAllSubjects() {
+		if (!canShowAll) return;
+		showAllSubjects = !showAllSubjects;
+	}
+
+	function browseAllCourses() {
+		setCourseCode.cancel();
+		query = '';
+		courseCode = '';
+		courseRows = [];
+		courseLoading = false;
+		expanded.clear();
+		activeIndex = -1;
+		pendingEnter = false;
+		pendingMove = 0;
+		searchInput?.focus();
+	}
+
+	function enterCustomFromGeneration(nextSubjects: string[], status: string) {
+		customSubjects = [...new Set(nextSubjects.map(baseTextCode).filter(Boolean))].slice(0, 24);
+		saveCustomSubjects();
+		curriculumYear = CUSTOM_CURRICULUM_KEY;
+		writeLocalJson(PLANNER_CURRICULUM_KEY, CUSTOM_CURRICULUM_KEY);
+		clearGenerated();
+		curriculumStatus = status;
+	}
+
+	async function classesByCourseCode(id: number, rawCode: string): Promise<ClassMapValue[]> {
+		const wanted = normalizeCoursePrefix(rawCode) ?? rawCode.trim().toUpperCase();
+		if (!wanted) return [];
+		const rows = await plannerStore.classesByCourseCode(id, wanted);
+		return rowsForQuery(wanted, rows);
+	}
+
+	async function addCustomSubject() {
+		if (customAdding) return;
+		const typed = normalizeCoursePrefix(customInput) ?? baseTextCode(customInput);
+		if (!typed) return;
+		const initial = baseTextCode(typed);
+		const current = editorVisible ? editorSubjects : customSubjects;
+		if (current.includes(initial)) {
+			curriculumStatus = `${initial} is already in your ${isCustom ? 'custom schedule' : 'schedule'}.`;
+			return;
+		}
+		if (current.length >= 24) {
+			curriculumStatus = 'Custom schedules are limited to 24 subjects.';
+			return;
+		}
+		if (termId == null) {
+			curriculumStatus = 'Choose a term first.';
+			return;
+		}
+		customAdding = true;
+		try {
+			const rows = await classesByCourseCode(termId, typed);
+			const match = rows.find((row) => courseMatchesQuery(typed, row.courseCode ?? '')) ?? rows[0];
+			const code = match ? baseTextCode(match.courseCode ?? typed) : '';
+			if (!match || !code) {
+				curriculumStatus = `No live section for ${initial} this term.`;
+				return;
+			}
+			const latest = editorVisible ? editorSubjects : customSubjects;
+			if (latest.includes(code)) {
+				curriculumStatus = `${code} is already in your ${isCustom ? 'custom schedule' : 'schedule'}.`;
+				return;
+			}
+			if (showingGeneratedEditor) {
+				enterCustomFromGeneration(
+					[...generatedSubjectCodes, code],
+					`Added ${code}. Switched to your own schedule.`
+				);
+			} else {
+				customSubjects = [...customSubjects, code];
+				saveCustomSubjects();
+				clearGenerated();
+				curriculumStatus = `Added ${code}. Input ${customSubjects.length + 1} is ready.`;
+			}
+			customInput = '';
+		} catch {
+			curriculumStatus = `Could not add ${initial}.`;
+		} finally {
+			customAdding = false;
+		}
+	}
+
+	function removeEditorSubject(index: number) {
+		const code = editorSubjects[index];
+		if (!code) return;
+		if (showingGeneratedEditor) {
+			const remaining = generatedSubjectCodes.filter((_, i) => i !== index);
+			plannerStore.removeCourse(code);
+			enterCustomFromGeneration(remaining, `Removed ${code}. Switched to your own schedule.`);
+			return;
+		}
+		const [removed] = customSubjects.splice(index, 1);
+		customSubjects = [...customSubjects];
+		saveCustomSubjects();
+		clearGenerated();
+		curriculumStatus = removed ? `Removed ${removed}.` : '';
+	}
+
+	function clearEditorSubjects() {
+		if (showingGeneratedEditor) {
+			for (const code of generatedSubjectCodes) plannerStore.removeCourse(code);
+			customInput = '';
+			enterCustomFromGeneration([], 'Generated schedule cleared. Switched to your own schedule.');
+			return;
+		}
+		customSubjects = [];
+		customInput = '';
+		saveCustomSubjects();
+		clearGenerated();
+		curriculumStatus = 'Custom schedule cleared.';
+	}
+
+	function rowAsSection(row: ClassMapValue): PlannedSection {
+		return {
+			courseCode: row.courseCode ?? '',
+			section: row.section ?? '',
+			type: row.type ?? '',
+			schedule: row.schedule ?? [],
+			roomCode: row.roomCode,
+			courseTitle: row.courseTitle
+		};
+	}
+
+	async function addSubjectToPlan(code: string) {
+		const courseCode = baseTextCode(code);
+		if (!courseCode) return;
+		if (isRoleToken(courseCode)) {
+			curriculumStatus = 'Use Create a Schedule to pick GE, FE and MAJ electives.';
+			return;
+		}
+		if (termId == null) {
+			curriculumStatus = 'Choose a term first.';
+			return;
+		}
+		try {
+			const rows = await classesByCourseCode(termId, courseCode);
+			const exact = rows.filter((row) => baseTextCode(row.courseCode ?? '') === courseCode);
+			if (!exact.length) {
+				curriculumStatus = `No live section for ${courseCode} this term.`;
+				return;
+			}
+			const offerings = groupClassesByOffering(exact);
+			const busy = (plannerStore.activePlan?.sections ?? [])
+				.filter((section) => section.courseCode !== courseCode)
+				.flatMap((section) => sectionBlocks(section));
+			const fitting = offerings.filter((offering) => {
+				const blocks = offering.sections.flatMap((row) => sectionBlocks(rowAsSection(row)));
+				return (
+					blocks.length === 0 ||
+					!blocks.some((block) => busy.some((other) => overlaps(block, other)))
+				);
+			});
+			const pool = fitting.length ? fitting : offerings;
+			const chosen = pool[Math.floor(Math.random() * pool.length)];
+			if (!chosen) {
+				curriculumStatus = `No live section for ${courseCode} this term.`;
+				return;
+			}
+			const applied = plannerStore.replaceCourse(courseCode, chosen.sections);
+			if (applied === false) {
+				curriculumStatus = HK_LIMIT_MESSAGE;
+				return;
+			}
+			curriculumStatus = `Added ${courseCode} ${chosen.section}.`;
+			toastStore.show(`Added ${courseCode}`, 'success');
+		} catch {
+			curriculumStatus = `Could not add ${courseCode}.`;
+		}
+	}
+
+	function handleGenerated(payload: { label: string; sections: PlannedSection[] }) {
+		if (termId == null) return;
+		generated = { termId, label: payload.label, sections: payload.sections };
+		saveGenerated();
+		curriculumStatus = '';
 	}
 
 	function searchCourse(code: string) {
+		setCourseCode.cancel();
 		query = code;
-		courseCode = code;
+		courseCode = normalizeCoursePrefix(code) ?? code.trim();
+		courseRows = [];
+		courseLoading = true;
+		expanded.clear();
+		activeIndex = -1;
+		pendingEnter = false;
+		pendingMove = 0;
+		searchNonce += 1;
 	}
 
 	type CourseGroup = {
@@ -91,9 +552,121 @@
 		).length;
 	}
 
+	const courseGroups = $derived(groupCourses(rowsForQuery(courseCode, courseRows)));
+
+	function moveActive(delta: number) {
+		const count = courseGroups.length;
+		if (count === 0) {
+			pendingMove = delta;
+			return;
+		}
+		const next =
+			activeIndex < 0
+				? delta > 0
+					? 0
+					: count - 1
+				: Math.max(0, Math.min(count - 1, activeIndex + delta));
+		activeIndex = next;
+		const header = listEl?.querySelectorAll<HTMLButtonElement>('.course-item__header')[next];
+		if (header && typeof header.scrollIntoView === 'function') {
+			header.scrollIntoView({ block: 'nearest' });
+		}
+	}
+
+	function applyActiveEnter() {
+		if (!courseGroups.length) return;
+		const index = activeIndex >= 0 && activeIndex < courseGroups.length ? activeIndex : 0;
+		activeIndex = index;
+		const course = courseGroups[index];
+		if (course) expanded.add(course.key);
+	}
+
+	function handleSearchKeydown(event: KeyboardEvent) {
+		if (event.isComposing) return;
+		if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+			if (!query.trim()) return;
+			event.preventDefault();
+			moveActive(event.key === 'ArrowDown' ? 1 : -1);
+			return;
+		}
+		if (event.key === 'Enter') {
+			if (!query.trim()) return;
+			event.preventDefault();
+			if (courseLoading) {
+				pendingEnter = true;
+				return;
+			}
+			applyActiveEnter();
+			return;
+		}
+		if (event.key === 'Escape' && query.trim()) {
+			activeIndex = -1;
+			pendingEnter = false;
+		}
+	}
+
+	$effect(() => {
+		if (!pendingEnter) return;
+		if (courseLoading || !courseCode || !query.trim()) return;
+		pendingEnter = false;
+		applyActiveEnter();
+	});
+
+	$effect(() => {
+		if (!pendingMove || courseLoading || !courseGroups.length) return;
+		const delta = pendingMove;
+		pendingMove = 0;
+		moveActive(delta);
+	});
+
+	$effect(() => {
+		if (!pendingAutoExpand || courseLoading || !courseGroups.length) return;
+		pendingAutoExpand = false;
+		activeIndex = 0;
+		const course = courseGroups[0];
+		if (course) expanded.add(course.key);
+	});
+
 	function toggleExpanded(key: string) {
 		if (expanded.has(key)) expanded.delete(key);
 		else expanded.add(key);
+	}
+
+	const MAX_HK_SUBJECTS = 2;
+	const HK_LIMIT_MESSAGE = 'You can add at most 2 HK subjects per plan.';
+
+	function hkEntryKey(courseCode: string | null | undefined, section: string | null | undefined) {
+		return `${String(courseCode ?? '')
+			.trim()
+			.replace(/\s+/g, ' ')
+			.toUpperCase()}::${String(section ?? '')
+			.trim()
+			.toUpperCase()}`;
+	}
+
+	function isHkCourse(courseCode: string | null | undefined) {
+		return /^HK(?:\s|$)/i.test(String(courseCode ?? '').trim());
+	}
+
+	function hkLimitBlocks(offering: ClassOfferingGroup): boolean {
+		if (!isHkCourse(offering.courseCode)) return false;
+		const sections = plannerStore.activePlan?.sections ?? [];
+		const keys = new Set(
+			sections
+				.filter((section) => isHkCourse(section.courseCode))
+				.map((section) => hkEntryKey(section.courseCode, section.section))
+		);
+		if (keys.size < MAX_HK_SUBJECTS) return false;
+		if (keys.has(hkEntryKey(offering.courseCode, offering.section))) return false;
+		const title = offering.courseTitle?.trim().replace(/\s+/g, ' ').toLowerCase();
+		return !(
+			title &&
+			sections.some(
+				(section) =>
+					isHkCourse(section.courseCode) &&
+					section.courseTitle?.trim().replace(/\s+/g, ' ').toLowerCase() === title
+			)
+		);
 	}
 
 	function togglePlan(offering: ClassOfferingGroup) {
@@ -104,7 +677,11 @@
 		} else {
 			// One section per course: picking a different section of a course you've
 			// already added swaps it in rather than stacking multiple labs (#13).
-			plannerStore.replaceCourse(offering.courseCode, offering.sections);
+			const added = plannerStore.replaceCourse(offering.courseCode, offering.sections);
+			if (added === false) {
+				toastStore.show(HK_LIMIT_MESSAGE, 'info');
+				return;
+			}
 			toastStore.show(`Added ${offering.courseCode} ${offering.section}`, 'success');
 		}
 	}
@@ -141,14 +718,182 @@
 		<Search size={14} aria-hidden="true" />
 		<input
 			id="planner-course-search"
+			bind:this={searchInput}
 			type="search"
 			placeholder="Search courses (e.g. CMSC 12)"
+			autocomplete="off"
+			spellcheck="false"
+			aria-controls="planner-course-results"
 			bind:value={query}
-			oninput={() => setCourseCode(query)}
+			oninput={(event) => onSearchInput(event.currentTarget.value)}
+			onkeydown={handleSearchKeydown}
 		/>
 	</label>
 
-	{#if !courseCode || termId == null}
+	<div class="curriculum-bar" data-gradesim-curriculum="true">
+		<div class="curriculum-row">
+			<span class="curriculum-label">Your program</span>
+			<select
+				class="curriculum-select"
+				aria-label="Your program"
+				value={programCode}
+				onchange={(event) => pickProgram(event.currentTarget.value)}
+			>
+				<option value="">Pick a Program</option>
+				{#each programs as program (program.code)}
+					<option value={program.code}>{program.name}</option>
+				{/each}
+			</select>
+		</div>
+
+		<div class="curriculum-row">
+			<span class="curriculum-label">Curriculum</span>
+			<select
+				class="curriculum-select"
+				class:curriculum-select--custom={isCustom}
+				aria-label="Curriculum year and semester"
+				value={curriculumYear}
+				onchange={(event) => pickCurriculum(event.currentTarget.value)}
+			>
+				<option value="">Choose year and semester</option>
+				<option
+					value={CUSTOM_CURRICULUM_KEY}
+					style="color: #1d4ed8; font-weight: 800; background: #eff6ff;"
+				>
+					Add your own schedule
+				</option>
+				{#each groups as group (group.key)}
+					<option value={group.key}>{group.label}</option>
+				{/each}
+			</select>
+		</div>
+
+		<button
+			type="button"
+			class="curriculum-btn curriculum-btn--create"
+			onclick={() => {
+				if (canCreate) createOpen = true;
+			}}
+			disabled={!canCreate}
+		>
+			Create a Schedule
+		</button>
+
+		<button type="button" class="curriculum-btn" onclick={toggleAllSubjects} disabled={!canShowAll}>
+			{showAllSubjects ? 'Show Year Subjects' : 'Display All Subjects'}
+		</button>
+
+		<button type="button" class="curriculum-btn curriculum-btn--browse" onclick={browseAllCourses}>
+			Browse all courses
+		</button>
+
+		{#if assetsError}
+			<p class="curriculum-status curriculum-status--error" role="status">{assetsError}</p>
+		{/if}
+
+		{#if editorVisible}
+			<div class="curriculum-custom" data-gradesim-custom="true">
+				<div class="curriculum-custom__head">
+					<span>{isCustom ? 'Add your own schedule' : 'Generated schedule'}</span>
+					<span class="curriculum-custom__count">
+						{editorSubjects.length} subject{editorSubjects.length === 1 ? '' : 's'}
+					</span>
+					<button
+						type="button"
+						class="curriculum-custom__clear"
+						onclick={clearEditorSubjects}
+						disabled={editorSubjects.length === 0}
+					>
+						Clear
+					</button>
+				</div>
+				<div class="curriculum-custom__addrow">
+					<div class="curriculum-custom__addbox">
+						<input
+							type="search"
+							placeholder={`Add subject ${editorSubjects.length + 1} — e.g. CMSC 100`}
+							bind:value={customInput}
+							disabled={customAdding}
+							onkeydown={(event) => {
+								if (event.key !== 'Enter') return;
+								event.preventDefault();
+								void addCustomSubject();
+							}}
+						/>
+					</div>
+					<button
+						type="button"
+						class="curriculum-custom__add"
+						onclick={() => void addCustomSubject()}
+						disabled={customAdding || editorSubjects.length >= 24 || !customInput.trim()}
+					>
+						Add
+					</button>
+				</div>
+				<div class="curriculum-custom__rows">
+					{#if editorSubjects.length === 0}
+						<div class="curriculum-custom__empty">
+							No subjects yet. Type a subject code above to start your own schedule.
+						</div>
+					{/if}
+					{#each editorSubjects as code, index (code)}
+						<div class="curriculum-custom__course">
+							<div class="curriculum-custom__course-head">
+								<span class="curriculum-custom__course-index">Input {index + 1}</span>
+								<button
+									type="button"
+									class="curriculum-custom__course-remove"
+									onclick={() => removeEditorSubject(index)}
+									aria-label={`Remove ${code}`}
+									title={`Remove ${code}`}
+								>
+									Remove
+								</button>
+							</div>
+							<div class="curriculum-custom__course-body">
+								<strong>{code}</strong>
+								<span>{getCatalogTitle(code) || 'Live AMIS subject'}</span>
+							</div>
+						</div>
+					{/each}
+				</div>
+			</div>
+		{:else if chips.length > 0}
+			<div class="curriculum-codes" aria-label="Curriculum subjects">
+				{#each chips as chip (chip.code)}
+					{#if chip.role}
+						<span class="curriculum-chip curriculum-chip--role" title="Filled by Create a Schedule">
+							{curriculumChipLabel(chip.code)}
+						</span>
+					{:else}
+						<button
+							type="button"
+							class="curriculum-chip"
+							title={`Add a ${curriculumChipLabel(chip.code)} section that fits the current schedule`}
+							onclick={() => void addSubjectToPlan(chip.code)}
+						>
+							{curriculumChipLabel(chip.code)}
+						</button>
+					{/if}
+				{/each}
+			</div>
+		{/if}
+
+		{#if curriculumStatus}
+			<p class="curriculum-status" role="status">{curriculumStatus}</p>
+		{/if}
+	</div>
+
+	<PlannerCreateSchedule
+		bind:open={createOpen}
+		{programCode}
+		yearKey={curriculumYear}
+		customCodes={customSubjects}
+		{scopeLabel}
+		ongenerated={handleGenerated}
+	/>
+
+	{#if !query.trim()}
 		<div class="course-search__empty">
 			<p class="course-search__hint">
 				Type a course code to see its sections, e.g. <strong>CMSC 12</strong> or
@@ -163,124 +908,97 @@
 					{/each}
 				</div>
 			{/if}
-			<svelte:boundary>
-				{#snippet pending()}{/snippet}
-				{@const programs = await fetchPrograms()}
-				{@const program = programs.find((p) => p.code === programCode)}
-				{@const programCourses =
-					program?.courses.filter((code) => !planCourses.includes(code)) ?? []}
-				{#if programs.length > 0}
-					<label class="course-search__program">
-						Your program
-						<select value={programCode} onchange={(e) => pickProgram(e.currentTarget.value)}>
-							<option value="">Pick your program</option>
-							{#each programs as p (p.code)}
-								<option value={p.code}>{p.name}</option>
-							{/each}
-						</select>
-					</label>
-					{#if program && programCourses.length > 0}
-						<div class="course-search__chips" aria-label="Courses in {program.name}">
-							{#each programCourses as code (code)}
-								<button
-									type="button"
-									class="course-search__chip"
-									onclick={() => searchCourse(code)}
-								>
-									{code}
-								</button>
-							{/each}
-						</div>
-					{/if}
-				{/if}
-			</svelte:boundary>
 		</div>
+	{:else if courseLoading || !courseCode || termId == null}
+		<p class="course-search__note">Searching…</p>
 	{:else}
-		<svelte:boundary>
-			{#snippet pending()}
-				<p class="course-search__note">Searching…</p>
-			{/snippet}
-			{#snippet failed()}
-				<p class="course-search__note">Could not load classes.</p>
-			{/snippet}
-			<div class="course-search__list">
-				<div class="course-search__list-container">
-					{#each groupCourses(await plannerStore.classesByCourseCode(termId, courseCode)) as course (course.key)}
-						{@const picked = selectedCount(course)}
-						<div class="course-item">
-							<button
-								type="button"
-								class="course-item__header"
-								aria-expanded={expanded.has(course.key)}
-								onclick={() => toggleExpanded(course.key)}
-							>
-								<span class="course-item__code">
-									{#if course.courseCode.includes('HK 12')}
-										{course.courseCode}
-										{#if stripHk12Title(course.title)}
-											{' '}({stripHk12Title(course.title)})
-										{/if}
-									{:else}
-										{course.courseCode}
+		<div class="course-search__list" id="planner-course-results">
+			<div class="course-search__list-container" bind:this={listEl}>
+				{#each courseGroups as course, index (course.key)}
+					{@const picked = selectedCount(course)}
+					<div class="course-item" class:course-item--active={activeIndex === index}>
+						<button
+							type="button"
+							class="course-item__header"
+							class:course-item__header--active={activeIndex === index}
+							aria-expanded={expanded.has(course.key)}
+							data-active={activeIndex === index ? 'true' : undefined}
+							onclick={() => {
+								activeIndex = index;
+								toggleExpanded(course.key);
+							}}
+						>
+							<span class="course-item__code">
+								{#if course.courseCode.includes('HK 12')}
+									{course.courseCode}
+									{#if stripHk12Title(course.title)}
+										{' '}({stripHk12Title(course.title)})
 									{/if}
-								</span>
-								<span class="course-item__meta">
-									{#if picked > 0}
-										<span class="course-item__picked">{picked} in plan</span>
-									{/if}
-									{course.offerings.length}
-									section{course.offerings.length === 1 ? '' : 's'}
-								</span>
-								{#if course.title}
-									<span class="course-item__title">
-										{course.title}
-									</span>
+								{:else}
+									{course.courseCode}
 								{/if}
-							</button>
-							{#if expanded.has(course.key)}
-								<ul class="course-item__sections">
-									{#each course.offerings as offering (offering.key)}
-										{@const key = offeringGroupKey(offering.courseCode, offering.section)}
-										{@const added = plannerStore.addedKeys.has(key ?? '')}
-										<li class="section-row">
-											<div class="section-row__main">
-												<span class="section-row__name">{offering.section}</span>
-												{#each offering.sections as row (row.id)}
-													<AmisInstructor
-														term={termId}
-														course={offering.courseCode}
-														section={row.section ?? ''}
-														type={row.type ?? ''}
-														initials={row.instructorInitials}
-													/>
-												{/each}
-												{#each offeringParts(offering) as part, i (i)}
-													<span class="section-row__schedule">{part}</span>
-												{/each}
-											</div>
-											<button
-												type="button"
-												class="section-row__toggle"
-												class:section-row__toggle--added={added}
-												aria-pressed={added}
-												aria-label={added
-													? `Remove ${offering.courseCode} ${offering.section} from plan`
-													: undefined}
-												onclick={() => togglePlan(offering)}
-											>
-												{added ? '✓ Added' : 'Add'}
-											</button>
-										</li>
-									{/each}
-								</ul>
+							</span>
+							<span class="course-item__meta">
+								{#if picked > 0}
+									<span class="course-item__picked">{picked} in plan</span>
+								{/if}
+								{course.offerings.length}
+								section{course.offerings.length === 1 ? '' : 's'}
+							</span>
+							{#if course.title}
+								<span class="course-item__title">
+									{course.title}
+								</span>
 							{/if}
-						</div>
-					{:else}
-						<p class="course-search__note">No courses found this term.</p>
-					{/each}
-				</div>
+						</button>
+						{#if expanded.has(course.key)}
+							<ul class="course-item__sections">
+								{#each course.offerings as offering (offering.key)}
+									{@const key = offeringGroupKey(offering.courseCode, offering.section)}
+									{@const added = plannerStore.addedKeys.has(key ?? '')}
+									{@const hkBlocked = hkLimitBlocks(offering)}
+									<li class="section-row">
+										<div class="section-row__main">
+											<span class="section-row__name">{offering.section}</span>
+											{#each offering.sections as row (row.id)}
+												<AmisInstructor
+													term={termId}
+													course={offering.courseCode}
+													section={row.section ?? ''}
+													type={row.type ?? ''}
+													initials={row.instructorInitials}
+												/>
+											{/each}
+											{#each offeringParts(offering) as part, i (i)}
+												<span class="section-row__schedule">{part}</span>
+											{/each}
+										</div>
+										<button
+											type="button"
+											class="section-row__toggle"
+											class:section-row__toggle--added={added}
+											aria-pressed={added}
+											aria-label={added
+												? `Remove ${offering.courseCode} ${offering.section} from plan`
+												: hkBlocked
+													? HK_LIMIT_MESSAGE
+													: undefined}
+											title={hkBlocked ? HK_LIMIT_MESSAGE : undefined}
+											disabled={hkBlocked}
+											onclick={() => togglePlan(offering)}
+										>
+											{added ? '✓ Added' : 'Add'}
+										</button>
+									</li>
+								{/each}
+							</ul>
+						{/if}
+					</div>
+				{:else}
+					<p class="course-search__note">No courses found this term.</p>
+				{/each}
 			</div>
-		</svelte:boundary>
+		</div>
 	{/if}
 </aside>
 
@@ -317,6 +1035,421 @@
 		color: var(--theme-text, hsl(0, 0%, 15%));
 	}
 
+	.curriculum-bar {
+		display: flex;
+		flex-direction: column;
+		align-items: stretch;
+		gap: 6px;
+		width: 100%;
+		min-width: 0;
+		box-sizing: border-box;
+		padding: 8px 10px;
+		border: 1px solid var(--theme-border, #e7e5e4);
+		border-radius: 0.5rem;
+		background: var(--theme-surface-2, #fafaf9);
+		color: var(--theme-text, #292524);
+		font:
+			13px/1.4 system-ui,
+			-apple-system,
+			'Segoe UI',
+			sans-serif;
+	}
+
+	.curriculum-row {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		align-items: center;
+		gap: 7px;
+		width: 100%;
+		min-width: 0;
+	}
+
+	.curriculum-label {
+		font-size: 10px;
+		font-weight: 750;
+		color: var(--theme-text-muted, #57534e);
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+		white-space: nowrap;
+	}
+
+	.curriculum-select {
+		width: 100%;
+		min-width: 0;
+		max-width: 100%;
+		height: 32px;
+		margin: 0;
+		padding: 5px 9px;
+		border: 1px solid var(--theme-border-input, #d6d3d1);
+		border-radius: 7px;
+		background: var(--theme-surface, #fff);
+		color: var(--theme-text, #292524);
+		font:
+			500 12px/1.2 system-ui,
+			-apple-system,
+			'Segoe UI',
+			sans-serif;
+		text-overflow: ellipsis;
+		box-shadow: 0 1px 2px #00000008;
+	}
+
+	.curriculum-select:focus {
+		outline: 2px solid #e7c9c9;
+		outline-offset: 1px;
+		border-color: #a84646;
+	}
+
+	.curriculum-select option[value='__custom__'],
+	.curriculum-select--custom {
+		color: #1d4ed8;
+		font-weight: 800;
+		background-color: #eff6ff;
+	}
+
+	.curriculum-select--custom {
+		padding-right: 2px;
+		font-size: 11px;
+	}
+
+	.curriculum-btn {
+		display: flex;
+		align-items: center;
+		justify-content: flex-start;
+		width: 100%;
+		min-width: 0;
+		min-height: 32px;
+		box-sizing: border-box;
+		padding: 6px 10px;
+		border: 1px solid var(--theme-border-input, #c9a9a9);
+		border-radius: 7px;
+		background: var(--theme-surface, #fff);
+		color: var(--theme-accent-text, #7b1113);
+		font:
+			700 12px/1.25 system-ui,
+			-apple-system,
+			'Segoe UI',
+			sans-serif;
+		text-align: left;
+		cursor: pointer;
+		box-shadow: 0 1px 2px #00000005;
+	}
+
+	.curriculum-btn:hover:not(:disabled) {
+		background: var(--theme-accent-soft, #fdf2f2);
+		border-color: #c99a9a;
+	}
+
+	.curriculum-btn:disabled {
+		opacity: 0.5;
+		cursor: not-allowed;
+		box-shadow: none;
+	}
+
+	.curriculum-btn:focus-visible,
+	.curriculum-custom button:focus-visible,
+	.curriculum-custom input:focus-visible {
+		outline: 2px solid #93c5fd;
+		outline-offset: 2px;
+	}
+
+	.curriculum-btn--create {
+		justify-content: center;
+		min-height: 50px;
+		padding: 12px 14px;
+		border: 2px solid #5c0c0e;
+		border-radius: 9px;
+		background: linear-gradient(135deg, #b45309, #7b1113);
+		color: #fff;
+		font:
+			900 16px/1.2 system-ui,
+			-apple-system,
+			'Segoe UI',
+			sans-serif;
+		letter-spacing: 0.015em;
+		text-align: center;
+		box-shadow: 0 4px 14px #7b111345;
+	}
+
+	.curriculum-btn--create:hover:not(:disabled) {
+		background: linear-gradient(135deg, #d97706, #991b1b);
+		box-shadow: 0 6px 18px #7b111355;
+	}
+
+	.curriculum-btn--create:disabled {
+		background: #a8a29e;
+		border-color: #a8a29e;
+		color: #fff;
+		box-shadow: none;
+	}
+
+	.curriculum-codes {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px;
+		width: 100%;
+		min-width: 0;
+	}
+
+	.curriculum-chip {
+		display: inline-flex;
+		align-items: center;
+		max-width: 100%;
+		margin: 0;
+		padding: 3px 8px;
+		border: 1px solid var(--theme-border-input, #d6d3d1);
+		border-radius: 999px;
+		background: var(--theme-surface, #fff);
+		color: var(--theme-text-2, #44403c);
+		font:
+			650 10px/1.25 system-ui,
+			sans-serif;
+		white-space: normal;
+		overflow-wrap: anywhere;
+		cursor: pointer;
+	}
+
+	.curriculum-chip:hover {
+		border-color: #7b1113;
+		color: #7b1113;
+	}
+
+	.curriculum-chip--role {
+		cursor: default;
+		opacity: 0.8;
+	}
+
+	.curriculum-chip--role:hover {
+		border-color: var(--theme-border-input, #d6d3d1);
+		color: var(--theme-text-2, #44403c);
+	}
+
+	.curriculum-status {
+		margin: 0;
+		padding: 2px 0 0;
+		font:
+			600 11px/1.35 system-ui,
+			-apple-system,
+			'Segoe UI',
+			sans-serif;
+		color: #166534;
+		overflow-wrap: anywhere;
+	}
+
+	.curriculum-status--error {
+		color: #991b1b;
+	}
+
+	.curriculum-custom {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		width: 100%;
+		min-width: 0;
+		box-sizing: border-box;
+		padding: 10px;
+		border: 1px solid var(--theme-border, #e7e5e4);
+		border-radius: 10px;
+		background: var(--theme-surface, #fff);
+		box-shadow: 0 2px 8px #0000000a;
+	}
+
+	.curriculum-custom__head {
+		display: flex;
+		align-items: center;
+		gap: 4px;
+		padding-bottom: 7px;
+		border-bottom: 1px solid #f5f5f4;
+	}
+
+	.curriculum-custom__head > span:first-child {
+		margin-right: auto;
+		font-size: 11px;
+		font-weight: 800;
+		color: #7b1113;
+		letter-spacing: 0.01em;
+		white-space: nowrap;
+	}
+
+	.curriculum-custom__count {
+		padding: 2px 5px;
+		border: 1px solid #e7e5e4;
+		border-radius: 999px;
+		background: #f5f5f4;
+		color: #57534e;
+		font-size: 10px;
+		font-weight: 800;
+		white-space: nowrap;
+	}
+
+	.curriculum-custom__clear {
+		padding: 4px 5px;
+		border: 1px solid #fecaca;
+		border-radius: 999px;
+		background: #fff5f5;
+		color: #991b1b;
+		font:
+			700 10px/1.2 system-ui,
+			sans-serif;
+		cursor: pointer;
+	}
+
+	.curriculum-custom__clear:disabled {
+		opacity: 0.5;
+		cursor: not-allowed;
+	}
+
+	.curriculum-custom__addrow {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: 7px;
+		align-items: stretch;
+	}
+
+	.curriculum-custom__addbox {
+		display: flex;
+		align-items: center;
+		min-width: 0;
+		height: 36px;
+		padding: 0 9px;
+		border: 1px solid #d6d3d1;
+		border-radius: 8px;
+		background: #fff;
+		box-shadow: inset 0 1px 2px #00000005;
+	}
+
+	.curriculum-custom__addbox:focus-within {
+		outline: 2px solid #bbf7d0;
+		border-color: #16a34a;
+	}
+
+	.curriculum-custom__addbox input {
+		flex: 1;
+		min-width: 0;
+		padding: 0;
+		border: 0;
+		outline: 0;
+		background: transparent;
+		color: #292524;
+		font:
+			400 12px/1.2 system-ui,
+			sans-serif;
+	}
+
+	.curriculum-custom__addbox input::placeholder {
+		color: #a8a29e;
+	}
+
+	.curriculum-custom__add {
+		height: 36px;
+		padding: 0 14px;
+		border: 1px solid #86efac;
+		border-radius: 8px;
+		background: #f0fdf4;
+		color: #15803d;
+		font:
+			800 12px/1 system-ui,
+			sans-serif;
+		cursor: pointer;
+		box-shadow: 0 1px 2px #00000005;
+	}
+
+	.curriculum-custom__add:hover:not(:disabled) {
+		background: #dcfce7;
+		border-color: #4ade80;
+		color: #166534;
+	}
+
+	.curriculum-custom__add:disabled {
+		opacity: 0.48;
+		cursor: not-allowed;
+	}
+
+	.curriculum-custom__rows {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+	}
+
+	.curriculum-custom__course {
+		display: flex;
+		flex-direction: column;
+		gap: 7px;
+		padding: 9px 10px;
+		border: 1px solid #e7e5e4;
+		border-radius: 9px;
+		background: #fff;
+		box-shadow: 0 1px 2px #00000005;
+	}
+
+	.curriculum-custom__course-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+	}
+
+	.curriculum-custom__course-index {
+		font-size: 11px;
+		font-style: italic;
+		font-weight: 600;
+		color: #78716c;
+	}
+
+	.curriculum-custom__course-remove {
+		padding: 5px 8px;
+		border: 1px solid #fecaca;
+		border-radius: 6px;
+		background: #fff5f5;
+		color: #b91c1c;
+		font:
+			700 10px/1 system-ui,
+			sans-serif;
+		cursor: pointer;
+	}
+
+	.curriculum-custom__course-remove:hover {
+		background: #fee2e2;
+		border-color: #fca5a5;
+	}
+
+	.curriculum-custom__course-body {
+		display: flex;
+		flex-direction: column;
+		gap: 1px;
+		min-width: 0;
+	}
+
+	.curriculum-custom__course-body strong {
+		font-size: 12px;
+		font-weight: 800;
+		color: #292524;
+		letter-spacing: 0.01em;
+	}
+
+	.curriculum-custom__course-body span {
+		display: -webkit-box;
+		overflow: hidden;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		-webkit-box-orient: vertical;
+		font-size: 10px;
+		font-weight: 500;
+		line-height: 1.35;
+		color: #78716c;
+	}
+
+	.curriculum-custom__empty {
+		padding: 10px 8px;
+		border: 1px dashed #e7e5e4;
+		border-radius: 8px;
+		background: #fafaf9;
+		color: #78716c;
+		font-size: 11px;
+		font-weight: 500;
+		line-height: 1.4;
+		text-align: center;
+	}
+
 	.course-search__empty {
 		display: flex;
 		flex-direction: column;
@@ -330,28 +1463,6 @@
 		font-size: 0.875rem;
 		line-height: 1.4;
 		color: var(--theme-text-2, hsl(0, 0%, 35%));
-	}
-
-	.course-search__program {
-		display: flex;
-		flex-direction: column;
-		gap: 0.25rem;
-		width: 100%;
-		font-size: 0.8125rem;
-		font-weight: 600;
-		color: var(--theme-text-2, hsl(0, 0%, 35%));
-	}
-
-	.course-search__program select {
-		min-height: 2.75rem;
-		padding: 0 0.5rem;
-		border: 1px solid var(--theme-border, hsl(0, 0%, 85%));
-		border-radius: 0.5rem;
-		background: var(--theme-surface, white);
-		color: var(--theme-text, hsl(0, 0%, 15%));
-		font: inherit;
-		font-size: 0.875rem;
-		font-weight: 400;
 	}
 
 	.course-search__chips {
@@ -420,8 +1531,14 @@
 	}
 
 	.course-item__header:hover,
-	.course-item__header:focus-visible {
-		background: var(--theme-accent-soft, hsl(5, 53%, 98%));
+	.course-item__header:focus-visible,
+	.course-item__header--active {
+		background: var(--theme-accent-soft, hsl(5, 53%, 96%));
+	}
+
+	.course-item--active {
+		border-color: var(--theme-accent-text, hsl(5, 53%, 42%));
+		box-shadow: 0 0 0 1px var(--theme-accent-text, hsl(5, 53%, 42%));
 	}
 
 	.course-item__code {
@@ -511,6 +1628,12 @@
 		background: var(--theme-accent-soft, hsl(5, 53%, 96%));
 	}
 
+	.section-row__toggle:disabled {
+		opacity: 0.45;
+		cursor: not-allowed;
+		background: transparent;
+	}
+
 	.section-row__toggle--added,
 	.section-row__toggle--added:hover,
 	.section-row__toggle--added:focus-visible {
@@ -519,10 +1642,7 @@
 		color: white;
 	}
 
-	/* --- Mobile (phones): readable rows and ≥44px tap targets for the search
-     field, course headers, and Add/✓ toggles. --- */
 	@media (max-width: 640px) {
-		/* 1rem input avoids the iOS focus zoom; roomier field overall. */
 		.course-search__box {
 			padding: 0.625rem 0.75rem;
 		}
@@ -591,9 +1711,6 @@
 		}
 	}
 
-	/* The planner stacks this panel above the week grid below 48rem. Let its
-     results take their natural height so the grid cannot paint over a course
-     header and capture its tap. The planner body owns vertical scrolling. */
 	@media (max-width: 48rem) {
 		.course-search {
 			min-height: auto;
@@ -603,9 +1720,6 @@
 			overflow-y: visible;
 		}
 
-		/* With the list unscrolled, sticky would pin the "Showing X of Y" note to
-       the planner-body scrollport and paint it over course rows; keep it in
-       flow at the end of the list instead. */
 		.course-search__note {
 			position: static;
 			border-top: 0;

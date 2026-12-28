@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { getSearchInfo } from '#lib/utils/context.js';
+	import { normalizeCoursePrefix } from '#lib/utils/search-suggestions.js';
 
 	const searchInfo = getSearchInfo();
 
@@ -7,7 +8,7 @@
 		searchInfo.updateQuery({
 			category: 'class',
 			type: 'result',
-			value: searchInfo.queryValue
+			value: normalizeCoursePrefix(searchInfo.queryValue) ?? searchInfo.queryValue
 		});
 	}
 </script>

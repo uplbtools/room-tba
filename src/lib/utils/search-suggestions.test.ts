@@ -1,5 +1,13 @@
-import { describe, expect, it } from 'bun:test';
-import { classSuggestions, closeMatchQuery, normalizeCourseQuery } from './search-suggestions';
+import { describe, expect, it } from 'vitest';
+import {
+	classSuggestions,
+	closeMatchQuery,
+	courseMatchesQuery,
+	fuzzyCourseDistance,
+	normalizeCoursePrefix,
+	normalizeCourseQuery,
+	resolveCourseCodes
+} from './search-suggestions';
 
 describe('closeMatchQuery', () => {
 	it('drops the trailing room number', () => {
@@ -25,6 +33,59 @@ describe('normalizeCourseQuery', () => {
 	it('is null for anything else', () => {
 		expect(normalizeCourseQuery('CMSC')).toBeNull();
 		expect(normalizeCourseQuery('Physical Sciences')).toBeNull();
+	});
+
+	it('accepts hyphens and mixed case', () => {
+		expect(normalizeCourseQuery('CMSC-21')).toBe('CMSC 21');
+	});
+});
+
+describe('normalizeCoursePrefix', () => {
+	it('normalizes no-space, hyphenated and partial course codes', () => {
+		expect(normalizeCoursePrefix('cmsc21')).toBe('CMSC 21');
+		expect(normalizeCoursePrefix('CMSC-21')).toBe('CMSC 21');
+		expect(normalizeCoursePrefix('CMSC')).toBe('CMSC');
+		expect(normalizeCoursePrefix('  cmsc  2 ')).toBe('CMSC 2');
+		expect(normalizeCoursePrefix('   ')).toBeNull();
+	});
+});
+
+describe('course typo matching', () => {
+	it('corrects a letter transposition but not a different valid number', () => {
+		expect(fuzzyCourseDistance('CMCS 21', 'CMSC 21')).toBe(1);
+		expect(courseMatchesQuery('CMCS 21', 'CMSC 21')).toBe(true);
+		expect(courseMatchesQuery('CMCS 2', 'CMSC 21')).toBe(true);
+		expect(courseMatchesQuery('CMSC 21', 'CMSC 214')).toBe(true);
+		expect(courseMatchesQuery('CMSC 21', 'CMSC 12')).toBe(false);
+		expect(resolveCourseCodes('CMCS 21', ['CMSC 21', 'CMSC 214', 'CMSC 12', 'MATH 27'])).toEqual([
+			'CMSC 21'
+		]);
+	});
+
+	it('prefers exact and prefix matches over fuzzy candidates', () => {
+		expect(resolveCourseCodes('CMSC 21', ['CMSC 214', 'CMSC 21', 'CMSC 123'])).toEqual([
+			'CMSC 21',
+			'CMSC 214'
+		]);
+		expect(resolveCourseCodes('cmsc2', ['CMSC 21', 'CMSC 214', 'MATH 27'])).toEqual([
+			'CMSC 21',
+			'CMSC 214'
+		]);
+	});
+
+	it('accepts fuzzy-returned class rows for a typo query', () => {
+		const row = (id: number, courseCode: string) => ({
+			id,
+			courseCode,
+			section: 'A',
+			type: 'LEC',
+			schedule: ['MWF 8-9'],
+			roomId: 1,
+			roomCode: 'PS C-203'
+		});
+		const found = classSuggestions('CMCS 21', [row(1, 'CMSC 21'), row(2, 'CMSC 12')]);
+		expect(found.map((item) => item.id)).toEqual([1]);
+		expect(found[0]?.courseCode).toBe('CMSC 21');
 	});
 });
 

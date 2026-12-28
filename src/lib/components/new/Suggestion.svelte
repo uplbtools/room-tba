@@ -144,6 +144,7 @@
 	<button
 		type="button"
 		class="suggestion"
+		data-suggestion-item="true"
 		disabled={category === 'class' && !href}
 		onclick={handleSuggestionClick}
 		onmouseenter={handleMouseEnter}

@@ -1,6 +1,7 @@
 import { extractClassRows, normalizeAmisClass } from '#lib/amis/normalize-class.js';
 import type { NormalizedAmisClass } from '#lib/amis/types.js';
 import type { ClassMapValue } from '#lib/utils/types.js';
+import { courseMatchesQuery, normalizeCoursePrefix } from '#lib/utils/search-suggestions.js';
 
 export type LiveClasses = { termId: number; rows: NormalizedAmisClass[] };
 
@@ -20,10 +21,10 @@ export function overlayLive(live: LiveClasses, prefix: string, dbRows: ClassMapV
 	const byKey = new Map(
 		dbRows.map((row) => [sectionKey(row.courseCode, row.section, row.type), row])
 	);
-	const upper = prefix.trim().toUpperCase();
+	const query = normalizeCoursePrefix(prefix) ?? prefix.trim().toUpperCase();
 	const out: ClassMapValue[] = [];
 	live.rows.forEach((row, index) => {
-		if (!row.courseCode.toUpperCase().startsWith(upper)) return;
+		if (!courseMatchesQuery(query, row.courseCode)) return;
 		const db = byKey.get(sectionKey(row.courseCode, row.section, row.type));
 		out.push({
 			...(db ?? { id: -(index + 1), roomCode: row.facilityCode, roomId: null, directions: null }),
