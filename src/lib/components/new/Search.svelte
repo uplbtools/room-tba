@@ -84,6 +84,10 @@
 			suggestionsRef?.moveActive(event.key === 'ArrowDown' ? 1 : -1);
 			return;
 		}
+		if (event.key === 'Escape') {
+			suggestionsRef?.clearActive();
+			return;
+		}
 		if (event.key === 'Enter') {
 			event.preventDefault();
 			commitSearchInput.flush();
