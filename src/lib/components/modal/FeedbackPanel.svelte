@@ -1,18 +1,26 @@
 <script lang="ts">
-	/** In-app feedback box (#881).
-	 *
-	 * The primary control is a plain free-text box: no category dropdown, no
-	 * required email. What gets attached is listed in full under the fields, and
-	 * it is read once on mount so the note describes exactly what is sent. */
 	import { onMount } from 'svelte';
 	import CommunityPlatformLink from '#lib/components/community/CommunityPlatformLink.svelte';
 	import EntityEditorFormField from '#lib/components/editor/EntityEditorFormField.svelte';
 	import EntityEditorMessage from '#lib/components/editor/EntityEditorMessage.svelte';
 	import EntityEditorSubmitButton from '#lib/components/editor/EntityEditorSubmitButton.svelte';
 	import { DISCORD_URL, MESSENGER_CONTRIBUTE_URL } from '#lib/constants/content/links/community.js';
-	import { FEEDBACK_CONTACT_MAX, FEEDBACK_MESSAGE_MAX } from '#lib/constants/feedback.js';
+	import {
+		FEEDBACK_CATEGORIES,
+		FEEDBACK_CONTACT_MAX,
+		FEEDBACK_MESSAGE_MAX
+	} from '#lib/constants/feedback.js';
+	import {
+		feedbackQueue,
+		postFeedback,
+		retryFeedback,
+		saveFeedback
+	} from '#lib/stores/feedback-queue.svelte.js';
 	import { APP_VERSION_LABEL } from '#lib/constants/versioning/version.js';
 
+	let category = $state('');
+	let lastReport = '';
+	let submissionId = '';
 	let message = $state('');
 	let contact = $state('');
 	let sending = $state(false);
@@ -20,33 +28,56 @@
 	let sent = $state(false);
 
 	let screen = $state<string | null>(null);
-	let wasOnline = $state<boolean | null>(null);
+	let viewport = $state('');
 
 	onMount(() => {
 		screen = window.location.pathname;
-		wasOnline = navigator.onLine;
+		viewport = `${window.innerWidth}x${window.innerHeight}`;
 	});
 
-	const canSend = $derived(message.trim().length > 0);
+	const canSend = $derived(category !== '' && message.trim().length > 0);
 	const remaining = $derived(FEEDBACK_MESSAGE_MAX - message.length);
+
+	function resetForm() {
+		lastReport = category = message = contact = '';
+		sent = feedbackQueue.delivered = false;
+	}
+
+	function cancel() {
+		try {
+			saveFeedback('');
+		} catch {
+			error = 'Could not cancel feedback on this device.';
+		}
+	}
 
 	async function submit(event: Event) {
 		event.preventDefault();
 		if (!canSend || sending) return;
 		sending = true;
 		error = null;
+		const wasOnline = navigator.onLine;
 		try {
-			const res = await fetch('/api/feedback', {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({
-					message,
-					contact,
-					screen,
-					appVersion: APP_VERSION_LABEL,
-					wasOnline
-				})
-			});
+			const report = {
+				category,
+				message,
+				contact,
+				screen,
+				viewport,
+				appVersion: APP_VERSION_LABEL
+			};
+			const key = JSON.stringify(report);
+			if (key !== lastReport) {
+				submissionId = crypto.randomUUID();
+				lastReport = key;
+			}
+			const body = JSON.stringify({ ...report, submissionId, wasOnline });
+			if (!wasOnline) {
+				saveFeedback(body);
+				return;
+			}
+
+			const res = await postFeedback(body);
 			const data = await res.json().catch(() => ({}) as { error?: string });
 			if (!res.ok) {
 				// Leave `message` alone — retyping lost feedback is how feedback dies.
@@ -54,10 +85,10 @@
 				return;
 			}
 			sent = true;
-			message = '';
-			contact = '';
 		} catch {
-			error = 'Network error. Your message is still here, so try again.';
+			error = wasOnline
+				? 'Network error. Your message is still here, so try again.'
+				: 'Could not queue feedback on this device. Your message is still here.';
 		} finally {
 			sending = false;
 		}
@@ -65,13 +96,46 @@
 </script>
 
 <div class="feedback-panel">
-	{#if sent}
+	{#if feedbackQueue.body}
+		<p role="status">
+			Feedback queued on this device. It will send when Room TBA is open and online.
+		</p>
+		{#if feedbackQueue.failed}
+			<button
+				class="feedback-panel__again"
+				type="button"
+				onclick={retryFeedback}
+				disabled={feedbackQueue.sending}>Retry now</button
+			>
+		{/if}
+		<button
+			class="feedback-panel__again"
+			type="button"
+			onclick={cancel}
+			disabled={feedbackQueue.sending}>Cancel queued feedback</button
+		>
+		{#if error}<EntityEditorMessage variant="error" message={error} />{/if}
+	{:else if sent || feedbackQueue.delivered}
 		<EntityEditorMessage variant="success" message="Thanks, the team reads every message." />
-		<button class="feedback-panel__again" type="button" onclick={() => (sent = false)}>
-			Send another
-		</button>
+		<button class="feedback-panel__again" type="button" onclick={resetForm}> Send another </button>
 	{:else}
 		<form class="entity-editor-form feedback-panel__form" onsubmit={submit}>
+			<EntityEditorFormField label="Category" inputId="feedback-category">
+				{#snippet control()}
+					<select
+						id="feedback-category"
+						required
+						value={category}
+						onchange={(event) => (category = event.currentTarget.value)}
+						disabled={sending}
+					>
+						<option value="">Choose a category</option>
+						{#each FEEDBACK_CATEGORIES as option (option)}
+							<option value={option}>{option}</option>
+						{/each}
+					</select>
+				{/snippet}
+			</EntityEditorFormField>
 			<EntityEditorFormField
 				label="Your message"
 				inputId="feedback-message"
@@ -107,9 +171,9 @@
 			</EntityEditorFormField>
 
 			<p class="feedback-panel__attached">
-				Your message includes the screen you're on ({screen ?? 'unknown'}), the app version {APP_VERSION_LABEL},
-				and whether you were {wasOnline === false ? 'offline' : 'online'}. No email and no IP
-				address are stored.
+				Your message includes the screen you're on ({screen ?? 'unknown'}), viewport ({viewport}),
+				the app version {APP_VERSION_LABEL}, and whether you're online when you send. No email is
+				required, and your IP address isn't stored with the report.
 			</p>
 
 			{#if error}

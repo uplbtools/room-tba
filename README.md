@@ -63,7 +63,7 @@ No account needed to browse. Editors and contributors fix data in the same app (
 | 3D view | Buildings + Makiling terrain (online) |
 | Satellite imagery | Map tools → View → Satellite; choose locally changed historical imagery back to 2015 when online |
 | Common questions | [Student FAQ](https://room-tba.uplb.tools/faq) (3D models, data sources, offline) |
-| Tell us something is wrong | Settings → Feedback; free text, optional contact, or reach the team on Messenger / Discord |
+| Tell us something is wrong | App menu → Send feedback; choose a category and leave a message. Offline reports can send when you reopen the app online. |
 | Understand section names | Wiki guide to the A–H / S–Z class time blocks |
 | Find emergency contacts | Menu → Emergency hotlines; bundled for offline use |
 | Check dorm curfew rules | UP-managed dorm details → Curfew & permits |

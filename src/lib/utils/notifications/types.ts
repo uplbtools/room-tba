@@ -39,6 +39,8 @@ export type FeedbackSubmittedPayload = {
 	screen: string | null;
 	appVersion: string | null;
 	wasOnline: boolean | null;
+	category?: string | null;
+	viewport?: string | null;
 };
 
 export type ProposalReviewOutcome = 'approved' | 'rejected' | 'needs_changes';

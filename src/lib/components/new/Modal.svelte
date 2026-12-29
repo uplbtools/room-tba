@@ -155,7 +155,10 @@
 				><EditorToolsModal /></ModalContent
 			>
 		{:else if modalStore.type === 'feedback'}
-			<ModalContent className="flex max-w-xl flex-col gap-3 overflow-y-auto p-6">
+			<ModalContent
+				className="flex max-w-xl flex-col gap-3 overflow-y-auto p-6"
+				label="Send feedback"
+			>
 				<h2 class="text-xl font-semibold">Send feedback</h2>
 				<FeedbackPanel />
 			</ModalContent>

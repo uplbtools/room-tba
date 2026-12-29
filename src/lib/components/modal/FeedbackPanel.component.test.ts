@@ -1,15 +1,23 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import FeedbackPanel from './FeedbackPanel.svelte';
+import {
+	feedbackQueue,
+	saveFeedback,
+	startFeedbackQueue
+} from '#lib/stores/feedback-queue.svelte.js';
 import { expectNoHorizontalOverflow, mountAtWidth } from '@test/layout-assertions';
 
-function typeMessage(text: string) {
+async function typeMessage(text: string) {
+	await fireEvent.change(screen.getByLabelText('Category'), { target: { value: 'Bug' } });
 	const box = screen.getByLabelText('Your message');
 	return fireEvent.input(box, { target: { value: text } });
 }
 
 afterEach(() => {
 	vi.unstubAllGlobals();
+	vi.restoreAllMocks();
+	saveFeedback('');
 });
 
 describe('FeedbackPanel', () => {
@@ -30,7 +38,7 @@ describe('FeedbackPanel', () => {
 		expect(note.textContent).toMatch(/the app version v/);
 		// Template reflow may wrap the sentence; compare with collapsed whitespace.
 		expect(note.textContent?.replace(/\s+/g, ' ')).toMatch(
-			/No email and no IP address are stored/i
+			/No email is required, and your IP address isn't stored/i
 		);
 	});
 
@@ -42,6 +50,11 @@ describe('FeedbackPanel', () => {
 		await typeMessage('   ');
 		expect(send).toBeDisabled();
 
+		await fireEvent.change(screen.getByLabelText('Category'), { target: { value: '' } });
+		await fireEvent.input(screen.getByLabelText('Your message'), {
+			target: { value: 'Map is blank' }
+		});
+		expect(send).toBeDisabled();
 		await typeMessage('the map is blank');
 		expect(send).toBeEnabled();
 	});
@@ -67,6 +80,8 @@ describe('FeedbackPanel', () => {
 		const body = JSON.parse(String(init.body));
 		expect(body.message).toBe('the map is blank');
 		expect(body.screen).toBe('/');
+		expect(body.category).toBe('Bug');
+		expect(body.viewport).toMatch(/^\d+x\d+$/);
 		expect(body.appVersion).toMatch(/^v/);
 		expect(typeof body.wasOnline).toBe('boolean');
 
@@ -123,6 +138,32 @@ describe('FeedbackPanel', () => {
 		});
 		expect(screen.getByLabelText('Your message')).toHaveValue('directions to CAS are wrong');
 		expect(screen.getByRole('button', { name: 'Send feedback' })).toBeEnabled();
+	});
+
+	test.each([true, false])('offline report survives reopening; cancel=%s', async (cancel) => {
+		const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+		const fetchMock = vi.fn(async () => new Response('{}', { status: 201 }));
+		vi.stubGlobal('fetch', fetchMock);
+		const first = render(FeedbackPanel);
+		await typeMessage('Report sent from the bus');
+		await fireEvent.click(screen.getByRole('button', { name: 'Send feedback' }));
+		expect(screen.getByRole('status')).toHaveTextContent(/queued on this device/i);
+		expect(fetchMock).not.toHaveBeenCalled();
+		first.unmount();
+		feedbackQueue.body = '';
+
+		const stop = startFeedbackQueue();
+		try {
+			render(FeedbackPanel);
+			if (cancel)
+				await fireEvent.click(screen.getByRole('button', { name: 'Cancel queued feedback' }));
+			online.mockReturnValue(true);
+			window.dispatchEvent(new Event('online'));
+			if (cancel) expect(fetchMock).not.toHaveBeenCalled();
+			else expect(await screen.findByText(/Thanks, the team reads every message/i)).toBeVisible();
+		} finally {
+			stop();
+		}
 	});
 
 	test('keeps the typed message when the network throws', async () => {

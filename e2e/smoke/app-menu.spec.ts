@@ -9,8 +9,22 @@ test.describe('You', () => {
 
 		const menu = await openAppMenu(page);
 		await expect(menu.getByRole('button', { name: 'Contributor sign in' })).toBeVisible();
-		await expect(menu.getByRole('button', { name: /send feedback/i })).toBeVisible();
 	});
+
+	for (const width of [320, 768, 1280]) {
+		test(`opens feedback without scrolling at ${width}px`, async ({ page }) => {
+			await page.setViewportSize({ width, height: 720 });
+			await page.goto('/');
+			await waitForAppBoot(page);
+			await expect(page.locator('.maplibregl-canvas')).toBeVisible();
+			const menu = await openAppMenu(page);
+			const entry = menu.getByRole('button', { name: 'Send feedback' });
+			await expect(entry).toBeInViewport({ ratio: 1 });
+			await entry.focus();
+			await entry.press('Enter');
+			await expect(page.getByRole('dialog', { name: 'Send feedback' })).toBeVisible();
+		});
+	}
 
 	// waits on: a Leaderboard entry in the menu
 	test.fixme('opens the contributor leaderboard', async ({ page }) => {

@@ -2,11 +2,13 @@ import { json } from '@sveltejs/kit';
 import { ASTRO_E2E_SKIP_LOGIN_RATE_LIMIT } from '$app/env/private';
 import { db } from '#lib/server/db/index.js';
 import { feedbackTable } from '#lib/server/db/schema.js';
+import {
+	FEEDBACK_CATEGORIES,
+	FEEDBACK_CONTACT_MAX,
+	FEEDBACK_MESSAGE_MAX
+} from '#lib/constants/feedback.js';
+import { emitFeedbackSubmitted } from '#lib/utils/notifications/feedback-events.js';
 import type { RequestHandler } from './$types';
-
-// Caps inlined from astro/src/constants/feedback.ts.
-const FEEDBACK_MESSAGE_MAX = 2000;
-const FEEDBACK_CONTACT_MAX = 120;
 
 // Validation + rate limiting inlined from astro/src/lib/api/feedback.ts.
 const SCREEN_MAX = 200;
@@ -85,6 +87,9 @@ type FeedbackSubmission = {
 	screen: string | null;
 	appVersion: string | null;
 	wasOnline: boolean | null;
+	category: string | null;
+	viewport: string | null;
+	submissionId: string | null;
 };
 
 type FeedbackValidation =
@@ -126,9 +131,31 @@ function validateFeedback(body: unknown): FeedbackValidation {
 			? (screenRaw.split('?')[0] ?? null)
 			: null;
 
+	const { category, viewport, submissionId } = raw;
+	const validCategory = FEEDBACK_CATEGORIES.find((value) => value === category);
+	if ((category !== undefined || submissionId !== undefined) && !validCategory) {
+		return { ok: false, error: 'Choose a feedback category.', status: 400 };
+	}
+	if (
+		viewport !== undefined &&
+		(typeof viewport !== 'string' || !/^[1-9]\d{0,4}x[1-9]\d{0,4}$/.test(viewport))
+	) {
+		return { ok: false, error: 'Invalid viewport.', status: 400 };
+	}
+	if (
+		submissionId !== undefined &&
+		(typeof submissionId !== 'string' ||
+			!/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(submissionId))
+	) {
+		return { ok: false, error: 'Invalid submission ID.', status: 400 };
+	}
+
 	return {
 		ok: true,
 		value: {
+			category: validCategory ?? null,
+			viewport: typeof viewport === 'string' ? viewport : null,
+			submissionId: typeof submissionId === 'string' ? submissionId : null,
 			message,
 			contact: optionalText(raw.contact, FEEDBACK_CONTACT_MAX),
 			screen,
@@ -168,12 +195,18 @@ export const POST: RequestHandler = async ({ request, getClientAddress }) => {
 		return json({ error: validated.error }, { status: validated.status });
 	}
 
+	const { submissionId, ...payload } = validated.value;
 	try {
 		const [row] = await db
 			.insert(feedbackTable)
-			.values(validated.value)
+			.values({ submissionId, ...payload })
+			.onConflictDoNothing({ target: feedbackTable.submissionId })
 			.returning({ id: feedbackTable.id });
-		if (!row) throw new Error('Insert returned no row');
+		if (row) {
+			await emitFeedbackSubmitted('report', { feedbackId: row.id, ...payload }).catch((error) =>
+				console.error('Could not enqueue feedback notification', error)
+			);
+		}
 	} catch (e) {
 		console.error(e);
 		return json(
@@ -183,8 +216,6 @@ export const POST: RequestHandler = async ({ request, getClientAddress }) => {
 			{ status: 500 }
 		);
 	}
-
-	// TODO: emit feedback-submitted notification (astro/src/lib/notifications/feedback-events.ts)
 
 	return json({ success: true }, { status: 201 });
 };
