@@ -953,7 +953,7 @@
     padding: 0.25rem 0.5rem;
     border-radius: 999px;
     background: hsl(0, 0%, 12%);
-    color: var(--theme-text-2);
+    color: white;
     font-size: 0.75rem;
     font-weight: 600;
     white-space: nowrap;

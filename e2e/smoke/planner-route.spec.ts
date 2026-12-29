@@ -28,6 +28,44 @@ test.describe("planner route", () => {
     await expect(page).toHaveURL(/\/planner(\/|\?|$)/);
   });
 
+  test("planner actions fit one row on phones and tablets", async ({
+    page,
+  }) => {
+    await suppressLandingModal(page);
+    await page.route("**/api/terms*", (route) =>
+      route.fulfill({
+        json: [
+          {
+            id: 1252,
+            label: "AY 2025-2026 2nd Semester",
+            schoolYear: "2025-2026",
+            semester: "2",
+            isDefault: true,
+            isActive: true,
+          },
+        ],
+      }),
+    );
+    await page.goto("/planner");
+    await waitForPlannerBoot(page);
+    const actions = page.locator(".planner-actions .planner-action");
+    await expect(actions).toHaveCount(5, { timeout: 30_000 });
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+
+    for (const width of [320, 641, 669, 768]) {
+      await page.setViewportSize({ width, height: 800 });
+      const fits = await actions.evaluateAll((buttons) =>
+        buttons.every(
+          (button) =>
+            button.getBoundingClientRect().top ===
+              buttons[0].getBoundingClientRect().top &&
+            button.scrollWidth <= button.clientWidth,
+        ),
+      );
+      expect(fits, `planner actions at ${width}px`).toBe(true);
+    }
+  });
+
   test("/planner?term still opens the planner", async ({ page }) => {
     await suppressLandingModal(page);
     await page.goto("/planner?term=1252");

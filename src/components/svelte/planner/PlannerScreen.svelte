@@ -926,7 +926,7 @@
     min-width: 0;
     margin: 0;
     overflow: hidden;
-    font-size: 0.9375rem;
+    font-size: 1.5rem;
     font-weight: 700;
     line-height: 1.2;
     color: var(--theme-text, hsl(0, 0%, 15%));
@@ -1492,6 +1492,16 @@
     }
   }
 
+  @media (max-width: 48rem) {
+    .planner-action__label {
+      display: none;
+    }
+
+    .planner-action__short {
+      display: inline;
+    }
+  }
+
   /* --- Mobile (phones): designed as its own screen, not the desktop clipped.
      One compact header row (icon-only actions), slim tabs, no hint prose -
      the schedule gets the viewport. --- */
@@ -1507,7 +1517,7 @@
 
     .planner-actions {
       flex: 1 0 100%;
-      gap: 0.5rem;
+      gap: 0.25rem;
       padding: 0 0 0.25rem;
     }
 
@@ -1536,21 +1546,15 @@
       margin-left: auto;
     }
 
-    /* Labeled, equal-width actions on their own row. */
     .planner-action {
-      flex: 1 1 0;
-      min-width: 0;
-      min-height: 2.25rem;
-      padding: 0.25rem 0.5rem;
-      font-size: 0.875rem;
+      flex: 1 0 auto;
+      min-height: 2.75rem;
+      padding: 0.25rem;
+      font-size: 0.8125rem;
     }
 
-    .planner-action__label {
+    .planner-action :global(svg) {
       display: none;
-    }
-
-    .planner-action__short {
-      display: inline;
     }
 
     /* One line; the full text and the save note are a tap away. */
@@ -1668,7 +1672,6 @@
   .planner-header, .planner-tabs { background:var(--theme-page); }
   .planner-action { border-radius:0.75rem; }
   .planner-screen { background:var(--theme-page); color:var(--theme-text); }
-  .planner-title { font-size:1.5rem; font-weight:700; }
   .planner-tab-item--active, .planner-offering {
     border-radius:1rem; border:0; background:var(--theme-surface); box-shadow:var(--shadow-card);
   }
