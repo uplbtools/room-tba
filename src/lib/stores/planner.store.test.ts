@@ -434,10 +434,7 @@ describe('PlannerStore', () => {
 		expect(store.canRedo).toBe(true);
 
 		expect(store.redo()).toBe(true);
-		expect(store.activePlan?.sections.map((s) => s.courseCode)).toEqual([
-			'CMSC 128',
-			'MATH 27'
-		]);
+		expect(store.activePlan?.sections.map((s) => s.courseCode)).toEqual(['CMSC 128', 'MATH 27']);
 
 		store.undo();
 		store.addOffering([row({ id: 3, courseCode: 'STS 1', section: 'C', type: 'LEC' })]);
@@ -543,9 +540,6 @@ describe('PlannerStore', () => {
 		const again = makeStore();
 		expect(again.canRedo).toBe(true);
 		expect(again.redo()).toBe(true);
-		expect(again.activePlan?.sections.map((s) => s.courseCode)).toEqual([
-			'CMSC 128',
-			'MATH 27'
-		]);
+		expect(again.activePlan?.sections.map((s) => s.courseCode)).toEqual(['CMSC 128', 'MATH 27']);
 	});
 });

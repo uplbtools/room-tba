@@ -149,7 +149,7 @@
 	let customSuggestOpen = $state(false);
 	let customSuggestionIndex = $state(-1);
 	let customInputEl = $state<HTMLInputElement | null>(null);
-	let customSuggestList = $state<HTMLUListElement | null>(null);
+	let customSuggestList = $state<HTMLDivElement | null>(null);
 
 	function loadCatalogSubjects(): CatalogSubject[] {
 		try {
@@ -964,7 +964,7 @@
 							onkeydown={handleCustomKeydown}
 						/>
 						{#if customSuggestOpen && customSuggestions.length > 0}
-							<ul
+							<div
 								id="planner-custom-subject-suggestions"
 								class="curriculum-custom__suggestions"
 								role="listbox"
@@ -972,28 +972,26 @@
 								bind:this={customSuggestList}
 							>
 								{#each customSuggestions as suggestion, index (suggestion.code)}
-									<li role="presentation">
-										<button
-											type="button"
-											role="option"
-											id={customOptionId(index)}
-											class="curriculum-custom__suggestion"
-											aria-selected={customSuggestionIndex === index}
-											onmousedown={(event) => event.preventDefault()}
-											onclick={() => pickCustomSuggestion(suggestion.code)}
-										>
-											<span class="curriculum-custom__suggestion-code">
-												{suggestion.code}
+									<button
+										type="button"
+										role="option"
+										id={customOptionId(index)}
+										class="curriculum-custom__suggestion"
+										aria-selected={customSuggestionIndex === index}
+										onmousedown={(event) => event.preventDefault()}
+										onclick={() => pickCustomSuggestion(suggestion.code)}
+									>
+										<span class="curriculum-custom__suggestion-code">
+											{suggestion.code}
+										</span>
+										{#if suggestion.title}
+											<span class="curriculum-custom__suggestion-title">
+												{suggestion.title}
 											</span>
-											{#if suggestion.title}
-												<span class="curriculum-custom__suggestion-title">
-													{suggestion.title}
-												</span>
-											{/if}
-										</button>
-									</li>
+										{/if}
+									</button>
 								{/each}
-							</ul>
+							</div>
 						{/if}
 					</div>
 					<button
@@ -1504,7 +1502,6 @@
 		margin: 0;
 		padding: 4px;
 		overflow-y: auto;
-		list-style: none;
 		border: 1px solid #d6d3d1;
 		border-radius: 8px;
 		background: #fff;

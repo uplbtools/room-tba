@@ -93,8 +93,7 @@ describe('PlannerScreen', () => {
 			delete document.documentElement.dataset['gradesimAuth'];
 			delete document.documentElement.dataset['gradesimAuthStatus'];
 		} else {
-			document.documentElement.dataset['gradesimAuth'] =
-				options.authMarker ?? 'authenticated';
+			document.documentElement.dataset['gradesimAuth'] = options.authMarker ?? 'authenticated';
 			document.documentElement.dataset['gradesimAuthStatus'] =
 				options.authMarker ?? 'authenticated';
 		}
@@ -103,8 +102,7 @@ describe('PlannerScreen', () => {
 			if (data?.type === 'ROOM_TBA_AMIS_AUTH_CHECK') {
 				queueMicrotask(() => {
 					const status =
-						options.authStatus ??
-						((options.loggedIn ?? true) ? 'authenticated' : 'not_logged_in');
+						options.authStatus ?? ((options.loggedIn ?? true) ? 'authenticated' : 'not_logged_in');
 					const loggedIn = options.loggedIn ?? status === 'authenticated';
 					window.dispatchEvent(
 						new MessageEvent('message', {
@@ -604,9 +602,7 @@ describe('PlannerScreen', () => {
 				status: 'partial',
 				code: 'PARTIAL_APPLY',
 				error: 'New schedule application done with 1 quarantined course(s).',
-				failedItems: [
-					{ courseCode: 'CHEM 192', section: 'EF1L', reason: 'Add control missing' }
-				]
+				failedItems: [{ courseCode: 'CHEM 192', section: 'EF1L', reason: 'Add control missing' }]
 			}
 		});
 		try {
@@ -746,10 +742,7 @@ describe('PlannerScreen', () => {
 			await vi.waitFor(() => expect(classCalls()).toBe(beforeLogin + 1));
 			expect(apply).toBeEnabled();
 			expect(screen.queryByRole('alertdialog')).toBeNull();
-			expect(document.querySelector('[role="dialog"]')).toHaveAttribute(
-				'data-apply-state',
-				'idle'
-			);
+			expect(document.querySelector('[role="dialog"]')).toHaveAttribute('data-apply-state', 'idle');
 
 			// Repeating the authenticated marker does not trigger another refresh.
 			document.documentElement.setAttribute('data-gradesim-auth', 'authenticated');

@@ -106,7 +106,11 @@
 	const courseClasses = $derived(loadCourseClasses(termId, courseKey, authRefreshNonce));
 	const finals = $derived(loadFinals(termId, courseKey, authRefreshNonce));
 
-	async function loadCourseClasses(termId: number | null, courseKey: string, _refreshNonce: number) {
+	async function loadCourseClasses(
+		termId: number | null,
+		courseKey: string,
+		_refreshNonce: number
+	) {
 		const codes = courseKey ? courseKey.split('\n') : [];
 		const results = await Promise.all(
 			codes.map((code) =>
@@ -126,7 +130,11 @@
 		};
 	}
 
-	async function loadFinals(termId: number | null, courseKey: string, _refreshNonce: number): Promise<FinalExamRow[]> {
+	async function loadFinals(
+		termId: number | null,
+		courseKey: string,
+		_refreshNonce: number
+	): Promise<FinalExamRow[]> {
 		if (termId == null || !courseKey) return [];
 		const results = await Promise.all(
 			courseKey
@@ -395,13 +403,13 @@
 	// AMIS auth marker mirrored onto <html> for refresh/error handling; the
 	// Apply button stays enabled and redirects to AMIS on success.
 	type AmisAuthMarker =
-		| "authenticated"
-		| "not_logged_in"
-		| "wrong_route"
-		| "session_expired"
-		| "bridge_unavailable"
-		| "unknown";
-	let amisAuthMarker = $state<AmisAuthMarker>("unknown");
+		| 'authenticated'
+		| 'not_logged_in'
+		| 'wrong_route'
+		| 'session_expired'
+		| 'bridge_unavailable'
+		| 'unknown';
+	let amisAuthMarker = $state<AmisAuthMarker>('unknown');
 	let bridgeConnected = $state(false);
 	let authRefreshNonce = $state(0);
 	let authMarkerSynced = false;
@@ -411,23 +419,23 @@
 	function readAmisAuthMarker(): AmisAuthMarker {
 		try {
 			const value =
-				document.documentElement.getAttribute("data-gradesim-auth-status") ||
-				document.documentElement.getAttribute("data-gradesim-auth");
-			return value === "authenticated" ||
-				value === "not_logged_in" ||
-				value === "wrong_route" ||
-				value === "session_expired" ||
-				value === "bridge_unavailable"
+				document.documentElement.getAttribute('data-gradesim-auth-status') ||
+				document.documentElement.getAttribute('data-gradesim-auth');
+			return value === 'authenticated' ||
+				value === 'not_logged_in' ||
+				value === 'wrong_route' ||
+				value === 'session_expired' ||
+				value === 'bridge_unavailable'
 				? value
-				: "unknown";
+				: 'unknown';
 		} catch {
-			return "unknown";
+			return 'unknown';
 		}
 	}
 
 	function readBridgeConnected(): boolean {
 		try {
-			return document.documentElement.getAttribute("data-gradesim-connected") === "true";
+			return document.documentElement.getAttribute('data-gradesim-connected') === 'true';
 		} catch {
 			return false;
 		}
@@ -436,22 +444,22 @@
 	function syncAmisAuthMarker() {
 		const firstSync = !authMarkerSynced;
 		const previousMarker = amisAuthMarker;
-		const wasSession = previousMarker === "authenticated" || previousMarker === "wrong_route";
+		const wasSession = previousMarker === 'authenticated' || previousMarker === 'wrong_route';
 		const nextBridge = readBridgeConnected();
 		const nextAuth = readAmisAuthMarker();
-		const nextSession = nextAuth === "authenticated" || nextAuth === "wrong_route";
+		const nextSession = nextAuth === 'authenticated' || nextAuth === 'wrong_route';
 		authMarkerSynced = true;
 		bridgeConnected = nextBridge;
 		amisAuthMarker = nextAuth;
 		if (!nextSession) {
 			appliedLoginRefresh = false;
-			if (nextBridge && applyFlowState === "checking_auth") {
+			if (nextBridge && applyFlowState === 'checking_auth') {
 				try {
 					applyAttemptSeq += 1;
 					abortApplyRequest();
 					applyDialog = null;
 					applyInFlight = false;
-					transitionApply("idle", { reason: "auth_lost" });
+					transitionApply('idle', { reason: 'auth_lost' });
 				} catch {
 					// Never leave the checking_auth lock stuck.
 				}
@@ -460,10 +468,10 @@
 		}
 		if (!firstSync && nextSession && nextAuth !== previousMarker) {
 			try {
-				console.info("[GradeSim Auth]", {
+				console.info('[GradeSim Auth]', {
 					status: nextAuth,
 					elapsedMs: Date.now() - authMarkerStartedAt,
-					source: "room-tba-marker",
+					source: 'room-tba-marker'
 				});
 			} catch {
 				// Structured logging is optional.
@@ -482,773 +490,752 @@
 	const applyLoginBlocked = $derived(false);
 
 	// --- Apply to AMIS -------------------------------------------------------
-  type ApplyDialog = {
-    kind:
-      | "confirm"
-      | "warning"
-      | "checking"
-      | "login"
-      | "error"
-      | "success";
-    title: string;
-    message: string;
-    errorSummary?: string;
-    diagnostics?: string;
-  };
+	type ApplyDialog = {
+		kind: 'confirm' | 'warning' | 'checking' | 'login' | 'error' | 'success';
+		title: string;
+		message: string;
+		errorSummary?: string;
+		diagnostics?: string;
+	};
 
-  type ApplyLogEntry = {
-    timestamp: string;
-    runId: string;
-    step: string;
-    courseCode: string;
-    section: string;
-    selectorCount: number;
-    elapsedMs: number;
-    reason: string;
-    [key: string]: unknown;
-  };
+	type ApplyLogEntry = {
+		timestamp: string;
+		runId: string;
+		step: string;
+		courseCode: string;
+		section: string;
+		selectorCount: number;
+		elapsedMs: number;
+		reason: string;
+		[key: string]: unknown;
+	};
 
-  let applyDialog = $state<ApplyDialog | null>(null);
-  let applyNoticeMessage = $state("");
-  let applyFlowState = $state<ApplyFlowState>("idle");
-  let applyCancelButton = $state<HTMLButtonElement | null>(null);
-  let applyInFlight = $state(false);
-  let applyAbort: AbortController | null = null;
-  let applyAttemptSeq = 0;
-  let applyRunId = "";
-  let applyStartedAt = 0;
-  let applyLogs: ApplyLogEntry[] = [];
-  let diagnosticsCopied = $state(false);
-  let diagnosticsCopiedTimer: ReturnType<typeof setTimeout> | null = null;
+	let applyDialog = $state<ApplyDialog | null>(null);
+	let applyNoticeMessage = $state('');
+	let applyFlowState = $state<ApplyFlowState>('idle');
+	let applyCancelButton = $state<HTMLButtonElement | null>(null);
+	let applyInFlight = $state(false);
+	let applyAbort: AbortController | null = null;
+	let applyAttemptSeq = 0;
+	let applyRunId = '';
+	let applyStartedAt = 0;
+	let applyLogs: ApplyLogEntry[] = [];
+	let diagnosticsCopied = $state(false);
+	let diagnosticsCopiedTimer: ReturnType<typeof setTimeout> | null = null;
 
-  function redactApplyText(value: unknown): string {
-    return String(value ?? "")
-      .replace(/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi, "Bearer [redacted]")
-      .replace(
-        /\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g,
-        "[redacted-jwt]",
-      )
-      .replace(/([?&](?:token|access_token|session|code)=)[^&\s]+/gi, "$1[redacted]")
-      .slice(0, 500);
-  }
+	function redactApplyText(value: unknown): string {
+		return String(value ?? '')
+			.replace(/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi, 'Bearer [redacted]')
+			.replace(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g, '[redacted-jwt]')
+			.replace(/([?&](?:token|access_token|session|code)=)[^&\s]+/gi, '$1[redacted]')
+			.slice(0, 500);
+	}
 
-  function safeApplyDetails(
-    details: Record<string, unknown> = {},
-  ): Record<string, unknown> {
-    const safe: Record<string, unknown> = {};
-    for (const [key, value] of Object.entries(details)) {
-      if (
-        /token|authorization|cookie|session|password|email|faculty|instructor|student|user/i.test(
-          key,
-        )
-      ) {
-        continue;
-      }
-      if (value === undefined || typeof value === "function") continue;
-      if (typeof value === "string") safe[key] = redactApplyText(value);
-      else if (typeof value === "number" || typeof value === "boolean" || value === null) {
-        safe[key] = value;
-      } else if (Array.isArray(value)) {
-        safe[key] = value.slice(0, 20).map((item) =>
-          typeof item === "string" ? redactApplyText(item) : item,
-        );
-      } else if (typeof value === "object") {
-        safe[key] = safeApplyDetails(value as Record<string, unknown>);
-      }
-    }
-    return safe;
-  }
+	function safeApplyDetails(details: Record<string, unknown> = {}): Record<string, unknown> {
+		const safe: Record<string, unknown> = {};
+		for (const [key, value] of Object.entries(details)) {
+			if (
+				/token|authorization|cookie|session|password|email|faculty|instructor|student|user/i.test(
+					key
+				)
+			) {
+				continue;
+			}
+			if (value === undefined || typeof value === 'function') continue;
+			if (typeof value === 'string') safe[key] = redactApplyText(value);
+			else if (typeof value === 'number' || typeof value === 'boolean' || value === null) {
+				safe[key] = value;
+			} else if (Array.isArray(value)) {
+				safe[key] = value
+					.slice(0, 20)
+					.map((item) => (typeof item === 'string' ? redactApplyText(item) : item));
+			} else if (typeof value === 'object') {
+				safe[key] = safeApplyDetails(value as Record<string, unknown>);
+			}
+		}
+		return safe;
+	}
 
-  function recordApplyLog(
-    step: string,
-    details: Record<string, unknown> = {},
-    level: "info" | "error" = "info",
-  ) {
-    const runId = String(details.runId ?? applyRunId ?? "none");
-    const entry: ApplyLogEntry = {
-      timestamp: new Date().toISOString(),
-      runId,
-      step: String(step || "unknown"),
-      courseCode: String(details.courseCode ?? ""),
-      section: String(details.section ?? ""),
-      selectorCount: Math.max(0, Math.round(Number(details.selectorCount) || 0)),
-      elapsedMs: Math.max(0, Math.round(Number(details.elapsedMs) || 0)),
-      reason: String(details.reason ?? "unspecified"),
-      ...safeApplyDetails(details),
-    };
-    applyLogs.push(entry);
-    if (applyLogs.length > 100) applyLogs = applyLogs.slice(-100);
-    try {
-      if (level === "error") console.error("[RoomTBA Apply]", entry);
-      else console.info("[RoomTBA Apply]", entry);
-    } catch {
-      // Logging is optional.
-    }
-    return entry;
-  }
+	function recordApplyLog(
+		step: string,
+		details: Record<string, unknown> = {},
+		level: 'info' | 'error' = 'info'
+	) {
+		const runId = String(details.runId ?? applyRunId ?? 'none');
+		const entry: ApplyLogEntry = {
+			timestamp: new Date().toISOString(),
+			runId,
+			step: String(step || 'unknown'),
+			courseCode: String(details.courseCode ?? ''),
+			section: String(details.section ?? ''),
+			selectorCount: Math.max(0, Math.round(Number(details.selectorCount) || 0)),
+			elapsedMs: Math.max(0, Math.round(Number(details.elapsedMs) || 0)),
+			reason: String(details.reason ?? 'unspecified'),
+			...safeApplyDetails(details)
+		};
+		applyLogs.push(entry);
+		if (applyLogs.length > 100) applyLogs = applyLogs.slice(-100);
+		try {
+			if (level === 'error') console.error('[RoomTBA Apply]', entry);
+			else console.info('[RoomTBA Apply]', entry);
+		} catch {
+			// Logging is optional.
+		}
+		return entry;
+	}
 
-  function logApply(event: string, details: Record<string, unknown> = {}) {
-    return recordApplyLog(event, details);
-  }
+	function logApply(event: string, details: Record<string, unknown> = {}) {
+		return recordApplyLog(event, details);
+	}
 
-  function logApplyError(stage: string, error: unknown, details: Record<string, unknown> = {}) {
-    return recordApplyLog(
-      stage,
-      {
-        reason: "error",
-        error: error instanceof Error ? error.message : String(error ?? ""),
-        ...details,
-      },
-      "error",
-    );
-  }
+	function logApplyError(stage: string, error: unknown, details: Record<string, unknown> = {}) {
+		return recordApplyLog(
+			stage,
+			{
+				reason: 'error',
+				error: error instanceof Error ? error.message : String(error ?? ''),
+				...details
+			},
+			'error'
+		);
+	}
 
-  function transitionApply(next: ApplyFlowState, details: Record<string, unknown> = {}) {
-    const from = applyFlowState;
-    const elapsedMs = applyStartedAt ? Date.now() - applyStartedAt : 0;
-    applyFlowState = next;
-    logApply("transition", { from, to: next, elapsedMs, ...details });
-  }
+	function transitionApply(next: ApplyFlowState, details: Record<string, unknown> = {}) {
+		const from = applyFlowState;
+		const elapsedMs = applyStartedAt ? Date.now() - applyStartedAt : 0;
+		applyFlowState = next;
+		logApply('transition', { from, to: next, elapsedMs, ...details });
+	}
 
-  function buildApplyDiagnostics(result?: Record<string, unknown>): string {
-    return JSON.stringify(
-      {
-        at: new Date().toISOString(),
-        runId: applyRunId || "none",
-        flowState: applyFlowState,
-        dialog: applyDialog
-          ? {
-              kind: applyDialog.kind,
-              title: applyDialog.title,
-              message: redactApplyText(applyDialog.message),
-              errorSummary: applyDialog.errorSummary
-                ? redactApplyText(applyDialog.errorSummary)
-                : undefined,
-            }
-          : null,
-        result: result ? safeApplyDetails(result) : undefined,
-        logs: applyLogs.map((entry) => safeApplyDetails(entry)),
-      },
-      null,
-      2,
-    );
-  }
+	function buildApplyDiagnostics(result?: Record<string, unknown>): string {
+		return JSON.stringify(
+			{
+				at: new Date().toISOString(),
+				runId: applyRunId || 'none',
+				flowState: applyFlowState,
+				dialog: applyDialog
+					? {
+							kind: applyDialog.kind,
+							title: applyDialog.title,
+							message: redactApplyText(applyDialog.message),
+							errorSummary: applyDialog.errorSummary
+								? redactApplyText(applyDialog.errorSummary)
+								: undefined
+						}
+					: null,
+				result: result ? safeApplyDetails(result) : undefined,
+				logs: applyLogs.map((entry) => safeApplyDetails(entry))
+			},
+			null,
+			2
+		);
+	}
 
-  async function copyApplyDiagnostics() {
-    const text = applyDialog?.diagnostics || buildApplyDiagnostics();
-    try {
-      const clipboard = globalThis.navigator?.clipboard;
-      if (clipboard?.writeText) await clipboard.writeText(text);
-      diagnosticsCopied = true;
-      if (diagnosticsCopiedTimer) clearTimeout(diagnosticsCopiedTimer);
-      diagnosticsCopiedTimer = setTimeout(() => {
-        diagnosticsCopied = false;
-        diagnosticsCopiedTimer = null;
-      }, 2000);
-      logApply("diagnostics", { step: "copy", reason: "copied", bytes: text.length });
-    } catch {
-      logApply("diagnostics", { step: "copy", reason: "copy_failed", bytes: text.length });
-    }
-  }
+	async function copyApplyDiagnostics() {
+		const text = applyDialog?.diagnostics || buildApplyDiagnostics();
+		try {
+			const clipboard = globalThis.navigator?.clipboard;
+			if (clipboard?.writeText) await clipboard.writeText(text);
+			diagnosticsCopied = true;
+			if (diagnosticsCopiedTimer) clearTimeout(diagnosticsCopiedTimer);
+			diagnosticsCopiedTimer = setTimeout(() => {
+				diagnosticsCopied = false;
+				diagnosticsCopiedTimer = null;
+			}, 2000);
+			logApply('diagnostics', { step: 'copy', reason: 'copied', bytes: text.length });
+		} catch {
+			logApply('diagnostics', { step: 'copy', reason: 'copy_failed', bytes: text.length });
+		}
+	}
 
-  function abortApplyRequest() {
-    try {
-      applyAbort?.abort();
-    } catch {
-      // Abort is best effort.
-    }
-    applyAbort = null;
-  }
+	function abortApplyRequest() {
+		try {
+			applyAbort?.abort();
+		} catch {
+			// Abort is best effort.
+		}
+		applyAbort = null;
+	}
 
-  function clearApplyUi() {
-    applyInFlight = false;
-    applyAbort = null;
-  }
+	function clearApplyUi() {
+		applyInFlight = false;
+		applyAbort = null;
+	}
 
-  const MISSING_BRIDGE_MESSAGE =
-    "GradeSim extension not connected. Install or enable the GradeSim extension, reload this Room TBA tab, then click Apply to AMIS again. Your planner schedule is unchanged.";
+	const MISSING_BRIDGE_MESSAGE =
+		'GradeSim extension not connected. Install or enable the GradeSim extension, reload this Room TBA tab, then click Apply to AMIS again. Your planner schedule is unchanged.';
 
-  const loginRequiredDialog = (
-    status?: string,
-  ): ApplyDialog => ({
-    kind: "login",
-    title: "AMIS login required",
-    message:
-      status === "wrong_route"
-        ? "Open the AMIS student enrollment page, then try again."
-        : status === "session_expired"
-          ? "Your AMIS session expired. Log in to AMIS again, then try again."
-          : AMIS_LOGIN_REQUIRED_MESSAGE,
-  });
+	const loginRequiredDialog = (status?: string): ApplyDialog => ({
+		kind: 'login',
+		title: 'AMIS login required',
+		message:
+			status === 'wrong_route'
+				? 'Open the AMIS student enrollment page, then try again.'
+				: status === 'session_expired'
+					? 'Your AMIS session expired. Log in to AMIS again, then try again.'
+					: AMIS_LOGIN_REQUIRED_MESSAGE
+	});
 
-  function isAuthErrorMessage(value: unknown): boolean {
-    return /wrong route|open the amis student enrollment|log\s*in|login|session expired|not logged in/i.test(
-      String(value ?? ""),
-    );
-  }
+	function isAuthErrorMessage(value: unknown): boolean {
+		return /wrong route|open the amis student enrollment|log\s*in|login|session expired|not logged in/i.test(
+			String(value ?? '')
+		);
+	}
 
-  // Clear stale login / wrong-route / expired-session dialogs and notices the
-  // moment AMIS login succeeds; unrelated validation or apply errors stay.
-  function clearAuthErrorsForLogin() {
-    if (
-      applyDialog &&
-      (applyDialog.kind === "login" ||
-        isAuthErrorMessage(applyDialog.title) ||
-        isAuthErrorMessage(applyDialog.message) ||
-        isAuthErrorMessage(applyDialog.errorSummary))
-    ) {
-      applyDialog = null;
-      applyInFlight = false;
-      if (
-        applyFlowState === "error" ||
-        applyFlowState === "cancelled" ||
-        applyFlowState === "checking_auth"
-      ) {
-        transitionApply("idle", { reason: "login_succeeded" });
-      }
-      logApply("auth", {
-        runId: applyRunId || "login",
-        step: "login_cleared",
-        reason: "authenticated",
-      });
-    }
-    if (applyNoticeMessage && isAuthErrorMessage(applyNoticeMessage)) {
-      applyNoticeMessage = "";
-    }
-  }
+	// Clear stale login / wrong-route / expired-session dialogs and notices the
+	// moment AMIS login succeeds; unrelated validation or apply errors stay.
+	function clearAuthErrorsForLogin() {
+		if (
+			applyDialog &&
+			(applyDialog.kind === 'login' ||
+				isAuthErrorMessage(applyDialog.title) ||
+				isAuthErrorMessage(applyDialog.message) ||
+				isAuthErrorMessage(applyDialog.errorSummary))
+		) {
+			applyDialog = null;
+			applyInFlight = false;
+			if (
+				applyFlowState === 'error' ||
+				applyFlowState === 'cancelled' ||
+				applyFlowState === 'checking_auth'
+			) {
+				transitionApply('idle', { reason: 'login_succeeded' });
+			}
+			logApply('auth', {
+				runId: applyRunId || 'login',
+				step: 'login_cleared',
+				reason: 'authenticated'
+			});
+		}
+		if (applyNoticeMessage && isAuthErrorMessage(applyNoticeMessage)) {
+			applyNoticeMessage = '';
+		}
+	}
 
-  function applyErrorDialog(
-    title: string,
-    message: string,
-    result?: Record<string, unknown>,
-  ): ApplyDialog {
-    const failedItems = Array.isArray(result?.failedItems)
-      ? (result.failedItems as { courseCode?: string; section?: string; reason?: string }[])
-      : [];
-    const errorSummary = failedItems.length
-      ? `${failedItems.length} course(s) quarantined: ${failedItems
-          .map(
-            (item) =>
-              `${item.courseCode ?? "Unknown"} ${item.section ?? ""} (${item.reason ?? "failed"})`,
-          )
-          .join("; ")}`
-      : `Run ${applyRunId || "none"} failed${typeof result?.code === "string" ? ` (${result.code})` : ""}.`;
-    applyDialog = {
-      kind: "error",
-      title,
-      message,
-      errorSummary: redactApplyText(errorSummary),
-    };
-    applyDialog.diagnostics = buildApplyDiagnostics(result);
-    return applyDialog;
-  }
+	function applyErrorDialog(
+		title: string,
+		message: string,
+		result?: Record<string, unknown>
+	): ApplyDialog {
+		const failedItems = Array.isArray(result?.failedItems)
+			? (result.failedItems as { courseCode?: string; section?: string; reason?: string }[])
+			: [];
+		const errorSummary = failedItems.length
+			? `${failedItems.length} course(s) quarantined: ${failedItems
+					.map(
+						(item) =>
+							`${item.courseCode ?? 'Unknown'} ${item.section ?? ''} (${item.reason ?? 'failed'})`
+					)
+					.join('; ')}`
+			: `Run ${applyRunId || 'none'} failed${typeof result?.code === 'string' ? ` (${result.code})` : ''}.`;
+		applyDialog = {
+			kind: 'error',
+			title,
+			message,
+			errorSummary: redactApplyText(errorSummary)
+		};
+		applyDialog.diagnostics = buildApplyDiagnostics(result);
+		return applyDialog;
+	}
 
-  async function beginApplyAuthCheck() {
-    applyAttemptSeq += 1;
-    const attempt = applyAttemptSeq;
-    abortApplyRequest();
-    applyNoticeMessage = "";
-    applyStartedAt = Date.now();
-    applyRunId = `rtba-auth-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-    const controller = new AbortController();
-    applyAbort = controller;
-    const bridgePresent = hasGradeSimBridge();
-    transitionApply("checking_auth", { runId: applyRunId, bridgePresent });
-    if (bridgePresent) {
-      applyDialog = {
-        kind: "checking",
-        title: "Checking AMIS login",
-        message: "Confirming your AMIS session through GradeSim.",
-      };
-    } else {
-      applyDialog = null;
-      applyNoticeMessage = MISSING_BRIDGE_MESSAGE;
-      logApplyError("auth", "GradeSim extension bridge is not connected.", {
-        runId: applyRunId,
-        reason: "missing_bridge",
-      });
-      transitionApply("error", { runId: applyRunId, reason: "missing_bridge" });
-      return;
-    }
-    try {
-      const result = await requestAmisAuthStatus({
-        requestId: applyRunId,
-        timeoutMs: AMIS_AUTH_TIMEOUT_MS,
-        signal: controller.signal,
-        missingBridge: !bridgePresent,
-      });
-      if (attempt !== applyAttemptSeq || result.cancelled) return;
-      logApply("auth", {
-        runId: applyRunId,
-        elapsedMs: Date.now() - applyStartedAt,
-        status: result.status,
-        code: result.code,
-        reason: result.ok && result.loggedIn ? "authenticated" : result.status || "not_authenticated",
-        timedOut: Boolean(result.timedOut),
-        missingBridge: Boolean(result.missingBridge),
-      });
-      if (result.ok && result.loggedIn) {
-        applyNoticeMessage = "";
-        applyDialog = {
-          kind: "confirm",
-          title: "Apply Schedule to AMIS?",
-          message:
-            "Continuing will remove your current AMIS schedule/bookmarked courses and replace it with the applied planner schedule. Bookmarked AMIS schedule will be replaced. Do you want to continue?",
-        };
-        transitionApply("confirming", { runId: applyRunId, bridgePresent });
-        return;
-      }
-      if (
-        !result.timedOut &&
-        !result.missingBridge &&
-        (result.status === "wrong_route" || !result.loggedIn)
-      ) {
-        const status = result.status || "not_logged_in";
-        logApplyError("auth", result.error || AMIS_LOGIN_REQUIRED_MESSAGE, {
-          runId: applyRunId,
-          reason: status,
-          code: result.code,
-        });
-        applyNoticeMessage = "";
-        applyDialog = loginRequiredDialog(status);
-        transitionApply("error", { runId: applyRunId, reason: status });
-        return;
-      }
-      logApplyError("auth", result.error || "AMIS login check timed out", {
-        runId: applyRunId,
-        timedOut: Boolean(result.timedOut),
-        missingBridge: !bridgePresent || Boolean(result.missingBridge),
-        code: result.code,
-      });
-      if (!bridgePresent || result.missingBridge) {
-        applyDialog = null;
-        applyNoticeMessage = MISSING_BRIDGE_MESSAGE;
-        if (applyFlowState !== "error") {
-          transitionApply("error", { runId: applyRunId, reason: "missing_bridge" });
-        }
-      } else {
-        applyNoticeMessage = "";
-        applyErrorDialog(
-          "Could not check AMIS login",
-          result.error ||
-            "Timed out checking your AMIS login through GradeSim. Open AMIS to log in, then try again.",
-          result as unknown as Record<string, unknown>,
-        );
-        transitionApply("error", {
-          runId: applyRunId,
-          reason: result.timedOut ? "auth_timeout" : "auth_failed",
-        });
-      }
-    } catch (error) {
-      if (attempt !== applyAttemptSeq) return;
-      const message =
-        error instanceof Error ? error.message : "Could not check AMIS login.";
-      logApplyError("auth", error, { runId: applyRunId, reason: "exception" });
-      if (!bridgePresent) {
-        applyDialog = null;
-        applyNoticeMessage = MISSING_BRIDGE_MESSAGE;
-        if (applyFlowState !== "error") {
-          transitionApply("error", { runId: applyRunId, reason: "missing_bridge" });
-        }
-      } else {
-        applyErrorDialog("Could not check AMIS login", message);
-        transitionApply("error", { runId: applyRunId, reason: "auth_exception" });
-      }
-    } finally {
-      if (applyAbort === controller) applyAbort = null;
-    }
-  }
+	async function beginApplyAuthCheck() {
+		applyAttemptSeq += 1;
+		const attempt = applyAttemptSeq;
+		abortApplyRequest();
+		applyNoticeMessage = '';
+		applyStartedAt = Date.now();
+		applyRunId = `rtba-auth-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+		const controller = new AbortController();
+		applyAbort = controller;
+		const bridgePresent = hasGradeSimBridge();
+		transitionApply('checking_auth', { runId: applyRunId, bridgePresent });
+		if (bridgePresent) {
+			applyDialog = {
+				kind: 'checking',
+				title: 'Checking AMIS login',
+				message: 'Confirming your AMIS session through GradeSim.'
+			};
+		} else {
+			applyDialog = null;
+			applyNoticeMessage = MISSING_BRIDGE_MESSAGE;
+			logApplyError('auth', 'GradeSim extension bridge is not connected.', {
+				runId: applyRunId,
+				reason: 'missing_bridge'
+			});
+			transitionApply('error', { runId: applyRunId, reason: 'missing_bridge' });
+			return;
+		}
+		try {
+			const result = await requestAmisAuthStatus({
+				requestId: applyRunId,
+				timeoutMs: AMIS_AUTH_TIMEOUT_MS,
+				signal: controller.signal,
+				missingBridge: !bridgePresent
+			});
+			if (attempt !== applyAttemptSeq || result.cancelled) return;
+			logApply('auth', {
+				runId: applyRunId,
+				elapsedMs: Date.now() - applyStartedAt,
+				status: result.status,
+				code: result.code,
+				reason:
+					result.ok && result.loggedIn ? 'authenticated' : result.status || 'not_authenticated',
+				timedOut: Boolean(result.timedOut),
+				missingBridge: Boolean(result.missingBridge)
+			});
+			if (result.ok && result.loggedIn) {
+				applyNoticeMessage = '';
+				applyDialog = {
+					kind: 'confirm',
+					title: 'Apply Schedule to AMIS?',
+					message:
+						'Continuing will remove your current AMIS schedule/bookmarked courses and replace it with the applied planner schedule. Bookmarked AMIS schedule will be replaced. Do you want to continue?'
+				};
+				transitionApply('confirming', { runId: applyRunId, bridgePresent });
+				return;
+			}
+			if (
+				!result.timedOut &&
+				!result.missingBridge &&
+				(result.status === 'wrong_route' || !result.loggedIn)
+			) {
+				const status = result.status || 'not_logged_in';
+				logApplyError('auth', result.error || AMIS_LOGIN_REQUIRED_MESSAGE, {
+					runId: applyRunId,
+					reason: status,
+					code: result.code
+				});
+				applyNoticeMessage = '';
+				applyDialog = loginRequiredDialog(status);
+				transitionApply('error', { runId: applyRunId, reason: status });
+				return;
+			}
+			logApplyError('auth', result.error || 'AMIS login check timed out', {
+				runId: applyRunId,
+				timedOut: Boolean(result.timedOut),
+				missingBridge: !bridgePresent || Boolean(result.missingBridge),
+				code: result.code
+			});
+			if (!bridgePresent || result.missingBridge) {
+				applyDialog = null;
+				applyNoticeMessage = MISSING_BRIDGE_MESSAGE;
+				if (applyFlowState !== 'error') {
+					transitionApply('error', { runId: applyRunId, reason: 'missing_bridge' });
+				}
+			} else {
+				applyNoticeMessage = '';
+				applyErrorDialog(
+					'Could not check AMIS login',
+					result.error ||
+						'Timed out checking your AMIS login through GradeSim. Open AMIS to log in, then try again.',
+					result as unknown as Record<string, unknown>
+				);
+				transitionApply('error', {
+					runId: applyRunId,
+					reason: result.timedOut ? 'auth_timeout' : 'auth_failed'
+				});
+			}
+		} catch (error) {
+			if (attempt !== applyAttemptSeq) return;
+			const message = error instanceof Error ? error.message : 'Could not check AMIS login.';
+			logApplyError('auth', error, { runId: applyRunId, reason: 'exception' });
+			if (!bridgePresent) {
+				applyDialog = null;
+				applyNoticeMessage = MISSING_BRIDGE_MESSAGE;
+				if (applyFlowState !== 'error') {
+					transitionApply('error', { runId: applyRunId, reason: 'missing_bridge' });
+				}
+			} else {
+				applyErrorDialog('Could not check AMIS login', message);
+				transitionApply('error', { runId: applyRunId, reason: 'auth_exception' });
+			}
+		} finally {
+			if (applyAbort === controller) applyAbort = null;
+		}
+	}
 
-  function openApplyToAmis() {
-    applyNoticeMessage = "";
-    if (applyFlowState === "applying") {
-      // A cleared in-flight flag means the previous run was abandoned (for
-      // example the AMIS tab closed); never let that stale state eat clicks.
-      if (applyInFlight) return;
-      applyAttemptSeq += 1;
-      abortApplyRequest();
-      applyDialog = null;
-      transitionApply("idle", { reason: "stale_applying_reset" });
-    }
-    if (applyFlowState === "checking_auth") {
-      // Never let a stale auth check keep Apply locked.
-      applyAttemptSeq += 1;
-      abortApplyRequest();
-      applyDialog = null;
-      applyInFlight = false;
-      transitionApply("idle", { reason: "stale_auth_reset" });
-    }
-    const sections = plan?.sections ?? [];
-    const validation = validateApplySections(sections, plan?.termId ?? null);
-    if (!validation.ok) {
-      logApplyError("validation", validation.message, { title: validation.title });
-      transitionApply("error", { reason: "validation" });
-      applyDialog = {
-        kind: "warning",
-        title: validation.title,
-        message: validation.message,
-      };
-      return;
-    }
-    applyDialog = {
-      kind: "confirm",
-      title: "Apply Schedule to AMIS?",
-      message:
-        "Continuing will remove your current AMIS schedule/bookmarked courses and replace it with the applied planner schedule. Bookmarked AMIS schedule will be replaced. Do you want to continue?",
-    };
-    transitionApply("confirming", { reason: "confirm" });
-  }
+	function openApplyToAmis() {
+		applyNoticeMessage = '';
+		if (applyFlowState === 'applying') {
+			// A cleared in-flight flag means the previous run was abandoned (for
+			// example the AMIS tab closed); never let that stale state eat clicks.
+			if (applyInFlight) return;
+			applyAttemptSeq += 1;
+			abortApplyRequest();
+			applyDialog = null;
+			transitionApply('idle', { reason: 'stale_applying_reset' });
+		}
+		if (applyFlowState === 'checking_auth') {
+			// Never let a stale auth check keep Apply locked.
+			applyAttemptSeq += 1;
+			abortApplyRequest();
+			applyDialog = null;
+			applyInFlight = false;
+			transitionApply('idle', { reason: 'stale_auth_reset' });
+		}
+		const sections = plan?.sections ?? [];
+		const validation = validateApplySections(sections, plan?.termId ?? null);
+		if (!validation.ok) {
+			logApplyError('validation', validation.message, { title: validation.title });
+			transitionApply('error', { reason: 'validation' });
+			applyDialog = {
+				kind: 'warning',
+				title: validation.title,
+				message: validation.message
+			};
+			return;
+		}
+		applyDialog = {
+			kind: 'confirm',
+			title: 'Apply Schedule to AMIS?',
+			message:
+				'Continuing will remove your current AMIS schedule/bookmarked courses and replace it with the applied planner schedule. Bookmarked AMIS schedule will be replaced. Do you want to continue?'
+		};
+		transitionApply('confirming', { reason: 'confirm' });
+	}
 
-  function closeApplyDialog() {
-    if (applyFlowState === "applying" && applyInFlight) return;
-    const authPending =
-      applyAbort !== null &&
-      (applyDialog?.kind === "checking" || applyNoticeMessage !== "");
-    if (applyFlowState === "checking_auth" || authPending) {
-      applyAttemptSeq += 1;
-      abortApplyRequest();
-      transitionApply("cancelled", { reason: "closed-during-auth-check" });
-    } else if (applyFlowState === "confirming") {
-      transitionApply("cancelled", { reason: "overwrite-confirmation-cancelled" });
-    }
-    applyDialog = null;
-    applyInFlight = false;
-  }
+	function closeApplyDialog() {
+		if (applyFlowState === 'applying' && applyInFlight) return;
+		const authPending =
+			applyAbort !== null && (applyDialog?.kind === 'checking' || applyNoticeMessage !== '');
+		if (applyFlowState === 'checking_auth' || authPending) {
+			applyAttemptSeq += 1;
+			abortApplyRequest();
+			transitionApply('cancelled', { reason: 'closed-during-auth-check' });
+		} else if (applyFlowState === 'confirming') {
+			transitionApply('cancelled', { reason: 'overwrite-confirmation-cancelled' });
+		}
+		applyDialog = null;
+		applyInFlight = false;
+	}
 
-  async function confirmApplyToAmis() {
-    if (!plan) {
-      closeApplyDialog();
-      return;
-    }
-    if (applyFlowState !== "confirming") return;
-    // First runId wins rapid double clicks while a request is in flight.
-    if (applyInFlight) return;
-    const validation = validateApplySections(plan.sections, plan.termId ?? null);
-    if (!validation.ok) {
-      applyErrorDialog(validation.title, validation.message);
-      transitionApply("error", { reason: "validation_changed" });
-      return;
-    }
-    const payload = buildApplyPayload(plan, applyableSections);
-    if (!payload) {
-      applyDialog = {
-        kind: "warning",
-        title: "Nothing to apply",
-        message:
-          "Add at least one scheduled course to your plan before applying it to AMIS.",
-      };
-      transitionApply("error", { reason: "empty_payload" });
-      return;
-    }
-    applyDialog = null;
-    applyInFlight = true;
-    applyStartedAt = Date.now();
-    if (!hasGradeSimBridge()) {
-      applyInFlight = false;
-      applyNoticeMessage = MISSING_BRIDGE_MESSAGE;
-      transitionApply("error", { reason: "missing_bridge" });
-      return;
-    }
-    const requestId = `rtba-apply-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-    applyRunId = requestId;
-    const controller = new AbortController();
-    applyAbort = controller;
-    transitionApply("applying", {
-      runId: requestId,
-      requestId,
-      term: payload.term,
-      courses: payload.courses.length,
-    });
-    toastStore.show("Applying schedule to AMIS…", "info");
-    try {
-      const result = await requestAmisApply(payload, {
-        requestId,
-        signal: controller.signal,
-        onProgress: (progress) =>
-          logApply("progress", {
-            runId: requestId,
-            step: "progress",
-            status: progress.status,
-            reason: progress.status || "applying",
-            message: progress.message,
-          }),
-      });
-      if (controller.signal.aborted) return;
-      logApply("apply", {
-        runId: requestId,
-        step: "result",
-        elapsedMs: Date.now() - applyStartedAt,
-        ok: Boolean(result.ok),
-        status: result.status,
-        code: result.code,
-        reason: result.ok ? "success" : result.code || result.status || "apply_failed",
-        failedItems: result.failedItems,
-      });
-      if (result.ok && !(result.failedItems?.length)) {
-        transitionApply("success", {
-          runId: requestId,
-          requestId,
-          status: result.status ?? "success",
-          code: result.code ?? "SUCCESS",
-        });
-        applyDialog = {
-          kind: "success",
-          title: "Schedule applied to AMIS",
-          message:
-            result.message ||
-            "Your planner schedule is now Bookmarked in AMIS Active Enlistment.",
-        };
-        toastStore.show("Schedule applied to AMIS", "success");
-        return;
-      }
-      if (result.cancelled) {
-        transitionApply("cancelled", {
-          runId: requestId,
-          requestId,
-          reason: "apply-cancelled",
-        });
-        return;
-      }
-      if (result.code === "BRIDGE_MISSING") {
-        applyDialog = null;
-        applyNoticeMessage = MISSING_BRIDGE_MESSAGE;
-        transitionApply("error", {
-          runId: requestId,
-          requestId,
-          reason: "missing_bridge",
-        });
-        return;
-      }
-      // An extension reload/update invalidates the content script in an
-      // already-open tab. The stale script reports BRIDGE_UNREACHABLE until the
-      // page is refreshed; reload once so the current extension re-injects its
-      // bridge instead of showing a repeating "could not reach background" error.
-      if (result.code === "BRIDGE_UNREACHABLE") {
-        try {
-          const reloadKey = "gradesimApplyBridgeReloadAt";
-          const lastReloadAt = Number(sessionStorage.getItem(reloadKey) || 0);
-          if (!lastReloadAt || Date.now() - lastReloadAt > 15000) {
-            sessionStorage.setItem(reloadKey, String(Date.now()));
-            logApply("apply", {
-              runId: requestId,
-              step: "recovery",
-              reason: "reload_for_bridge_unreachable",
-            });
-            window.location.reload();
-            return;
-          }
-        } catch {
-          /* fall through to the error dialog */
-        }
-      }
-      logApplyError("apply", result.error || "Schedule application failed.", {
-        runId: requestId,
-        status: result.status,
-        code: result.code,
-        timedOut: Boolean(result.timedOut),
-        reason: result.code || (result.timedOut ? "timeout" : "apply_failed"),
-        failedItems: result.failedItems,
-      });
-      if (
-        (result.loggedOut || result.error === AMIS_LOGIN_REQUIRED_MESSAGE) &&
-        !(result.failedItems?.length)
-      ) {
-        applyDialog = loginRequiredDialog(result.status || "not_logged_in");
-        transitionApply("error", {
-          runId: requestId,
-          requestId,
-          code: result.code || "LOGIN_REQUIRED",
-          reason: "logged_out",
-        });
-      } else {
-        const partial = Boolean(result.failedItems?.length) || result.status === "partial";
-        const title = partial
-          ? "Schedule partially applied"
-          : result.timedOut
-            ? "Apply to AMIS timed out"
-            : "Could not apply schedule";
-        const message =
-          result.error ||
-          (partial
-            ? result.message || "New schedule application done with quarantined courses."
-            : "Schedule application failed. Check AMIS and try again.");
-        applyErrorDialog(title, message, result as unknown as Record<string, unknown>);
-        transitionApply("error", {
-          runId: requestId,
-          requestId,
-          reason: partial
-            ? "partial_apply"
-            : result.timedOut
-              ? "timeout"
-              : "apply_failed",
-        });
-      }
-    } catch (error) {
-      const message =
-        error instanceof Error ? error.message : "Schedule application failed.";
-      logApplyError("apply", error, {
-        runId: requestId,
-        reason: "exception",
-        step: "apply",
-      });
-      applyErrorDialog("Could not apply schedule", message);
-      transitionApply("error", {
-        runId: requestId,
-        requestId,
-        reason: "exception",
-      });
-    } finally {
-      if (applyAbort === controller) applyAbort = null;
-      applyInFlight = false;
-      logApply("cleanup", {
-        runId: requestId,
-        step: "cleanup",
-        reason: "apply_finished",
-        overlayCleared: true,
-      });
-    }
-  }
+	async function confirmApplyToAmis() {
+		if (!plan) {
+			closeApplyDialog();
+			return;
+		}
+		if (applyFlowState !== 'confirming') return;
+		// First runId wins rapid double clicks while a request is in flight.
+		if (applyInFlight) return;
+		const validation = validateApplySections(plan.sections, plan.termId ?? null);
+		if (!validation.ok) {
+			applyErrorDialog(validation.title, validation.message);
+			transitionApply('error', { reason: 'validation_changed' });
+			return;
+		}
+		const payload = buildApplyPayload(plan, applyableSections);
+		if (!payload) {
+			applyDialog = {
+				kind: 'warning',
+				title: 'Nothing to apply',
+				message: 'Add at least one scheduled course to your plan before applying it to AMIS.'
+			};
+			transitionApply('error', { reason: 'empty_payload' });
+			return;
+		}
+		applyDialog = null;
+		applyInFlight = true;
+		applyStartedAt = Date.now();
+		if (!hasGradeSimBridge()) {
+			applyInFlight = false;
+			applyNoticeMessage = MISSING_BRIDGE_MESSAGE;
+			transitionApply('error', { reason: 'missing_bridge' });
+			return;
+		}
+		const requestId = `rtba-apply-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+		applyRunId = requestId;
+		const controller = new AbortController();
+		applyAbort = controller;
+		transitionApply('applying', {
+			runId: requestId,
+			requestId,
+			term: payload.term,
+			courses: payload.courses.length
+		});
+		toastStore.show('Applying schedule to AMIS…', 'info');
+		try {
+			const result = await requestAmisApply(payload, {
+				requestId,
+				signal: controller.signal,
+				onProgress: (progress) =>
+					logApply('progress', {
+						runId: requestId,
+						step: 'progress',
+						status: progress.status,
+						reason: progress.status || 'applying',
+						message: progress.message
+					})
+			});
+			if (controller.signal.aborted) return;
+			logApply('apply', {
+				runId: requestId,
+				step: 'result',
+				elapsedMs: Date.now() - applyStartedAt,
+				ok: Boolean(result.ok),
+				status: result.status,
+				code: result.code,
+				reason: result.ok ? 'success' : result.code || result.status || 'apply_failed',
+				failedItems: result.failedItems
+			});
+			if (result.ok && !result.failedItems?.length) {
+				transitionApply('success', {
+					runId: requestId,
+					requestId,
+					status: result.status ?? 'success',
+					code: result.code ?? 'SUCCESS'
+				});
+				applyDialog = {
+					kind: 'success',
+					title: 'Schedule applied to AMIS',
+					message:
+						result.message || 'Your planner schedule is now Bookmarked in AMIS Active Enlistment.'
+				};
+				toastStore.show('Schedule applied to AMIS', 'success');
+				return;
+			}
+			if (result.cancelled) {
+				transitionApply('cancelled', {
+					runId: requestId,
+					requestId,
+					reason: 'apply-cancelled'
+				});
+				return;
+			}
+			if (result.code === 'BRIDGE_MISSING') {
+				applyDialog = null;
+				applyNoticeMessage = MISSING_BRIDGE_MESSAGE;
+				transitionApply('error', {
+					runId: requestId,
+					requestId,
+					reason: 'missing_bridge'
+				});
+				return;
+			}
+			// An extension reload/update invalidates the content script in an
+			// already-open tab. The stale script reports BRIDGE_UNREACHABLE until the
+			// page is refreshed; reload once so the current extension re-injects its
+			// bridge instead of showing a repeating "could not reach background" error.
+			if (result.code === 'BRIDGE_UNREACHABLE') {
+				try {
+					const reloadKey = 'gradesimApplyBridgeReloadAt';
+					const lastReloadAt = Number(sessionStorage.getItem(reloadKey) || 0);
+					if (!lastReloadAt || Date.now() - lastReloadAt > 15000) {
+						sessionStorage.setItem(reloadKey, String(Date.now()));
+						logApply('apply', {
+							runId: requestId,
+							step: 'recovery',
+							reason: 'reload_for_bridge_unreachable'
+						});
+						window.location.reload();
+						return;
+					}
+				} catch {
+					/* fall through to the error dialog */
+				}
+			}
+			logApplyError('apply', result.error || 'Schedule application failed.', {
+				runId: requestId,
+				status: result.status,
+				code: result.code,
+				timedOut: Boolean(result.timedOut),
+				reason: result.code || (result.timedOut ? 'timeout' : 'apply_failed'),
+				failedItems: result.failedItems
+			});
+			if (
+				(result.loggedOut || result.error === AMIS_LOGIN_REQUIRED_MESSAGE) &&
+				!result.failedItems?.length
+			) {
+				applyDialog = loginRequiredDialog(result.status || 'not_logged_in');
+				transitionApply('error', {
+					runId: requestId,
+					requestId,
+					code: result.code || 'LOGIN_REQUIRED',
+					reason: 'logged_out'
+				});
+			} else {
+				const partial = Boolean(result.failedItems?.length) || result.status === 'partial';
+				const title = partial
+					? 'Schedule partially applied'
+					: result.timedOut
+						? 'Apply to AMIS timed out'
+						: 'Could not apply schedule';
+				const message =
+					result.error ||
+					(partial
+						? result.message || 'New schedule application done with quarantined courses.'
+						: 'Schedule application failed. Check AMIS and try again.');
+				applyErrorDialog(title, message, result as unknown as Record<string, unknown>);
+				transitionApply('error', {
+					runId: requestId,
+					requestId,
+					reason: partial ? 'partial_apply' : result.timedOut ? 'timeout' : 'apply_failed'
+				});
+			}
+		} catch (error) {
+			const message = error instanceof Error ? error.message : 'Schedule application failed.';
+			logApplyError('apply', error, {
+				runId: requestId,
+				reason: 'exception',
+				step: 'apply'
+			});
+			applyErrorDialog('Could not apply schedule', message);
+			transitionApply('error', {
+				runId: requestId,
+				requestId,
+				reason: 'exception'
+			});
+		} finally {
+			if (applyAbort === controller) applyAbort = null;
+			applyInFlight = false;
+			logApply('cleanup', {
+				runId: requestId,
+				step: 'cleanup',
+				reason: 'apply_finished',
+				overlayCleared: true
+			});
+		}
+	}
 
-  // Lifecycle cleanup: cancel transient auth/confirmation overlays when the
-  // page is hidden/unloaded or loses focus. An in-flight AMIS apply keeps its
-  // lock until its own finally block resolves so AMIS automation is not
-  // interrupted mid-mutation.
-  function cleanupApplyUiForLifecycle(reason: string) {
-    if (applyFlowState === "checking_auth" || applyFlowState === "confirming") {
-      applyAttemptSeq += 1;
-      abortApplyRequest();
-      applyDialog = null;
-      applyInFlight = false;
-      transitionApply("cancelled", { reason: `lifecycle_${reason}` });
-      clearApplyUi();
-    } else if (applyFlowState !== "applying") {
-      applyDialog = null;
-      clearApplyUi();
-    }
-    logApply("cleanup", {
-      step: "lifecycle",
-      reason,
-      flowState: applyFlowState,
-      overlayCleared: true,
-    });
-  }
+	// Lifecycle cleanup: cancel transient auth/confirmation overlays when the
+	// page is hidden/unloaded or loses focus. An in-flight AMIS apply keeps its
+	// lock until its own finally block resolves so AMIS automation is not
+	// interrupted mid-mutation.
+	function cleanupApplyUiForLifecycle(reason: string) {
+		if (applyFlowState === 'checking_auth' || applyFlowState === 'confirming') {
+			applyAttemptSeq += 1;
+			abortApplyRequest();
+			applyDialog = null;
+			applyInFlight = false;
+			transitionApply('cancelled', { reason: `lifecycle_${reason}` });
+			clearApplyUi();
+		} else if (applyFlowState !== 'applying') {
+			applyDialog = null;
+			clearApplyUi();
+		}
+		logApply('cleanup', {
+			step: 'lifecycle',
+			reason,
+			flowState: applyFlowState,
+			overlayCleared: true
+		});
+	}
 
-  $effect(() => {
-    if (!applyDialog || !applyCancelButton) return;
-    applyCancelButton.focus();
-  });
+	$effect(() => {
+		if (!applyDialog || !applyCancelButton) return;
+		applyCancelButton.focus();
+	});
 
-  $effect(() => {
-    const onBlur = () => cleanupApplyUiForLifecycle("blur");
-    const onPageHide = () => cleanupApplyUiForLifecycle("pagehide");
-    const onVisibilityChange = () => {
-      if (document.hidden) cleanupApplyUiForLifecycle("visibility_hidden");
-    };
-    window.addEventListener("blur", onBlur);
-    window.addEventListener("pagehide", onPageHide);
-    document.addEventListener("visibilitychange", onVisibilityChange);
-    return () => {
-      window.removeEventListener("blur", onBlur);
-      window.removeEventListener("pagehide", onPageHide);
-      document.removeEventListener("visibilitychange", onVisibilityChange);
-    };
-  });
+	$effect(() => {
+		const onBlur = () => cleanupApplyUiForLifecycle('blur');
+		const onPageHide = () => cleanupApplyUiForLifecycle('pagehide');
+		const onVisibilityChange = () => {
+			if (document.hidden) cleanupApplyUiForLifecycle('visibility_hidden');
+		};
+		window.addEventListener('blur', onBlur);
+		window.addEventListener('pagehide', onPageHide);
+		document.addEventListener('visibilitychange', onVisibilityChange);
+		return () => {
+			window.removeEventListener('blur', onBlur);
+			window.removeEventListener('pagehide', onPageHide);
+			document.removeEventListener('visibilitychange', onVisibilityChange);
+		};
+	});
 
-  // Watchdog for the native Apply button: keep aria state in sync after
-  // Svelte remounts or sibling UI mutations, but never fight an active apply
-  // lock (applying + in-flight) or enable the button mid-run.
-  $effect(() => {
-    if (typeof document === "undefined" || typeof MutationObserver === "undefined") return;
-    const selector = '[data-gradesim-apply-native="true"]';
-    const syncButton = () => {
-      const button = document.querySelector<HTMLButtonElement>(selector);
-      if (!button) return;
-      const locked = applyFlowState === "applying" && applyInFlight;
-      const busy = applyFlowState === "checking_auth" || applyFlowState === "applying";
-      if (button.disabled !== locked) button.disabled = locked;
-      const ariaDisabled = locked ? "true" : "false";
-      if (button.getAttribute("aria-disabled") !== ariaDisabled) {
-        button.setAttribute("aria-disabled", ariaDisabled);
-      }
-      const ariaBusy = busy ? "true" : "false";
-      if (button.getAttribute("aria-busy") !== ariaBusy) {
-        button.setAttribute("aria-busy", ariaBusy);
-      }
-    };
-    syncButton();
-    const observer = new MutationObserver(() => {
-      const button = document.querySelector<HTMLButtonElement>(selector);
-      if (!button) return;
-      const locked = applyFlowState === "applying" && applyInFlight;
-      if (locked && button.disabled && button.getAttribute("aria-busy") === "true") return;
-      syncButton();
-    });
-    try {
-      observer.observe(document.documentElement || document.body, {
-        childList: true,
-        subtree: true,
-        attributes: true,
-        attributeFilter: ["disabled", "aria-disabled", "aria-busy", "data-gradesim-apply-native"],
-      });
-    } catch {
-      // Optional watchdog.
-    }
-    return () => observer.disconnect();
-  });
+	// Watchdog for the native Apply button: keep aria state in sync after
+	// Svelte remounts or sibling UI mutations, but never fight an active apply
+	// lock (applying + in-flight) or enable the button mid-run.
+	$effect(() => {
+		if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return;
+		const selector = '[data-gradesim-apply-native="true"]';
+		const syncButton = () => {
+			const button = document.querySelector<HTMLButtonElement>(selector);
+			if (!button) return;
+			const locked = applyFlowState === 'applying' && applyInFlight;
+			const busy = applyFlowState === 'checking_auth' || applyFlowState === 'applying';
+			if (button.disabled !== locked) button.disabled = locked;
+			const ariaDisabled = locked ? 'true' : 'false';
+			if (button.getAttribute('aria-disabled') !== ariaDisabled) {
+				button.setAttribute('aria-disabled', ariaDisabled);
+			}
+			const ariaBusy = busy ? 'true' : 'false';
+			if (button.getAttribute('aria-busy') !== ariaBusy) {
+				button.setAttribute('aria-busy', ariaBusy);
+			}
+		};
+		syncButton();
+		const observer = new MutationObserver(() => {
+			const button = document.querySelector<HTMLButtonElement>(selector);
+			if (!button) return;
+			const locked = applyFlowState === 'applying' && applyInFlight;
+			if (locked && button.disabled && button.getAttribute('aria-busy') === 'true') return;
+			syncButton();
+		});
+		try {
+			observer.observe(document.documentElement || document.body, {
+				childList: true,
+				subtree: true,
+				attributes: true,
+				attributeFilter: ['disabled', 'aria-disabled', 'aria-busy', 'data-gradesim-apply-native']
+			});
+		} catch {
+			// Optional watchdog.
+		}
+		return () => observer.disconnect();
+	});
 
-  // Mirror the extension's AMIS login marker and react to login changes.
-  $effect(() => {
-    if (typeof document === "undefined") return;
-    syncAmisAuthMarker();
-    const observer = new MutationObserver(() => syncAmisAuthMarker());
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: [
-        "data-gradesim-auth",
-        "data-gradesim-auth-status",
-        "data-gradesim-connected",
-      ],
-    });
-    return () => observer.disconnect();
-  });
+	// Mirror the extension's AMIS login marker and react to login changes.
+	$effect(() => {
+		if (typeof document === 'undefined') return;
+		syncAmisAuthMarker();
+		const observer = new MutationObserver(() => syncAmisAuthMarker());
+		observer.observe(document.documentElement, {
+			attributes: true,
+			attributeFilter: [
+				'data-gradesim-auth',
+				'data-gradesim-auth-status',
+				'data-gradesim-connected'
+			]
+		});
+		return () => observer.disconnect();
+	});
 
-  // Closing the applying AMIS tab restarts the planner: clear dialogs/locks
-  // and keep the planner usable without reloading the page.
-  $effect(() => {
-    if (typeof window === "undefined") return;
-    const onPlannerRestart = (event: MessageEvent) => {
-      if (event.source !== window) return;
-      const data = event.data as { type?: string } | null;
-      if (!data || data.type !== "GRADESIM_PLANNER_RESTART") return;
-      try {
-        applyAttemptSeq += 1;
-        abortApplyRequest();
-        clearApplyUi();
-        applyDialog = null;
-        applyNoticeMessage = "";
-        if (applyFlowState !== "idle") {
-          transitionApply("idle", { reason: "planner_restart" });
-        }
-        authRefreshNonce += 1;
-      } catch {
-        // Restart is best effort and must never throw.
-      }
-    };
-    window.addEventListener("message", onPlannerRestart);
-    return () => window.removeEventListener("message", onPlannerRestart);
-  });
+	// Closing the applying AMIS tab restarts the planner: clear dialogs/locks
+	// and keep the planner usable without reloading the page.
+	$effect(() => {
+		if (typeof window === 'undefined') return;
+		const onPlannerRestart = (event: MessageEvent) => {
+			if (event.source !== window) return;
+			const data = event.data as { type?: string } | null;
+			if (!data || data.type !== 'GRADESIM_PLANNER_RESTART') return;
+			try {
+				applyAttemptSeq += 1;
+				abortApplyRequest();
+				clearApplyUi();
+				applyDialog = null;
+				applyNoticeMessage = '';
+				if (applyFlowState !== 'idle') {
+					transitionApply('idle', { reason: 'planner_restart' });
+				}
+				authRefreshNonce += 1;
+			} catch {
+				// Restart is best effort and must never throw.
+			}
+		};
+		window.addEventListener('message', onPlannerRestart);
+		return () => window.removeEventListener('message', onPlannerRestart);
+	});
 
-  onDestroy(() => {
-    applyAttemptSeq += 1;
-    abortApplyRequest();
-    clearApplyUi();
-    if (diagnosticsCopiedTimer) clearTimeout(diagnosticsCopiedTimer);
-    diagnosticsCopiedTimer = null;
-    applyDialog = null;
-    applyInFlight = false;
-  });
+	onDestroy(() => {
+		applyAttemptSeq += 1;
+		abortApplyRequest();
+		clearApplyUi();
+		if (diagnosticsCopiedTimer) clearTimeout(diagnosticsCopiedTimer);
+		diagnosticsCopiedTimer = null;
+		applyDialog = null;
+		applyInFlight = false;
+	});
 
-  // --- Rename -------------------------------------------------------------
+	// --- Rename -------------------------------------------------------------
 	let renaming = $derived.by(() => {
 		void plan?.id;
 		return false;
@@ -1776,122 +1763,122 @@
 		</div>
 	{/if}
 
-  {#if applyDialog}
-    <div
-      class="apply-dialog-layer"
-      data-apply-dialog={applyDialog.kind}
-      data-apply-state={applyFlowState}
-    >
-      <button
-        type="button"
-        class="apply-dialog-overlay"
-        aria-label="Close dialog"
-        onclick={closeApplyDialog}
-      ></button>
-      <div
-        class="apply-dialog"
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby="apply-dialog-title"
-        aria-describedby="apply-dialog-message"
-      >
-        <h2 class="apply-dialog__title" id="apply-dialog-title">
-          {applyDialog.title}
-        </h2>
-        <p class="apply-dialog__message" id="apply-dialog-message">
-          {applyDialog.message}
-        </p>
-        {#if applyDialog.errorSummary}
-          <p
-            class="apply-dialog__summary"
-            data-apply-error-summary="true"
-            id="apply-dialog-summary"
-          >
-            {applyDialog.errorSummary}
-          </p>
-        {/if}
-        <div class="apply-dialog__actions">
-          {#if applyDialog.kind === "confirm"}
-            <button
-              type="button"
-              class="apply-dialog__button apply-dialog__button--cancel"
-              onclick={closeApplyDialog}
-              bind:this={applyCancelButton}
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              class="apply-dialog__button apply-dialog__button--confirm"
-              onclick={() => void confirmApplyToAmis()}
-            >
-              Yes, Continue
-            </button>
-          {:else if applyDialog.kind === "checking"}
-            <button
-              type="button"
-              class="apply-dialog__button apply-dialog__button--cancel"
-              onclick={closeApplyDialog}
-              bind:this={applyCancelButton}
-            >
-              Cancel
-            </button>
-          {:else if applyDialog.kind === "login"}
-            <a
-              class="apply-dialog__button apply-dialog__button--cancel"
-              href={AMIS_ORIGIN}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Open AMIS
-            </a>
-            <button
-              type="button"
-              class="apply-dialog__button apply-dialog__button--confirm"
-              onclick={() => void beginApplyAuthCheck()}
-              bind:this={applyCancelButton}
-            >
-              Try Again
-            </button>
-          {:else if applyDialog.kind === "error"}
-            <button
-              type="button"
-              class="apply-dialog__button apply-dialog__button--cancel"
-              onclick={() => void copyApplyDiagnostics()}
-              data-apply-copy-diagnostics="true"
-            >
-              {diagnosticsCopied ? "Diagnostics Copied" : "Copy Diagnostics"}
-            </button>
-            <button
-              type="button"
-              class="apply-dialog__button apply-dialog__button--confirm"
-              onclick={() => void beginApplyAuthCheck()}
-              data-apply-retry="true"
-            >
-              Retry
-            </button>
-            <button
-              type="button"
-              class="apply-dialog__button apply-dialog__button--cancel"
-              onclick={closeApplyDialog}
-              bind:this={applyCancelButton}
-            >
-              Close
-            </button>
-          {:else}
-            <button
-              type="button"
-              class="apply-dialog__button apply-dialog__button--cancel"
-              onclick={closeApplyDialog}
-              bind:this={applyCancelButton}
-            >
-              Close
-            </button>
-          {/if}
-        </div>
-      </div>
-    </div>
-  {/if}
+	{#if applyDialog}
+		<div
+			class="apply-dialog-layer"
+			data-apply-dialog={applyDialog.kind}
+			data-apply-state={applyFlowState}
+		>
+			<button
+				type="button"
+				class="apply-dialog-overlay"
+				aria-label="Close dialog"
+				onclick={closeApplyDialog}
+			></button>
+			<div
+				class="apply-dialog"
+				role="alertdialog"
+				aria-modal="true"
+				aria-labelledby="apply-dialog-title"
+				aria-describedby="apply-dialog-message"
+			>
+				<h2 class="apply-dialog__title" id="apply-dialog-title">
+					{applyDialog.title}
+				</h2>
+				<p class="apply-dialog__message" id="apply-dialog-message">
+					{applyDialog.message}
+				</p>
+				{#if applyDialog.errorSummary}
+					<p
+						class="apply-dialog__summary"
+						data-apply-error-summary="true"
+						id="apply-dialog-summary"
+					>
+						{applyDialog.errorSummary}
+					</p>
+				{/if}
+				<div class="apply-dialog__actions">
+					{#if applyDialog.kind === 'confirm'}
+						<button
+							type="button"
+							class="apply-dialog__button apply-dialog__button--cancel"
+							onclick={closeApplyDialog}
+							bind:this={applyCancelButton}
+						>
+							Cancel
+						</button>
+						<button
+							type="button"
+							class="apply-dialog__button apply-dialog__button--confirm"
+							onclick={() => void confirmApplyToAmis()}
+						>
+							Yes, Continue
+						</button>
+					{:else if applyDialog.kind === 'checking'}
+						<button
+							type="button"
+							class="apply-dialog__button apply-dialog__button--cancel"
+							onclick={closeApplyDialog}
+							bind:this={applyCancelButton}
+						>
+							Cancel
+						</button>
+					{:else if applyDialog.kind === 'login'}
+						<a
+							class="apply-dialog__button apply-dialog__button--cancel"
+							href={AMIS_ORIGIN}
+							target="_blank"
+							rel="noopener noreferrer"
+						>
+							Open AMIS
+						</a>
+						<button
+							type="button"
+							class="apply-dialog__button apply-dialog__button--confirm"
+							onclick={() => void beginApplyAuthCheck()}
+							bind:this={applyCancelButton}
+						>
+							Try Again
+						</button>
+					{:else if applyDialog.kind === 'error'}
+						<button
+							type="button"
+							class="apply-dialog__button apply-dialog__button--cancel"
+							onclick={() => void copyApplyDiagnostics()}
+							data-apply-copy-diagnostics="true"
+						>
+							{diagnosticsCopied ? 'Diagnostics Copied' : 'Copy Diagnostics'}
+						</button>
+						<button
+							type="button"
+							class="apply-dialog__button apply-dialog__button--confirm"
+							onclick={() => void beginApplyAuthCheck()}
+							data-apply-retry="true"
+						>
+							Retry
+						</button>
+						<button
+							type="button"
+							class="apply-dialog__button apply-dialog__button--cancel"
+							onclick={closeApplyDialog}
+							bind:this={applyCancelButton}
+						>
+							Close
+						</button>
+					{:else}
+						<button
+							type="button"
+							class="apply-dialog__button apply-dialog__button--cancel"
+							onclick={closeApplyDialog}
+							bind:this={applyCancelButton}
+						>
+							Close
+						</button>
+					{/if}
+				</div>
+			</div>
+		</div>
+	{/if}
 </div>
 
 <style>
@@ -2092,7 +2079,11 @@
 		border-radius: 0.375rem;
 		background: var(--theme-surface-2, hsl(0, 0%, 96%));
 		color: var(--theme-text-2, hsl(0, 0%, 27%));
-		font: 0.75rem/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+		font:
+			0.75rem/1.4 ui-monospace,
+			SFMono-Regular,
+			Menlo,
+			monospace;
 		overflow-wrap: anywhere;
 	}
 

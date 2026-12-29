@@ -201,10 +201,7 @@ export default class PlannerStore {
 		let redo = readStack(data?.redo);
 		let last = typeof data?.last === 'string' ? data.last : null;
 		if (last === null || last !== current) {
-			if (
-				last !== null &&
-				plannerStructureSignature(last) === plannerStructureSignature(current)
-			) {
+			if (last !== null && plannerStructureSignature(last) === plannerStructureSignature(current)) {
 				// Metadata-only difference (schedule/room/title refresh): follow it.
 				last = current;
 			} else {
