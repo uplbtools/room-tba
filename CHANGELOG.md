@@ -1,3 +1,15 @@
+# [2.61.0](https://github.com/uplbtools/room-tba/compare/v2.60.0...v2.61.0) (2026-12-21)
+
+
+### Bug Fixes
+
+* stamp Vercel /api/version hash, unify OG copy, and fix planner chip overlap ([#1742](https://github.com/uplbtools/room-tba/issues/1742)) ([9a864f1](https://github.com/uplbtools/room-tba/commit/9a864f19aa87b4c812ac3f5ff234a969fc56ac3d))
+
+
+### Features
+
+* **planner:** plan schedules with friends ([#1753](https://github.com/uplbtools/room-tba/issues/1753)) ([8dade5f](https://github.com/uplbtools/room-tba/commit/8dade5f3bbd740edaaed1bb3da24a6b205f7af41))
+
 # [2.60.0](https://github.com/uplbtools/room-tba/compare/v2.59.0...v2.60.0) (2026-12-14)
 
 
