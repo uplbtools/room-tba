@@ -45,6 +45,11 @@ export function syncBuildingLayersForDimension(
   is2D: boolean,
   terrainEnabled: boolean,
 ): void {
+  // Fallback vector styles (e.g. OpenFreeMap Positron) can have flat
+  // building footprints but no extrusion layer. Their native zoom range
+  // must remain intact: there is no 3D geometry to take over at zoom 14.
+  if (map.getLayer(BUILDING_3D_LAYER_ID)?.type !== "fill-extrusion") return;
+
   const showFlatBuildings = is2D || terrainEnabled;
   const showExtrudedBuildings = !is2D && !terrainEnabled;
 
