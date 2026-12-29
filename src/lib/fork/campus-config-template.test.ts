@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import * as campusConfig from "../../campus.config";
 import {
   campusSlug,
   generateCampusConfig,
@@ -82,6 +83,18 @@ describe("generateCampusConfig", () => {
     expect(output).toContain("export const campusTransit");
     expect(output).toContain("export const campusTestFixtures");
     expect(output).toContain("export const campusCommunity");
+  });
+
+  test("has every field the campus config has", async () => {
+    const module = await loadGenerated(sample);
+    // Optional map boxes are left out so the app derives them.
+    const optional = ["regionBounds", "coreBounds"];
+    for (const [name, section] of Object.entries(campusConfig)) {
+      const missing = Object.keys(section).filter(
+        (key) => !(key in module[name]) && !optional.includes(key),
+      );
+      expect({ name, missing }).toEqual({ name, missing: [] });
+    }
   });
 
   test("swaps in the campus name, URL, camera, and bounds", () => {
