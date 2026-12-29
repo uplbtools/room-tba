@@ -3,7 +3,8 @@ import { classesTable, roomsTable } from '#lib/server/db/schema.js';
 import { attachProbableLocations } from '#lib/services/probable-location.js';
 import { db } from '#lib/utils/db.js';
 import { escapeLikePattern } from '#lib/utils/like-escape.js';
-import { and, eq, ilike, isNotNull } from 'drizzle-orm';
+import { and, eq, exists, ilike, isNotNull, or, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import * as v from 'valibot';
 
 const classFields = {
@@ -44,19 +45,40 @@ export const getClassesByCourseCode = query(
 	}
 );
 
-/** Classes held in one room in a term. */
+/** Classes held in one room, including linked offering rows in other rooms. */
 export const getClassesByRoomId = query(
 	v.object({
 		termId: v.pipe(v.number(), v.integer()),
 		roomId: v.pipe(v.number(), v.integer())
 	}),
 	async ({ termId, roomId }) => {
+		const localClass = alias(classesTable, 'local_class');
+		// Match complete offering keys only. Missing course or section cannot
+		// establish a relationship to a class in another room.
+		const sameOfferingInRoom = db
+			.select({ id: localClass.id })
+			.from(localClass)
+			.where(
+				and(
+					eq(localClass.termId, termId),
+					eq(localClass.roomId, roomId),
+					eq(localClass.courseCode, classesTable.courseCode),
+					eq(localClass.section, classesTable.section),
+					sql`trim(${localClass.courseCode}) <> ''`,
+					sql`trim(${localClass.section}) <> ''`
+				)
+			);
 		return db
 			.select(classFields)
 			.from(classesTable)
 			.leftJoin(roomsTable, eq(roomsTable.id, classesTable.roomId))
-			.where(and(eq(classesTable.termId, termId), eq(classesTable.roomId, roomId)))
-			.orderBy(classesTable.courseCode, classesTable.section);
+			.where(
+				and(
+					eq(classesTable.termId, termId),
+					or(eq(classesTable.roomId, roomId), exists(sameOfferingInRoom))
+				)
+			)
+			.orderBy(classesTable.courseCode, classesTable.section, classesTable.id);
 	}
 );
 
