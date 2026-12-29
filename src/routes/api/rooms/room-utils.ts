@@ -6,12 +6,8 @@ import {
 	divisionsTable,
 	roomsTable
 } from '#lib/server/db/schema.js';
+import { escapeLikePattern } from '#lib/utils/like-escape.js';
 import type { Room } from '#lib/utils/types.js';
-
-/** Escape LIKE wildcards so user input matches literally. */
-function escapeLikePattern(value: string): string {
-	return value.replace(/[\\%_]/g, '\\$&');
-}
 
 export async function getRoomByCode(code: string) {
 	try {
