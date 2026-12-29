@@ -1,3 +1,12 @@
+## [2.61.4](https://github.com/uplbtools/room-tba/compare/v2.61.3...v2.61.4) (2026-12-29)
+
+
+### Bug Fixes
+
+* **fork:** generate every campus config field ([#1775](https://github.com/uplbtools/room-tba/issues/1775)) ([e8baea8](https://github.com/uplbtools/room-tba/commit/e8baea8bd370a66b2afb8345935b4d25bba83a2c))
+* **map:** preserve fallback building footprints when tilted ([#1771](https://github.com/uplbtools/room-tba/issues/1771)) ([3c44ad1](https://github.com/uplbtools/room-tba/commit/3c44ad12194fc6a9b7a220c8efd002a72df7bda6))
+* **map:** read map bounds from campus config ([#1773](https://github.com/uplbtools/room-tba/issues/1773)) ([fef9b41](https://github.com/uplbtools/room-tba/commit/fef9b4198dc2024f05f4534d03763cb0091469df))
+
 # [2.60.0](https://github.com/uplbtools/room-tba/compare/v2.59.0...v2.60.0) (2026-12-14)
 
 
