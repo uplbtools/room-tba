@@ -1,3 +1,10 @@
+# [2.62.0](https://github.com/uplbtools/room-tba/compare/v2.61.5...v2.62.0) (2026-12-29)
+
+
+### Features
+
+* **ui:** refresh campus map, navigation, planner and account screens ([#1766](https://github.com/uplbtools/room-tba/issues/1766)) ([ed79409](https://github.com/uplbtools/room-tba/commit/ed79409074f7591f99674b5e08f64e319e84531b))
+
 # [2.60.0](https://github.com/uplbtools/room-tba/compare/v2.59.0...v2.60.0) (2026-12-14)
 
 
