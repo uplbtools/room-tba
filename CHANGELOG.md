@@ -1,3 +1,11 @@
+## [2.61.1](https://github.com/uplbtools/room-tba/compare/v2.61.0...v2.61.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **planner:** keep dotted lab sections draggable ([#1755](https://github.com/uplbtools/room-tba/issues/1755)) ([c42336c](https://github.com/uplbtools/room-tba/commit/c42336c622fae3a149861981f4c4c8ccf66b63a7))
+* **rooms:** show room descriptions in the room panel ([#1752](https://github.com/uplbtools/room-tba/issues/1752)) ([e1d888a](https://github.com/uplbtools/room-tba/commit/e1d888a8bd5500f93f89a47e6f3a2aaa651996e7))
+
 # [2.60.0](https://github.com/uplbtools/room-tba/compare/v2.59.0...v2.60.0) (2026-12-14)
 
 
