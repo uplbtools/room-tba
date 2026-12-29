@@ -1,3 +1,10 @@
+## [2.61.3](https://github.com/uplbtools/room-tba/compare/v2.61.2...v2.61.3) (2026-12-29)
+
+
+### Bug Fixes
+
+* **planner:** wrap header actions below 72rem to prevent overflow ([#1763](https://github.com/uplbtools/room-tba/issues/1763)) ([8785a09](https://github.com/uplbtools/room-tba/commit/8785a096e26d5caa25dd8e990c00b657fb3da556))
+
 # [2.60.0](https://github.com/uplbtools/room-tba/compare/v2.59.0...v2.60.0) (2026-12-14)
 
 
