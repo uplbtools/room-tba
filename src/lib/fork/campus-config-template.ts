@@ -78,6 +78,10 @@ export const campusSite = {
 
 export const campusMap: {
   maxBounds: [[number, number], [number, number]];
+  /** How far the map may pan. Omit to allow about 1° around maxBounds. */
+  regionBounds?: [[number, number], [number, number]];
+  /** Area a category chip frames. Omit to use maxBounds. */
+  coreBounds?: [[number, number], [number, number]];
   defaultCamera: {
     center: [number, number];
     zoom: number;

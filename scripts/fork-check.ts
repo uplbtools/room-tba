@@ -74,8 +74,13 @@ const markers: Marker[] = [
 const configOwned: (Marker & { file: RegExp })[] = [
   {
     file: /^src\/constants\/map-terrain\.ts$/,
-    pattern: /makiling|\b1[24]\d*\.\d{2,}/i,
-    hint: "map-terrain.ts must read terrain params from campusTerrain in src/campus.config.ts.",
+    pattern: /makiling|\b1[2-5]\d*\.\d+/i,
+    hint: "map-terrain.ts must read bounds and terrain params from src/campus.config.ts.",
+  },
+  {
+    file: /^src\/components\/svelte\/Map\.svelte$/,
+    pattern: /\b14\.\d{2,}|\b121\.\d{2,}/,
+    hint: "Map.svelte must read campus bounds from src/campus.config.ts.",
   },
   {
     file: /^src\/components\/svelte\/navigation\/Sidebar\.svelte$/,

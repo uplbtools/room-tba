@@ -21,6 +21,10 @@ export const campusSite = {
 
 export const campusMap: {
   maxBounds: [[number, number], [number, number]];
+  /** How far the map may pan. Omit to allow about 1° around maxBounds. */
+  regionBounds?: [[number, number], [number, number]];
+  /** Area a category chip frames. Omit to use maxBounds. */
+  coreBounds?: [[number, number], [number, number]];
   defaultCamera: {
     center: [number, number];
     zoom: number;
@@ -33,6 +37,19 @@ export const campusMap: {
     // West/south: Mt. Makiling foothills, BSP Jamboree site, National Arts Center corridor.
     [121.168, 14.095],
     [121.335, 14.215],
+  ],
+  // The jeepney and bus routes run to Metro Manila, Calamba, San Pablo and
+  // Sta. Cruz. Margins are generous because maxBounds limits the whole
+  // viewport, and on a phone the sheet covers its lower half.
+  regionBounds: [
+    [120.3, 13.3],
+    [122.2, 15.3],
+  ],
+  // Keeps category framing off distant landmarks (e.g. Mt. Makiling Peak 2)
+  // that pull the camera toward Pansol/Tanauan.
+  coreBounds: [
+    [121.228, 14.148],
+    [121.268, 14.178],
   ],
   /** Default camera: center [lng, lat], zoom, pitch (0 = top-down, 60 = tilted 3D), bearing. */
   defaultCamera: {
