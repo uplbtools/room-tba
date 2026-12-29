@@ -28,21 +28,30 @@ export const CAMPUS_BOUNDS = {
 
 export const CAMPUS_DEFAULT_CAMERA = campusMap.defaultCamera;
 
+/** Grow a [west/south, east/north] box by the same number of degrees per side. */
+export function padBounds(
+  [[west, south], [east, north]]: [[number, number], [number, number]],
+  degrees: number,
+): [[number, number], [number, number]] {
+  return [
+    [west - degrees, south - degrees],
+    [east + degrees, north + degrees],
+  ];
+}
+
 /**
  * How far the map itself may pan and zoom out. Campus stays the default view
- * (and CAMPUS_BOUNDS still scopes geolocation, offline tiles and editing),
- * but the jeepney and bus routes run to Metro Manila, Calamba, San Pablo and
- * Sta. Cruz: locked to campus, those routes opened on an empty map.
+ * (and CAMPUS_BOUNDS still scopes geolocation, offline tiles and editing), but
+ * transit routes leave campus: locked to it, they opened on an empty map.
  */
-// Generous margins: maxBounds limits the whole viewport, and on a phone the
-// sheet covers its lower half, so a route's south end only clears the sheet
-// when the map may show well past it.
-export const MAP_REGION_MAX_BOUNDS: [[number, number], [number, number]] = [
-  [120.3, 13.3],
-  [122.2, 15.3],
-];
-/** Low enough to frame Los Baños to UP Diliman on a phone. */
+export const MAP_REGION_MAX_BOUNDS: [[number, number], [number, number]] =
+  campusMap.regionBounds ?? padBounds(CAMPUS_MAX_BOUNDS, 1);
+/** Low enough to frame a route that leaves campus on a phone. */
 export const MAP_REGION_MIN_ZOOM = 8;
+
+/** Pins inside this box decide what a category chip frames. */
+export const CAMPUS_CORE_BOUNDS: [[number, number], [number, number]] =
+  campusMap.coreBounds ?? CAMPUS_MAX_BOUNDS;
 
 export const TERRAIN_MAX_BOUNDS: [[number, number], [number, number]] =
   campusTerrain.maxBounds;

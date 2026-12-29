@@ -1468,6 +1468,30 @@
     }
   }
 
+  /* Narrow desktop / tablet: keep back, title, and term on row 1 and move the
+     five full-label actions onto row 2 so nothing overflows or collapses the
+     title and term chip between 641px and wide desktop. */
+  @media (max-width: 72rem) {
+    .planner-header {
+      flex-wrap: wrap;
+    }
+
+    .planner-title {
+      flex: 0 0 auto;
+    }
+
+    .planner-header :global(.term-filter-chip) {
+      flex: 1 1 0;
+      min-width: 0;
+      max-width: max-content;
+      margin-left: auto;
+    }
+
+    .planner-actions {
+      flex: 1 0 100%;
+    }
+  }
+
   /* --- Mobile (phones): designed as its own screen, not the desktop clipped.
      One compact header row (icon-only actions), slim tabs, no hint prose -
      the schedule gets the viewport. --- */

@@ -211,7 +211,7 @@ async function main() {
     } catch (error) {
       console.error(
         "Could not read the buildings table — apply the schema first " +
-          `(bun run scripts/apply-migrations.ts). Underlying error: ${(error as Error).message}`,
+          `(bunx drizzle-kit push). Underlying error: ${(error as Error).message}`,
       );
       process.exit(1);
     }

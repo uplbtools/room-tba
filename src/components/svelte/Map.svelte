@@ -94,6 +94,7 @@
   import { type Position, stopArrows } from "@lib/route-arrows";
   import { reverseLine } from "@lib/transit-direction";
   import {
+    CAMPUS_CORE_BOUNDS,
     CAMPUS_DEFAULT_CAMERA,
     MAP_REGION_MAX_BOUNDS,
     MAP_REGION_MIN_ZOOM,
@@ -337,11 +338,11 @@
           ].filter((point): point is [number, number] =>
             point.every((value) => typeof value === "number"),
           );
-    // Keep category framing on UPLB campus rather than distant mountain/off-campus
-    // landmarks (e.g. Mt. Makiling Peak 2) that pull the camera toward Pansol/Tanauan.
+    // Frame campus rather than distant landmarks that pull the camera away.
+    const [[west, south], [east, north]] = CAMPUS_CORE_BOUNDS;
     const inCampus = raw.filter(
       ([lon, lat]) =>
-        lat >= 14.148 && lat <= 14.178 && lon >= 121.228 && lon <= 121.268,
+        lat >= south && lat <= north && lon >= west && lon <= east,
     );
     return inCampus.length > 0 ? inCampus : raw;
   }
