@@ -656,6 +656,16 @@
 			<button
 				type="button"
 				class="planner-tab__tool"
+				onclick={() => plannerStore.createPlan()}
+				aria-label="New plan"
+			>
+				<Plus size={16} aria-hidden="true" />
+			</button>
+		</div>
+		<div class="planner-tab__history">
+			<button
+				type="button"
+				class="planner-tab__tool"
 				onclick={undoPlannerChange}
 				disabled={!plannerStore.canUndo}
 				aria-label="Undo last planner change"
@@ -672,14 +682,6 @@
 				title="Redo the last undone planner change (Ctrl+Y)"
 			>
 				<Redo2 size={16} aria-hidden="true" />
-			</button>
-			<button
-				type="button"
-				class="planner-tab__tool"
-				onclick={() => plannerStore.createPlan()}
-				aria-label="New plan"
-			>
-				<Plus size={16} aria-hidden="true" />
 			</button>
 		</div>
 	</div>
@@ -1216,6 +1218,18 @@
 		font-size: 0.8125rem;
 		gap: 0.5rem;
 		padding-left: 0.5rem;
+	}
+
+	/* Undo/redo live at the far right of the plan tabs row. */
+	.planner-tab__history {
+		display: flex;
+		flex: 0 0 auto;
+		align-self: stretch;
+		align-items: center;
+		gap: 0.5rem;
+		margin-left: auto;
+		padding-left: 0.5rem;
+		padding-right: 0.75rem;
 	}
 
 	.planner-conflict-badge {
