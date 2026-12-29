@@ -49,12 +49,108 @@ const row = (overrides: Partial<ClassMapValue>): ClassMapValue => ({
 describe('PlannerScreen', () => {
 	beforeEach(() => {
 		localStorage.clear();
+		delete document.documentElement.dataset['gradesimConnected'];
+		delete document.documentElement.dataset['gradesimAuth'];
+		delete document.documentElement.dataset['gradesimAuthStatus'];
 		termStore.activeTermId = 1252;
 		plannerStore.plans = [];
 		plannerStore.activePlanIdByTerm = {};
 		plannerStore.resetHistory();
-		vi.mocked(getClassesByCourseCode).mockClear();
+		vi.mocked(getClassesByCourseCode).mockReset();
+		vi.mocked(getClassesByCourseCode).mockResolvedValue([]);
 	});
+
+	function installBridge(
+		options: {
+			loggedIn?: boolean;
+			authStatus?:
+				| 'authenticated'
+				| 'not_logged_in'
+				| 'wrong_route'
+				| 'session_expired'
+				| 'bridge_unavailable';
+			authMarker?:
+				| 'authenticated'
+				| 'not_logged_in'
+				| 'wrong_route'
+				| 'session_expired'
+				| 'bridge_unavailable'
+				| 'unknown'
+				| null;
+			applyResult?: {
+				ok: boolean;
+				status?: string;
+				code?: string;
+				message?: string;
+				error?: string;
+				loggedOut?: boolean;
+				failedItems?: { courseCode: string; section?: string; reason?: string }[];
+			};
+		} = {}
+	) {
+		document.documentElement.dataset['gradesimConnected'] = 'true';
+		if (options.authMarker === null) {
+			delete document.documentElement.dataset['gradesimAuth'];
+			delete document.documentElement.dataset['gradesimAuthStatus'];
+		} else {
+			document.documentElement.dataset['gradesimAuth'] =
+				options.authMarker ?? 'authenticated';
+			document.documentElement.dataset['gradesimAuthStatus'] =
+				options.authMarker ?? 'authenticated';
+		}
+		return vi.spyOn(window, 'postMessage').mockImplementation((message: unknown) => {
+			const data = message as { type?: string; requestId?: string };
+			if (data?.type === 'ROOM_TBA_AMIS_AUTH_CHECK') {
+				queueMicrotask(() => {
+					const status =
+						options.authStatus ??
+						((options.loggedIn ?? true) ? 'authenticated' : 'not_logged_in');
+					const loggedIn = options.loggedIn ?? status === 'authenticated';
+					window.dispatchEvent(
+						new MessageEvent('message', {
+							data: {
+								type: 'ROOM_TBA_AMIS_AUTH_RESULT',
+								requestId: data.requestId,
+								ok: loggedIn && status === 'authenticated',
+								loggedIn,
+								status,
+								code: status.toUpperCase(),
+								error: loggedIn
+									? undefined
+									: status === 'wrong_route'
+										? 'Open the AMIS student enrollment page to apply your schedule.'
+										: 'Please log in to AMIS first before applying your schedule.'
+							},
+							origin: window.location.origin
+						})
+					);
+				});
+			} else if (data?.type === 'ROOM_TBA_APPLY_AMIS') {
+				queueMicrotask(() => {
+					window.dispatchEvent(
+						new MessageEvent('message', {
+							data: {
+								type: 'ROOM_TBA_APPLY_AMIS_RESULT',
+								requestId: data.requestId,
+								runId: data.requestId,
+								...(options.applyResult ?? {
+									ok: true,
+									status: 'success',
+									code: 'SUCCESS',
+									message: 'Your schedule is now in AMIS.'
+								})
+							},
+							origin: window.location.origin
+						})
+					);
+				});
+			}
+		});
+	}
+
+	function postedMessages(spy: { mock: { calls: unknown[][] } }) {
+		return spy.mock.calls.map((call) => call[0] as { type?: string });
+	}
 
 	test('renders as a dialog with course search and an empty grid', () => {
 		render(PlannerScreen);
@@ -221,6 +317,18 @@ describe('PlannerScreen', () => {
 		window.confirm = originalConfirm;
 	});
 
+	test('Apply to AMIS button sits beside the single native Undo/Redo pair', async () => {
+		plannerStore.addOffering([row({})]);
+		render(PlannerScreen);
+		const apply = await screen.findByRole('button', { name: 'Apply to AMIS' });
+		const history = document.querySelector('.planner-history');
+		expect(history).toBeTruthy();
+		expect(history?.contains(apply)).toBe(true);
+		expect(document.querySelectorAll('[data-gradesim-apply-native="true"]')).toHaveLength(1);
+		expect(document.querySelectorAll('.planner-history-btn')).toHaveLength(2);
+		expect(screen.getAllByRole('button', { name: /Undo|Redo/i })).toHaveLength(2);
+	});
+
 	test('separates HK 12 activities into their own groups and removes only that one', async () => {
 		plannerStore.addOffering([
 			row({
@@ -301,5 +409,516 @@ describe('PlannerScreen', () => {
 			'CMSC 128',
 			'MATH 27'
 		]);
+	});
+
+	test('Apply to AMIS checks login, confirms overwrite, posts the payload and clears the overlay', async () => {
+		const lec = row({ id: 1, section: 'AB', type: 'LEC' });
+		const lab = row({
+			id: 2,
+			section: 'AB-1L',
+			type: 'LAB',
+			schedule: ['F 01:00PM-04:00PM']
+		});
+		plannerStore.addOffering([lec, lab]);
+		vi.mocked(getClassesByCourseCode).mockResolvedValue([lec, lab]);
+		render(PlannerScreen);
+		const postMessage = installBridge();
+		try {
+			await fireEvent.click(await screen.findByRole('button', { name: 'Apply to AMIS' }));
+			const dialog = await screen.findByRole('alertdialog');
+			expect(dialog).toHaveTextContent('Apply Schedule to AMIS?');
+			expect(dialog).toHaveTextContent('Bookmarked AMIS schedule will be replaced.');
+			expect(
+				postedMessages(postMessage).some((message) => message.type === 'ROOM_TBA_APPLY_AMIS')
+			).toBe(false);
+			expect(document.querySelector('[role="dialog"]')).toHaveAttribute(
+				'data-apply-state',
+				'confirming'
+			);
+			await fireEvent.click(screen.getByRole('button', { name: 'Yes, Continue' }));
+			expect((await screen.findByRole('alertdialog')).textContent).toContain(
+				'Schedule applied to AMIS'
+			);
+			const applyCall = postMessage.mock.calls.find(
+				(call) => (call[0] as { type?: string }).type === 'ROOM_TBA_APPLY_AMIS'
+			);
+			expect(applyCall).toBeDefined();
+			if (!applyCall) return;
+			expect(applyCall[0]).toMatchObject({
+				type: 'ROOM_TBA_APPLY_AMIS',
+				requestId: expect.any(String),
+				payload: {
+					active: true,
+					status: 'applying',
+					term: 1252,
+					courses: [
+						{
+							courseCode: 'CMSC 128',
+							lectureSection: 'AB',
+							childSection: 'AB-1L',
+							sections: ['AB', 'AB-1L']
+						}
+					]
+				}
+			});
+			expect(applyCall[1]).toBe(window.location.origin);
+			expect(document.querySelector('[data-apply-overlay]')).toBeNull();
+			expect(document.querySelector('[role="dialog"]')).toHaveAttribute(
+				'data-apply-state',
+				'success'
+			);
+		} finally {
+			postMessage.mockRestore();
+		}
+	});
+
+	test('Apply to AMIS cancel closes the confirmation without posting', async () => {
+		plannerStore.addOffering([row({})]);
+		render(PlannerScreen);
+		const postMessage = installBridge();
+		try {
+			await fireEvent.click(await screen.findByRole('button', { name: 'Apply to AMIS' }));
+			expect(await screen.findByRole('alertdialog')).toBeVisible();
+			await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+			expect(screen.queryByRole('alertdialog')).toBeNull();
+			expect(
+				postedMessages(postMessage).some((message) => message.type === 'ROOM_TBA_APPLY_AMIS')
+			).toBe(false);
+			expect(document.querySelector('[role="dialog"]')).toHaveAttribute(
+				'data-apply-state',
+				'cancelled'
+			);
+		} finally {
+			postMessage.mockRestore();
+		}
+	});
+
+	test('Apply to AMIS stays enabled when logged out and proceeds straight to confirmation', async () => {
+		plannerStore.addOffering([row({})]);
+		render(PlannerScreen);
+		const bridgeOptions = { loggedIn: false };
+		const postMessage = installBridge(bridgeOptions);
+		try {
+			const apply = await screen.findByRole('button', { name: 'Apply to AMIS' });
+			expect(apply).toBeEnabled();
+			await fireEvent.click(apply);
+			expect(await screen.findByText('Apply Schedule to AMIS?')).toBeVisible();
+			expect(document.querySelector('[role="dialog"]')).toHaveAttribute(
+				'data-apply-state',
+				'confirming'
+			);
+		} finally {
+			postMessage.mockRestore();
+		}
+	});
+
+	test('Apply to AMIS explains when the GradeSim extension bridge is missing', async () => {
+		const planRow = row({});
+		plannerStore.addOffering([planRow]);
+		vi.mocked(getClassesByCourseCode).mockResolvedValue([planRow]);
+		render(PlannerScreen);
+		const postMessage = vi.spyOn(window, 'postMessage').mockImplementation(() => {});
+		try {
+			await fireEvent.click(await screen.findByRole('button', { name: 'Apply to AMIS' }));
+			expect(await screen.findByText('Apply Schedule to AMIS?')).toBeVisible();
+			await fireEvent.click(screen.getByRole('button', { name: 'Yes, Continue' }));
+			const notice = document.querySelector<HTMLElement>('[data-apply-notice]');
+			expect(notice).toBeTruthy();
+			expect(notice).toHaveTextContent('GradeSim extension not connected');
+			expect(notice).toHaveTextContent('Install or enable the GradeSim extension');
+			expect(screen.queryByRole('alertdialog')).toBeNull();
+			expect(document.querySelector('[role="dialog"]')).toHaveAttribute(
+				'data-apply-state',
+				'error'
+			);
+			expect(screen.getByRole('button', { name: 'Apply to AMIS' })).toBeEnabled();
+		} finally {
+			postMessage.mockRestore();
+		}
+	});
+
+	test('Apply to AMIS reports errors and removes the progress overlay', async () => {
+		const planRow = row({});
+		plannerStore.addOffering([planRow]);
+		vi.mocked(getClassesByCourseCode).mockResolvedValue([planRow]);
+		render(PlannerScreen);
+		const postMessage = installBridge({
+			applyResult: { ok: false, status: 'failed', error: 'AMIS rejected the Add control.' }
+		});
+		try {
+			await fireEvent.click(await screen.findByRole('button', { name: 'Apply to AMIS' }));
+			expect(await screen.findByText('Apply Schedule to AMIS?')).toBeVisible();
+			await fireEvent.click(screen.getByRole('button', { name: 'Yes, Continue' }));
+			expect(await screen.findByText('AMIS rejected the Add control.')).toBeVisible();
+			expect(document.querySelector('[data-apply-overlay]')).toBeNull();
+			expect(document.querySelector('[role="dialog"]')).toHaveAttribute(
+				'data-apply-state',
+				'error'
+			);
+			expect(screen.getByRole('button', { name: 'Apply to AMIS' })).toBeEnabled();
+		} finally {
+			postMessage.mockRestore();
+		}
+	});
+
+	test('Apply to AMIS rejects stale plans before opening confirmation', async () => {
+		plannerStore.addOffering([row({ id: 1, section: 'AB', type: 'LEC' })]);
+		const staleRow = plannerStore.activePlan?.sections.find((item) => item.section === 'AB');
+		if (staleRow) staleRow.stale = true;
+		plannerStore.addOffering([
+			row({
+				id: 2,
+				courseCode: 'MATH 27',
+				section: 'B-2',
+				schedule: ['M 10:00AM-11:00AM']
+			})
+		]);
+		render(PlannerScreen);
+		const postMessage = vi.spyOn(window, 'postMessage').mockImplementation(() => {});
+		try {
+			const apply = await screen.findByRole('button', { name: 'Apply to AMIS' });
+			expect(apply).toBeEnabled();
+			await fireEvent.click(apply);
+			const dialog = await screen.findByRole('alertdialog');
+			expect(dialog).toHaveTextContent('Stale plan');
+			expect(dialog).toHaveTextContent('Refresh or rebuild the plan');
+			expect(postMessage).not.toHaveBeenCalled();
+		} finally {
+			postMessage.mockRestore();
+		}
+	});
+
+	test('Apply to AMIS error dialog reports quarantined items with Retry and Copy Diagnostics', async () => {
+		const planRow = row({});
+		plannerStore.addOffering([planRow]);
+		vi.mocked(getClassesByCourseCode).mockResolvedValue([planRow]);
+		render(PlannerScreen);
+		const writeText = vi.fn().mockResolvedValue(undefined);
+		Object.defineProperty(navigator, 'clipboard', {
+			configurable: true,
+			value: { writeText }
+		});
+		const postMessage = installBridge({
+			applyResult: {
+				ok: false,
+				status: 'partial',
+				code: 'PARTIAL_APPLY',
+				error: 'New schedule application done with 1 quarantined course(s).',
+				failedItems: [
+					{ courseCode: 'CHEM 192', section: 'EF1L', reason: 'Add control missing' }
+				]
+			}
+		});
+		try {
+			await fireEvent.click(await screen.findByRole('button', { name: 'Apply to AMIS' }));
+			expect(await screen.findByText('Apply Schedule to AMIS?')).toBeVisible();
+			await fireEvent.click(screen.getByRole('button', { name: 'Yes, Continue' }));
+			const dialog = await screen.findByRole('alertdialog');
+			expect(dialog).toHaveTextContent('Schedule partially applied');
+			expect(dialog).toHaveTextContent('CHEM 192 EF1L');
+			expect(dialog).toHaveTextContent('Add control missing');
+			expect(document.querySelector('[data-apply-error-summary]')).toHaveTextContent(
+				'1 course(s) quarantined'
+			);
+			expect(document.querySelector('[data-apply-overlay]')).toBeNull();
+			await fireEvent.click(screen.getByRole('button', { name: 'Copy Diagnostics' }));
+			await vi.waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+			const copied = String(writeText.mock.calls[0]?.[0] ?? '');
+			expect(copied).toContain('PARTIAL_APPLY');
+			expect(copied).toContain('CHEM 192');
+			expect(copied).not.toMatch(/Bearer\s+[A-Za-z0-9]/);
+			await fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+			expect(await screen.findByText('Apply Schedule to AMIS?')).toBeVisible();
+			expect(document.querySelector('[role="dialog"]')).toHaveAttribute(
+				'data-apply-state',
+				'confirming'
+			);
+		} finally {
+			postMessage.mockRestore();
+		}
+	});
+
+	test('logged-out planner stays usable and Apply to AMIS stays enabled', async () => {
+		const planRow = row({});
+		plannerStore.addOffering([planRow]);
+		vi.mocked(getClassesByCourseCode).mockResolvedValue([planRow]);
+		render(PlannerScreen);
+		const postMessage = installBridge({
+			loggedIn: false,
+			authMarker: 'not_logged_in'
+		});
+		try {
+			const apply = await screen.findByRole('button', { name: 'Apply to AMIS' });
+			await vi.waitFor(() => expect(apply).toBeEnabled());
+			expect(apply).toHaveAttribute('title', 'Replace your AMIS schedule with this plan');
+			expect(apply).not.toHaveAttribute('aria-disabled', 'true');
+			const search = screen.getByPlaceholderText(/Search courses/i);
+			expect(search).toBeEnabled();
+			await fireEvent.input(search, { target: { value: 'CMSC' } });
+			expect(search).toHaveValue('CMSC');
+			expect(screen.getByRole('button', { name: 'Undo last planner change' })).toBeEnabled();
+			await fireEvent.click(apply);
+			expect(await screen.findByText('Apply Schedule to AMIS?')).toBeVisible();
+			expect(document.querySelector('[role="dialog"]')).toHaveAttribute(
+				'data-apply-state',
+				'confirming'
+			);
+		} finally {
+			postMessage.mockRestore();
+		}
+	});
+
+	test('expired and unavailable AMIS markers keep Apply to AMIS enabled', async () => {
+		const planRow = row({});
+		plannerStore.addOffering([planRow]);
+		vi.mocked(getClassesByCourseCode).mockResolvedValue([planRow]);
+		render(PlannerScreen);
+		const postMessage = installBridge({
+			loggedIn: false,
+			authStatus: 'session_expired',
+			authMarker: 'session_expired'
+		});
+		try {
+			const apply = await screen.findByRole('button', { name: 'Apply to AMIS' });
+			await vi.waitFor(() => expect(apply).toBeEnabled());
+			expect(apply).toHaveAttribute('title', 'Replace your AMIS schedule with this plan');
+			document.documentElement.dataset['gradesimAuth'] = 'authenticated';
+			document.documentElement.dataset['gradesimAuthStatus'] = 'authenticated';
+			await vi.waitFor(() => expect(apply).toBeEnabled());
+			document.documentElement.dataset['gradesimAuth'] = 'session_expired';
+			document.documentElement.dataset['gradesimAuthStatus'] = 'session_expired';
+			await vi.waitFor(() => expect(apply).toBeEnabled());
+			expect(apply).not.toHaveAttribute('aria-disabled', 'true');
+			expect(apply).not.toHaveAttribute('aria-busy', 'true');
+			document.documentElement.dataset['gradesimAuth'] = 'bridge_unavailable';
+			document.documentElement.dataset['gradesimAuthStatus'] = 'bridge_unavailable';
+			await vi.waitFor(() => expect(apply).toBeEnabled());
+			expect(apply).toHaveAttribute('title', 'Replace your AMIS schedule with this plan');
+		} finally {
+			postMessage.mockRestore();
+		}
+	});
+
+	test('wrong-route AMIS login keeps Apply available and proceeds to confirmation', async () => {
+		plannerStore.addOffering([row({})]);
+		render(PlannerScreen);
+		const postMessage = installBridge({
+			loggedIn: true,
+			authStatus: 'wrong_route',
+			authMarker: 'authenticated'
+		});
+		try {
+			const apply = await screen.findByRole('button', { name: 'Apply to AMIS' });
+			expect(apply).toBeEnabled();
+			await fireEvent.click(apply);
+			expect(await screen.findByText('Apply Schedule to AMIS?')).toBeVisible();
+			expect(document.querySelector('[role="dialog"]')).toHaveAttribute(
+				'data-apply-state',
+				'confirming'
+			);
+		} finally {
+			postMessage.mockRestore();
+		}
+	});
+
+	test('AMIS login clears wrong-route errors and refreshes planner classes once', async () => {
+		const planRow = row({});
+		plannerStore.addOffering([planRow]);
+		vi.mocked(getClassesByCourseCode).mockResolvedValue([planRow]);
+		render(PlannerScreen);
+		const postMessage = installBridge({
+			loggedIn: false,
+			authStatus: 'wrong_route',
+			authMarker: 'authenticated'
+		});
+		const classCalls = () => vi.mocked(getClassesByCourseCode).mock.calls.length;
+		try {
+			await vi.waitFor(() => expect(classCalls()).toBeGreaterThan(0));
+			document.documentElement.dataset['gradesimAuth'] = 'not_logged_in';
+			document.documentElement.dataset['gradesimAuthStatus'] = 'not_logged_in';
+			const apply = await screen.findByRole('button', { name: 'Apply to AMIS' });
+			expect(apply).toBeEnabled();
+			await new Promise((resolve) => setTimeout(resolve, 25));
+			const beforeLogin = classCalls();
+
+			document.documentElement.dataset['gradesimAuth'] = 'authenticated';
+			document.documentElement.dataset['gradesimAuthStatus'] = 'authenticated';
+			await vi.waitFor(() => expect(classCalls()).toBe(beforeLogin + 1));
+			expect(apply).toBeEnabled();
+			expect(screen.queryByRole('alertdialog')).toBeNull();
+			expect(document.querySelector('[role="dialog"]')).toHaveAttribute(
+				'data-apply-state',
+				'idle'
+			);
+
+			// Repeating the authenticated marker does not trigger another refresh.
+			document.documentElement.setAttribute('data-gradesim-auth', 'authenticated');
+			await new Promise((resolve) => setTimeout(resolve, 25));
+			expect(classCalls()).toBe(beforeLogin + 1);
+		} finally {
+			postMessage.mockRestore();
+		}
+	});
+
+	test('planner restart message clears an open confirmation without reloading', async () => {
+		plannerStore.addOffering([row({})]);
+		render(PlannerScreen);
+		const postMessage = installBridge();
+		try {
+			await fireEvent.click(await screen.findByRole('button', { name: 'Apply to AMIS' }));
+			expect(await screen.findByText('Apply Schedule to AMIS?')).toBeVisible();
+			window.dispatchEvent(
+				new MessageEvent('message', {
+					data: { type: 'GRADESIM_PLANNER_RESTART' },
+					origin: window.location.origin,
+					source: window
+				})
+			);
+			await vi.waitFor(() =>
+				expect(document.querySelector('[role="dialog"]')).toHaveAttribute(
+					'data-apply-state',
+					'idle'
+				)
+			);
+			expect(screen.queryByText('Apply Schedule to AMIS?')).toBeNull();
+		} finally {
+			postMessage.mockRestore();
+		}
+	});
+
+	test('Apply to AMIS stays available without a plan and warns on click', async () => {
+		plannerStore.ensurePlanForActiveTerm();
+		render(PlannerScreen);
+		const apply = await screen.findByRole('button', { name: 'Apply to AMIS' });
+		expect(apply).toBeEnabled();
+		expect(apply).not.toHaveAttribute('aria-disabled', 'true');
+		await fireEvent.click(apply);
+		expect(await screen.findByText('Nothing to apply')).toBeVisible();
+		expect(screen.getByText(/Add at least one scheduled course/i)).toBeVisible();
+	});
+
+	test('planner restart clears an in-flight apply overlay and allows applying again', async () => {
+		const lec = row({ id: 1, section: 'AB', type: 'LEC' });
+		const lab = row({
+			id: 2,
+			section: 'AB-1L',
+			type: 'LAB',
+			schedule: ['F 01:00PM-04:00PM']
+		});
+		plannerStore.addOffering([lec, lab]);
+		vi.mocked(getClassesByCourseCode).mockResolvedValue([lec, lab]);
+		render(PlannerScreen);
+		const postMessage = installBridge();
+		// Leave the apply request unanswered to keep the run in flight.
+		postMessage.mockImplementation(() => {});
+		try {
+			await fireEvent.click(await screen.findByRole('button', { name: 'Apply to AMIS' }));
+			expect(await screen.findByText('Apply Schedule to AMIS?')).toBeVisible();
+			await fireEvent.click(screen.getByRole('button', { name: 'Yes, Continue' }));
+			await vi.waitFor(() => {
+				expect(document.querySelector('[role="dialog"]')).toHaveAttribute(
+					'data-apply-state',
+					'applying'
+				);
+				expect(document.querySelector('[data-apply-overlay]')).toBeTruthy();
+			});
+			expect(screen.getByRole('button', { name: 'Apply to AMIS' })).toBeDisabled();
+			expect(
+				postedMessages(postMessage).some((message) => message.type === 'ROOM_TBA_APPLY_AMIS')
+			).toBe(true);
+
+			window.dispatchEvent(
+				new MessageEvent('message', {
+					data: { type: 'GRADESIM_PLANNER_RESTART' },
+					origin: window.location.origin,
+					source: window
+				})
+			);
+			await vi.waitFor(() => {
+				expect(document.querySelector('[role="dialog"]')).toHaveAttribute(
+					'data-apply-state',
+					'idle'
+				);
+				expect(document.querySelector('[data-apply-overlay]')).toBeNull();
+			});
+			const applyAgain = screen.getByRole('button', { name: 'Apply to AMIS' });
+			expect(applyAgain).toBeEnabled();
+			await fireEvent.click(applyAgain);
+			expect(await screen.findByText('Apply Schedule to AMIS?')).toBeVisible();
+			expect(document.querySelector('[role="dialog"]')).toHaveAttribute(
+				'data-apply-state',
+				'confirming'
+			);
+		} finally {
+			postMessage.mockRestore();
+		}
+	});
+
+	test('Apply button watchdog restores aria/disabled state after external DOM churn', async () => {
+		const lec = row({ id: 1, section: 'AB', type: 'LEC' });
+		const lab = row({
+			id: 2,
+			section: 'AB-1L',
+			type: 'LAB',
+			schedule: ['F 01:00PM-04:00PM']
+		});
+		plannerStore.addOffering([lec, lab]);
+		vi.mocked(getClassesByCourseCode).mockResolvedValue([lec, lab]);
+		render(PlannerScreen);
+		const postMessage = installBridge();
+		// Leave the apply request unanswered to keep the run in flight.
+		postMessage.mockImplementation(() => {});
+		try {
+			const apply = await screen.findByRole('button', { name: 'Apply to AMIS' });
+			await fireEvent.click(apply);
+			expect(await screen.findByText('Apply Schedule to AMIS?')).toBeVisible();
+			await fireEvent.click(screen.getByRole('button', { name: 'Yes, Continue' }));
+			await vi.waitFor(() => {
+				expect(document.querySelector('[role="dialog"]')).toHaveAttribute(
+					'data-apply-state',
+					'applying'
+				);
+			});
+			expect(apply).toBeDisabled();
+			expect(apply).toHaveAttribute('aria-busy', 'true');
+			// Simulate a remount/sibling mutation trying to unlock the button mid-run.
+			apply.disabled = false;
+			apply.setAttribute('aria-disabled', 'false');
+			apply.setAttribute('aria-busy', 'false');
+			await vi.waitFor(() => {
+				expect(apply).toBeDisabled();
+				expect(apply).toHaveAttribute('aria-disabled', 'true');
+				expect(apply).toHaveAttribute('aria-busy', 'true');
+			});
+			expect(document.querySelectorAll('[data-gradesim-apply-native="true"]')).toHaveLength(1);
+
+			window.dispatchEvent(
+				new MessageEvent('message', {
+					data: { type: 'GRADESIM_PLANNER_RESTART' },
+					origin: window.location.origin,
+					source: window
+				})
+			);
+			await vi.waitFor(() => {
+				expect(document.querySelector('[role="dialog"]')).toHaveAttribute(
+					'data-apply-state',
+					'idle'
+				);
+			});
+			const idleApply = screen.getByRole('button', { name: 'Apply to AMIS' });
+			expect(idleApply).toBeEnabled();
+			// A stale disabled state after restart must not leave Apply stuck.
+			idleApply.disabled = true;
+			idleApply.setAttribute('aria-disabled', 'true');
+			idleApply.setAttribute('aria-busy', 'true');
+			await vi.waitFor(() => {
+				expect(idleApply).toBeEnabled();
+				expect(idleApply).toHaveAttribute('aria-disabled', 'false');
+				expect(idleApply).toHaveAttribute('aria-busy', 'false');
+			});
+			expect(screen.getAllByRole('button', { name: 'Apply to AMIS' })).toHaveLength(1);
+		} finally {
+			postMessage.mockRestore();
+		}
 	});
 });
