@@ -1,3 +1,11 @@
+## [2.61.2](https://github.com/uplbtools/room-tba/compare/v2.61.1...v2.61.2) (2026-12-27)
+
+
+### Bug Fixes
+
+* **deps:** let maplibre-gl follow its direct version ([#1748](https://github.com/uplbtools/room-tba/issues/1748)) ([52facd3](https://github.com/uplbtools/room-tba/commit/52facd375ce5a97c31965b83b550402956f271fc))
+* **qa:** resolve planner query, apostrophe search, map fitBounds, college pins, and sync progress ([#1761](https://github.com/uplbtools/room-tba/issues/1761)) ([0ffe5ea](https://github.com/uplbtools/room-tba/commit/0ffe5ea3db487fa694693c3d2937752e8440d917))
+
 # [2.60.0](https://github.com/uplbtools/room-tba/compare/v2.59.0...v2.60.0) (2026-12-14)
 
 
