@@ -126,7 +126,7 @@ bunx drizzle-kit push</code></pre>
       </p>
       <ul>
         <li><code>campusSite</code> holds <code>url</code>, <code>name</code>, <code>title</code> and <code>description</code>.</li>
-        <li><code>campusMap</code> holds <code>maxBounds</code> (the lng/lat box that keeps the camera on your campus) and <code>defaultCamera</code> (<code>center: [lng, lat]</code>, <code>zoom</code>, <code>pitch</code>, <code>bearing</code>).</li>
+        <li><code>campusMap</code> holds <code>maxBounds</code> (the lng/lat box around your campus) and <code>defaultCamera</code> (<code>center: [lng, lat]</code>, <code>zoom</code>, <code>pitch</code>, <code>bearing</code>). Two boxes are optional. <code>regionBounds</code> is how far the map may pan, and <code>coreBounds</code> is the area category chips frame.</li>
         <li><code>campusTerrain</code> holds the 3D terrain source, bounds and camera. <code>enabled: false</code> gives a flat map with no terrain controls anywhere.</li>
         <li><code>campusTransit</code> is the campus transit overlay. <code>enabled: false</code> hides the map layer, sidebar entry, deep links and sitemap entries, and <code>label</code> renames the menu entry (UPLB says jeepney, yours may say shuttle).</li>
         <li><code>campusTestFixtures</code> holds coordinates the E2E suite seeds its test building and dorm at. Keep them inside your bounds and the Playwright suite runs unchanged.</li>
