@@ -1,3 +1,10 @@
+## [2.61.5](https://github.com/uplbtools/room-tba/compare/v2.61.4...v2.61.5) (2026-12-29)
+
+
+### Bug Fixes
+
+* **planner:** render block action menu outside clipped grid within viewport ([#1768](https://github.com/uplbtools/room-tba/issues/1768)) ([0b825e5](https://github.com/uplbtools/room-tba/commit/0b825e5c39e9fbbbcbbf8ea31dd8413ab54f41c6))
+
 # [2.60.0](https://github.com/uplbtools/room-tba/compare/v2.59.0...v2.60.0) (2026-12-14)
 
 
