@@ -52,6 +52,7 @@ describe('PlannerScreen', () => {
 		termStore.activeTermId = 1252;
 		plannerStore.plans = [];
 		plannerStore.activePlanIdByTerm = {};
+		plannerStore.resetHistory();
 		vi.mocked(getClassesByCourseCode).mockClear();
 	});
 
@@ -254,5 +255,51 @@ describe('PlannerScreen', () => {
 		expect(removeButtons).toHaveLength(2);
 		await fireEvent.click(removeButtons[0]!);
 		expect(plannerStore.activePlan?.sections.map((s) => s.section)).toEqual(['TU7']);
+	});
+
+	test('Undo and Redo buttons restore the planner state', async () => {
+		plannerStore.addOffering([row({ id: 1, section: 'AB', type: 'LEC' })]);
+		render(PlannerScreen);
+		const undo = await screen.findByRole('button', { name: 'Undo last planner change' });
+		const redo = screen.getByRole('button', { name: 'Redo last planner change' });
+		expect(undo).toBeEnabled();
+		expect(redo).toBeDisabled();
+
+		await fireEvent.click(undo);
+		expect(plannerStore.activePlan?.sections ?? []).toEqual([]);
+		expect(undo).toBeDisabled();
+		expect(redo).toBeEnabled();
+
+		await fireEvent.click(redo);
+		expect(plannerStore.activePlan?.sections).toHaveLength(1);
+		expect(undo).toBeEnabled();
+		expect(redo).toBeDisabled();
+	});
+
+	test('Ctrl+Z and Ctrl+Y undo and redo, but not while typing', async () => {
+		plannerStore.addOffering([row({ id: 1, section: 'AB', type: 'LEC' })]);
+		plannerStore.addOffering([
+			row({
+				id: 2,
+				courseCode: 'MATH 27',
+				section: 'B-2',
+				type: 'LEC',
+				schedule: ['T 10:00AM-11:00AM']
+			})
+		]);
+		render(PlannerScreen);
+		const search = (await screen.findByPlaceholderText(/Search courses/i)) as HTMLInputElement;
+
+		await fireEvent.keyDown(search, { key: 'z', ctrlKey: true });
+		expect(plannerStore.activePlan?.sections).toHaveLength(2);
+
+		await fireEvent.keyDown(window, { key: 'z', ctrlKey: true });
+		expect(plannerStore.activePlan?.sections.map((s) => s.courseCode)).toEqual(['CMSC 128']);
+
+		await fireEvent.keyDown(window, { key: 'y', ctrlKey: true });
+		expect(plannerStore.activePlan?.sections.map((s) => s.courseCode)).toEqual([
+			'CMSC 128',
+			'MATH 27'
+		]);
 	});
 });
