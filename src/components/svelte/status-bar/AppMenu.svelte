@@ -1,4 +1,5 @@
 <script lang="ts">
+  import DesignIcon from "@ui/DesignIcon.svelte";
   import UserRound from "@lucide/svelte/icons/user-round";
   import LogOut from "@lucide/svelte/icons/log-out";
   import SettingsIcon from "@lucide/svelte/icons/settings";
@@ -53,6 +54,7 @@
   import {
     adminAuthStore,
     announcementsStore,
+    editorChromeStore,
     mapToolsStore,
     modalStore,
     proposalsStore,
@@ -324,7 +326,7 @@
       <Avatar name={displayName} size={variant === "avatar" ? 32 : 24} />
     {:else}
       <span class="app-menu__trigger-icon" aria-hidden="true">
-        <UserRound size={variant === "avatar" ? 20 : 24} aria-hidden="true" />
+        <DesignIcon name={open ? "you-filled" : "you-line"} />
       </span>
     {/if}
     {#if variant === "tab"}
@@ -403,16 +405,21 @@
                 onclick={then(() => void onSignOut())}
               />
             {:else}
-              <SettingsRow
-                icon={UserRound}
-                label="Sign in"
-                supporting="Keep plans on every device and get credit for edits"
-                onclick={then(handleAccount)}
-              />
+              <div class="account-prompt">
+                <UserRound size={20} aria-hidden="true" />
+                <div><strong>You are not signed in</strong><p>Sign in to keep your plan on every device.</p></div>
+                <button type="button" onclick={then(handleAccount)}>Sign in</button>
+              </div>
             {/if}
           </section>
 
           <section class="app-menu__group" aria-label="Your things">
+            <h3>Yours</h3>
+            <SettingsRow
+              icon={PencilLine}
+              label="Add something to the map"
+              onclick={then(() => editorChromeStore.openAdditionModal())}
+            />
             <SettingsRow
               icon={Star}
               label="Saved and recently viewed"
@@ -780,4 +787,15 @@
     font-weight: 500;
     color: inherit;
   }
+
+  .app-menu__panel, .app-menu__scroll { background:var(--theme-page); color:var(--theme-text); }
+  .account-prompt {
+    display:grid; grid-template-columns:auto 1fr; gap:1rem; align-items:center;
+    background:var(--theme-surface); margin-inline:1rem; padding:1.25rem;
+    border-radius:1.5rem; box-shadow:var(--shadow-card);
+  }
+  .account-prompt p { font-size:0.875rem; color:var(--theme-text-2); }
+  .account-prompt button { display:flex; justify-content:center; align-items:center; grid-column:1/-1; background:var(--theme-accent-fill); color:white; border-radius:1rem; min-height:2.75rem; font-size:0.875rem; font-weight:600; cursor:pointer; }
+  .app-menu__group h3 { padding:0.5rem 1rem; font-size:1rem; font-weight:600; }
+
 </style>

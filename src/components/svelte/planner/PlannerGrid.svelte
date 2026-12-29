@@ -485,7 +485,7 @@
     ((endMin - startMin) / TOTAL_MIN) * 100;
 </script>
 
-<div>
+<div class="week-grid">
   <div class="planner-legend" aria-label="Block colors">
     <span class="planner-legend__item">
       <span
@@ -729,7 +729,7 @@
     display: flex;
     flex-direction: column;
     padding-top: 1.5rem;
-    background: var(--theme-accent-fill, hsl(5, 53%, 28%));
+    background: var(--theme-surface);
   }
 
   .planner-grid__hour {
@@ -737,7 +737,7 @@
     display: flex;
     align-items: flex-start;
     justify-content: center;
-    color: white;
+    color: var(--theme-text-2);
     font-size: 0.75rem;
     padding-top: 0.125rem;
   }
@@ -759,8 +759,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: var(--theme-accent-fill, hsl(5, 53%, 32%));
-    color: white;
+    background: var(--theme-surface);
+    color: var(--theme-text);
     font-size: 0.8125rem;
     font-weight: 700;
   }
@@ -1048,4 +1048,11 @@
       font-size: 0.9375rem;
     }
   }
+
+  .planner-grid { border-radius:1rem; border:0; }
+  .week-grid { min-width:0; display:flex; flex-direction:column; gap:0.75rem; }
+  .planner-grid-scroll { background:var(--theme-surface); border:0; border-radius:1rem; box-shadow:var(--shadow-card); }
+  .planner-legend { order:1; font-size:0.875rem; color:var(--theme-text-2); }
+  .planner-block { border-radius:0.5rem; }
+
 </style>

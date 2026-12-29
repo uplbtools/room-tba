@@ -846,4 +846,9 @@
       grid-column: 1 / -1;
     }
   }
+
+  .acal-screen { background:var(--theme-page); }
+  .acal-title { font-size:1.5rem; }
+  .acal-card { background:var(--theme-surface); border-radius:1rem; border:0; box-shadow:var(--shadow-card); }
+
 </style>

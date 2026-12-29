@@ -1147,4 +1147,7 @@
     font-size: 0.6875rem;
     color: var(--theme-text-muted, hsl(0, 0%, 50%));
   }
+
+  .entity-review-item:not(.entity-review-item--focused) { background:var(--theme-surface); border-radius:1rem; padding:1rem; box-shadow:var(--shadow-card); }
+
 </style>

@@ -636,4 +636,9 @@
     font-size: 0.8125rem;
     color: var(--theme-text-2, #52525b);
   }
+
+  .suggestions-header { font-size:1rem; font-weight:600; text-transform:none; letter-spacing:normal; color:var(--theme-text); }
+  .suggestions-group { margin-top:1.25rem; }
+  @media(max-width:48rem) { .suggestions-container { background:var(--theme-page); padding:1rem; } }
+
 </style>

@@ -120,7 +120,7 @@
     flex: 1 1 auto;
     min-width: 0;
     margin: 0;
-    font-size: 1.375rem;
+    font-size: 1.75rem;
     font-weight: 700;
     line-height: 1.75rem;
     letter-spacing: -0.005em;
@@ -167,7 +167,7 @@
     align-items: baseline;
     gap: 0.25rem 0.75rem;
     margin: 0;
-    font-size: 0.8125rem;
+    font-size: 1rem;
     line-height: 1.4;
   }
 
@@ -358,4 +358,10 @@
     border-color: var(--theme-accent-text, #7b1113);
     background: var(--theme-accent-soft, #fdf3f3);
   }
+
+  .place-sheet-header__actions :global(button), .place-sheet-header__actions :global(a) {
+    min-height:2.75rem; border-radius:1rem; font-weight:600;
+  }
+  .place-sheet-header__actions :global(.map-chrome-action-chip--primary) { flex:1; justify-content:center; }
+
 </style>

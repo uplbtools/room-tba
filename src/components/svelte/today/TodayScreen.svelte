@@ -1,5 +1,6 @@
 <script lang="ts">
-  import CalendarDays from "@lucide/svelte/icons/calendar-days";
+  import NextClass from "../NextClass.svelte";
+
   import ChevronLeft from "@lucide/svelte/icons/chevron-left";
   import MapPin from "@lucide/svelte/icons/map-pin";
   import Route from "@lucide/svelte/icons/route";
@@ -228,7 +229,7 @@
   <div class="today-body">
     {#if !hasPlan}
       <div class="today-empty-plan">
-        <CalendarDays size={32} aria-hidden="true" />
+        <div class="no-classes-art" aria-hidden="true"></div>
         <h2 class="today-empty-plan__title">Nothing planned yet</h2>
         <p>Add classes to see your day.</p>
         <button type="button" onclick={() => sidebarStore.changeOpened("planner")}>
@@ -236,6 +237,7 @@
         </button>
       </div>
     {:else}
+      <NextClass detailed />
       {#each days as day (day.dateKey)}
         <section
           class="today-day"
@@ -659,4 +661,17 @@
       grid-column: 1 / -1;
     }
   }
+
+  .today-screen { background:var(--theme-page); color:var(--theme-text); }
+  .today-title { font-size:1.75rem; line-height:2.25rem; }
+  .today-body { gap:1.5rem; padding:0.5rem 1rem 1.5rem; margin-inline:-1rem; }
+  .today-body :global(.next-class), .today-entry, .today-empty-plan {
+    background:var(--theme-surface); padding:1rem; border:0; border-radius:1rem; box-shadow:var(--shadow-card);
+  }
+  .today-body :global(.next-class) { max-width:52rem; border-radius:1.5rem; padding:1.25rem; }
+  .today-entry__course, .today-day__title { font-size:1rem; color:var(--theme-text); }
+  .today-route__button { min-height:2.75rem; border-radius:1rem; border:0; color:var(--theme-text); background:var(--theme-surface-3); }
+
+  .no-classes-art { width:10rem; aspect-ratio:4/3; background:url("/ui/no-classes-light.svg") center/contain no-repeat; }
+  :global([data-theme="dark"]) .no-classes-art { background-image:url("/ui/no-classes-dark.svg"); }
 </style>

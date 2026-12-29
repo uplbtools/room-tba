@@ -1,9 +1,7 @@
 <script lang="ts">
-  import { editorChromeStore, sidebarStore } from "@lib/store.svelte";
+  import DesignIcon from "@ui/DesignIcon.svelte";
+  import { sidebarStore } from "@lib/store.svelte";
   import AppMenu from "../status-bar/AppMenu.svelte";
-  import CalendarClock from "@lucide/svelte/icons/calendar-clock";
-  import ClipboardPen from "@lucide/svelte/icons/clipboard-pen";
-  import Map from "@lucide/svelte/icons/map";
 
   type TabId = "map" | "planner" | "today";
 
@@ -32,44 +30,8 @@
     aria-current={active === "map" ? "page" : undefined}
     onclick={() => go("map")}
   >
-    <Map size={24} aria-hidden="true" />
+    <DesignIcon name={active === "map" ? "map-filled" : "map-line"} />
     <span>Map</span>
-  </button>
-
-  <button
-    type="button"
-    class="mobile-bottom-nav__item"
-    class:mobile-bottom-nav__item--active={active === "planner"}
-    aria-current={active === "planner" ? "page" : undefined}
-    onclick={() => go("planner")}
-  >
-    <ClipboardPen size={24} aria-hidden="true" />
-    <span>Planner</span>
-  </button>
-
-  <button
-    type="button"
-    class="mobile-bottom-nav__fab"
-    aria-label="Add something to the map"
-    onclick={() => editorChromeStore.openAdditionModal()}
-  >
-    <svg
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2.25"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      aria-hidden="true"
-    >
-      <path
-        d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"
-      />
-      <path d="M12 7v6" />
-      <path d="M9 10h6" />
-    </svg>
   </button>
 
   <button
@@ -79,8 +41,19 @@
     aria-current={active === "today" ? "page" : undefined}
     onclick={() => go("today")}
   >
-    <CalendarClock size={24} aria-hidden="true" />
+    <DesignIcon name={active === "today" ? "today-filled" : "today-line"} />
     <span>Today</span>
+  </button>
+
+  <button
+    type="button"
+    class="mobile-bottom-nav__item"
+    class:mobile-bottom-nav__item--active={active === "planner"}
+    aria-current={active === "planner" ? "page" : undefined}
+    onclick={() => go("planner")}
+  >
+    <DesignIcon name={active === "planner" ? "planner-filled" : "planner-line"} />
+    <span>Planner</span>
   </button>
 
   <!-- You: the account plus every destination that is not a tab (Final
@@ -95,12 +68,12 @@
     pointer-events: auto;
     box-sizing: border-box;
     display: grid;
-    grid-template-columns: 1fr 1fr auto 1fr 1fr;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     align-items: center;
     column-gap: 0.15rem;
     width: 100%;
-    min-height: 3.75rem;
-    padding: 0.4rem 0.4rem calc(0.4rem + env(safe-area-inset-bottom, 0px));
+    min-height: 4rem;
+    padding: 0.25rem 0.25rem calc(0.25rem + env(safe-area-inset-bottom, 0px));
     border: none;
     border-top: 1px solid var(--theme-accent-border, #f0eaeb);
     background: var(--theme-surface, #fff);
@@ -120,9 +93,9 @@
     border: none;
     border-radius: 0.75rem;
     background: transparent;
-    color: var(--theme-text, #3a3032);
+    color: var(--theme-text-2);
     font: inherit;
-    font-size: 0.625rem;
+    font-size: 0.75rem;
     font-weight: 500;
     line-height: 1.1;
     cursor: pointer;
@@ -130,8 +103,8 @@
 
   .mobile-bottom-nav__item img,
   .mobile-bottom-nav__item svg {
-    width: 1.5rem;
-    height: 1.5rem;
+    width: 1.25rem;
+    height: 1.25rem;
     opacity: 0.92;
   }
 
@@ -143,35 +116,12 @@
   }
 
   .mobile-bottom-nav__item--active {
-    background: var(--theme-accent-soft, #feeaea);
+    background: transparent;
     color: var(--theme-accent-text, #8d1437);
   }
 
-  .mobile-bottom-nav__fab {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 3.5rem;
-    height: 3.5rem;
-    margin: 0 0.15rem;
-    padding: 0;
-    border: none;
-    border-radius: 1.05rem;
-    background: var(--theme-accent-fill, #8d1437);
-    color: #fff;
-    box-shadow: 0 3px 10px rgb(141 20 55 / 0.35);
-    cursor: pointer;
-    transform: translateY(-0.65rem);
-  }
-
-  @media (hover: hover) {
-    .mobile-bottom-nav__fab:hover {
-      background: var(--theme-accent-fill, #7a1130);
-    }
-  }
-
   /* AppMenu ships its own chip styling for the status bar; here it has to read
-     as the fifth tab, so strip the chip chrome and match .mobile-bottom-nav__item. */
+     as the fourth tab, so strip the chip chrome and match .mobile-bottom-nav__item. */
   .mobile-bottom-nav :global(.app-menu) {
     display: flex;
     min-width: 0;
@@ -199,16 +149,16 @@
     border-radius: 0.75rem;
     background: transparent;
     box-shadow: none;
-    color: var(--theme-text, #3a3032);
+    color: var(--theme-text-2);
     font: inherit;
-    font-size: 0.625rem;
+    font-size: 0.75rem;
     font-weight: 500;
     line-height: 1.1;
   }
 
   .mobile-bottom-nav :global(.app-menu__trigger svg) {
-    width: 1.5rem;
-    height: 1.5rem;
+    width: 1.25rem;
+    height: 1.25rem;
     opacity: 0.92;
   }
 
@@ -228,17 +178,17 @@
 
   .mobile-bottom-nav
     :global(.app-menu button.app-menu__trigger.map-chrome-chip[aria-expanded="true"]) {
-    background: var(--theme-accent-soft, #feeaea);
+    background: transparent;
     color: var(--theme-accent-text, #8d1437);
   }
 
   /* Phone landscape (Jakob audit macro 14): every pixel of height is map, so
-     the bar goes icon-only at 44px with a flat, unraised FAB. Labels stay in
+     the bar goes icon-only at 44px with four tabs. Labels stay in
      the DOM, visually hidden, so each tab keeps its accessible name. */
   @media (orientation: landscape) and (max-height: 500px) {
     .mobile-bottom-nav {
-      grid-template-columns: repeat(2, minmax(0, 5.5rem)) auto repeat(
-          2,
+      grid-template-columns: repeat(
+          4,
           minmax(0, 5.5rem)
         );
       justify-content: center;
@@ -266,12 +216,5 @@
       white-space: nowrap;
     }
 
-    .mobile-bottom-nav__fab {
-      width: 2.75rem;
-      height: 2.5rem;
-      border-radius: 0.875rem;
-      box-shadow: none;
-      transform: none;
-    }
   }
 </style>

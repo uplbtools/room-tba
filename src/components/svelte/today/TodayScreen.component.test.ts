@@ -14,7 +14,7 @@ import type { ClassMapValue } from "@lib/types";
 
 vi.mock("@lib/local/data/utils", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@lib/local/data/utils")>()),
-  getRoomCoords: vi.fn(),
+  getRoomCoords: vi.fn(async () => null),
 }));
 vi.mock("@lib/travel-graph/load", () => ({
   loadTravelGraph: async () => ({}),
@@ -79,6 +79,10 @@ describe("TodayScreen", () => {
     mountAtWidth(320);
     render(TodayScreen);
 
+    const next = screen.getByRole("region", { name: "Next class" });
+    expect(next).toHaveTextContent("3:00 PM – 5:00 PM");
+    expect(next).not.toHaveTextContent("7:00 AM");
+    expect(next.querySelector("button")).toBeNull();
     const today = screen.getByRole("region", { name: /^Today,/ });
     expect(
       [...today.querySelectorAll(".today-entry__time")].map((el) =>
