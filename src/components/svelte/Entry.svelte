@@ -8,6 +8,7 @@
   import {
     modalStore,
     queryStore,
+    directionsStore,
     sidePanelStore,
     locationStore,
     toastStore,
@@ -74,6 +75,7 @@
   import { friendsCodeFromPath } from "@lib/entity-url-sync";
   import CampusLoadProgress from "./CampusLoadProgress.svelte";
   import OfflineBanner from "./OfflineBanner.svelte";
+  import MapHome from "./MapHome.svelte";
   import FirstRunTips from "./FirstRunTips.svelte";
   import StagingBanner from "./StagingBanner.svelte";
   import AnnouncementBar from "./AnnouncementBar.svelte";
@@ -373,6 +375,7 @@
   });
 
   let landingModalAutoOpenConsumed = $state(false);
+  let overviewHeight = $state(0);
   let firstRunTipsOpen = $state(false);
 
   // First run gets a light tip card over a usable map, not the full welcome
@@ -538,6 +541,7 @@
 
 <div
   class="app-layout"
+  style:--overview-height={`${overviewHeight}px`}
   class:edit-mode={mapEditStore.enabled}
   class:redesign-desktop={!mobile.current}
 >
@@ -571,11 +575,14 @@
           <MapControlsStack />
         </div>
       {/if}
-      {#if !mobile.current}
-        <div class="map-attrib-corner">
-          <MapAttribution />
-        </div>
-      {/if}
+      <div
+        class="map-attrib-corner"
+        style:bottom={mobile.current && sidePanelStore.mobileSheetTop > 0
+          ? `calc(100dvh - ${sidePanelStore.mobileSheetTop}px)`
+          : undefined}
+      >
+        <MapAttribution />
+      </div>
       <MapContextMenu />
       <MakilingTrailLayer />
       <div class="inner-layer">
@@ -637,14 +644,24 @@
   {#if sidebarStore.panelOpen === "map"}
     <!-- Steps aside while a sheet or form is up instead of covering it; it
          returns when the map is idle again until "Got it". -->
-    {#if firstRunTipsOpen && !modalStore.open && !sidePanelStore.active && !editorChromeStore.additionModalOpen}
-      <FirstRunTips
-        ondismiss={dismissFirstRunTips}
-        onguide={() => {
-          dismissFirstRunTips();
-          modalStore.openModal("landing");
-        }}
-      />
+    {#if !modalStore.open &&
+      !sidePanelStore.active &&
+      !editorChromeStore.additionModalOpen &&
+      !mapEditStore.enabled &&
+      !directionsStore.active &&
+      !queryStore.category &&
+      !queryStore.inputValue}
+      {#if !firstRunTipsOpen}
+        <MapHome bind:height={overviewHeight} />
+      {:else}
+        <FirstRunTips bind:height={overviewHeight}
+          ondismiss={dismissFirstRunTips}
+          onguide={() => {
+            dismissFirstRunTips();
+            modalStore.openModal("landing");
+          }}
+        />
+      {/if}
     {/if}
   {/if}
   <Modal />
@@ -1093,14 +1110,14 @@
 
   .app-layout.redesign-desktop {
     /* Fluid desktop chrome — Figma 1512 is the ceiling, not a fixed layout. */
-    --desktop-top-bar-height: clamp(3rem, 5.5vh, 3.5625rem);
+    --desktop-top-bar-height: 4rem;
     --map-search-width: clamp(18rem, 28vw, 26rem);
-    --map-search-pill-height: 2.375rem;
-    --map-chip-height: 2rem;
+    --map-search-pill-height: 2.5rem;
+    --map-chip-height: 2.25rem;
     --map-search-chrome-width: clamp(18rem, 26vw, 22.5rem);
     --map-filter-gap: 0.375rem;
     /* Figma: locate/2D square; compass larger circle; zoom width=square, height≈2.2× */
-    --map-ctrl-size: 2.25rem;
+    --map-ctrl-size: 2.75rem;
     --map-ctrl-compass: 3.25rem;
     --map-ctrl-zoom-h: 4.875rem;
     /* Side panel matches search / chip floating cards. */
@@ -1109,7 +1126,7 @@
     --map-chrome-border: var(--theme-border, #e8e4e5);
     --map-chrome-panel-accent-border: transparent;
     --map-chrome-panel-shadow: var(--shadow-results, 0 2px 6px rgb(36 37 46 / 0.2));
-    --map-chrome-radius: 0.75rem;
+    --map-chrome-radius: 1.5rem;
   }
 
   /* Compact panel chrome: Close + action chips like filter chips. */
@@ -1382,9 +1399,14 @@
       --map-chip-height: 2.75rem;
     }
 
+    .app-layout:has(:global(aside .next-class), :global(.first-run-tips)) .map-attrib-corner {
+      bottom: calc(var(--mobile-bottom-nav-height, 4rem) + var(--overview-height, 0px));
+    }
     .map-attrib-corner {
+      left: 0.5rem;
+      right: auto;
       bottom: var(--mobile-bottom-nav-height, 4.5rem);
-      max-width: min(100%, calc(100vw - 5.5rem));
+      max-width: calc(100vw - 4.5rem);
     }
 
     /* Keep Planner / Finals / Today clear of fixed bottom nav. */
@@ -1614,4 +1636,13 @@
       padding: 0.125rem 0 0.3125rem;
     }
   }
+
+  .app-layout:has(:global(.search-input-focused)) :is(:global(aside[aria-label="Campus overview"]), :global(.first-run-tips)) { display:none; }
+  .app-layout:has(:global(.first-run-tips)) :global(.map-search-chrome__mobile-chips) { display:none; }
+  @media (max-width:48rem) and (min-height:600px) {
+    .app-layout:has(:global(aside .next-class), :global(.first-run-tips)) .mobile-map-controls {
+      bottom:calc(var(--mobile-bottom-nav-height,4rem) + var(--overview-height,0px) + 2rem);
+    }
+  }
+
 </style>

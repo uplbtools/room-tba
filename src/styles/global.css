@@ -46,3 +46,33 @@ mark {
     }
   }
 }
+
+:root {
+  --shadow-search: 0 1px 2px #0d0a091a, 0 2px 8px #0d0a0914;
+  --shadow-card: 0 1px 3px #0d0a0914, 0 4px 14px #0d0a0914;
+  --shadow-results: 0 2px 6px #0d0a0914, 0 12px 32px #0d0a0924;
+}
+
+.app-layout
+  .entity-editor
+  :is(
+    input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"]),
+    select,
+    textarea
+  ) {
+  background: var(--theme-surface);
+  border: 1px solid var(--theme-border-strong, #81716b);
+  border-radius: 0.75rem;
+  min-height: 3rem;
+  font-size: 1rem;
+  padding-inline: 1rem;
+}
+.app-layout .entity-editor :is(input[type="radio"], input[type="checkbox"]) {
+  accent-color: var(--theme-accent-fill);
+}
+.app-layout .entity-editor button[type="submit"] {
+  min-height: 2.75rem;
+  border-radius: 1rem;
+  background: var(--theme-accent-fill);
+  color: white;
+}

@@ -313,7 +313,7 @@
     margin: 0;
     padding: 0;
     border: none;
-    border-radius: 0.625rem;
+    border-radius: 50%;
     background: var(--theme-surface, #fff);
     color: var(--theme-accent-text, #8d1437);
     box-shadow: var(--shadow-search, 0 1px 3.5px rgb(58 58 71 / 0.2));
@@ -414,7 +414,7 @@
     height: var(--map-ctrl-zoom-h, 4.875rem);
     overflow: hidden;
     border: none;
-    border-radius: 0.75rem;
+    border-radius: 999px;
     background: var(--theme-surface, #fff);
     box-shadow: var(--shadow-search, 0 1px 3.5px rgb(58 58 71 / 0.2));
   }

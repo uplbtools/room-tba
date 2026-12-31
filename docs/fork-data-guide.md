@@ -16,7 +16,7 @@ has rich OSM basemap detail, so the seeded map looks sensible immediately.
 
 ```sh
 # point DATABASE_URL at an empty Postgres (any provider), apply the schema:
-bun run scripts/apply-migrations.ts
+bunx drizzle-kit push
 # then seed:
 bun run seed:sample
 ```

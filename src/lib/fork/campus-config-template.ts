@@ -71,13 +71,20 @@ export function generateCampusConfig(config: ForkConfig): string {
 export const campusSite = {
   url: ${JSON.stringify(config.siteUrl)},
   name: "Room TBA",
+  ogSiteName: "Room TBA",
+  ogLocale: "en_PH",
   title: ${JSON.stringify(`Room TBA | Find Rooms and Buildings at ${config.name}`)},
   description:
     ${JSON.stringify(`Room TBA helps ${config.name} students find rooms, buildings, and classes across campus.`)},
+  ogImageAlt: ${JSON.stringify(`Room TBA campus map and schedule preview for ${config.name}`)},
 } as const;
 
 export const campusMap: {
   maxBounds: [[number, number], [number, number]];
+  /** How far the map may pan. Omit to allow about 1° around maxBounds. */
+  regionBounds?: [[number, number], [number, number]];
+  /** Area a category chip frames. Omit to use maxBounds. */
+  coreBounds?: [[number, number], [number, number]];
   defaultCamera: {
     center: [number, number];
     zoom: number;
@@ -149,8 +156,11 @@ export const campusCommunity = {
   // TODO(fork): point these at your own community (fork:check will not flag
   // placeholders — review them yourself).
   orgUrl: ${JSON.stringify(config.siteUrl)},
+  gradesimUrl: "",
   githubUrl: "https://github.com/your-org/your-fork",
   discordUrl: "",
+  facebookUrl: "",
+  instagramUrl: "",
   osaOrganizationsUrl: "",
   /** Messenger group chat invites (targets for redirect workers). */
   messengerContributeTarget: "",

@@ -432,7 +432,7 @@
     border: 1px solid var(--map-chrome-border, var(--theme-border-strong, hsl(5 10% 68%)));
     border-bottom: none;
     /* Grounded: round only the top; flush to the screen bottom edge. */
-    border-radius: 1.25rem 1.25rem 0 0;
+    border-radius: 1.5rem 1.5rem 0 0;
     background: var(--theme-surface, #fff);
     /* An upward shadow so the sheet's top edge reads as a surface lifted over
        the map, not a line cut through it. */
@@ -538,12 +538,12 @@
     overscroll-behavior: contain;
     padding: 0
       max(
-        var(--map-search-inline-pad, 0.625rem),
+        var(--map-search-inline-pad, 1rem),
         env(safe-area-inset-right, 0px)
       )
       max(1rem, env(safe-area-inset-bottom, 0px))
       max(
-        var(--map-search-inline-pad, 0.625rem),
+        var(--map-search-inline-pad, 1rem),
         env(safe-area-inset-left, 0px)
       );
     -webkit-overflow-scrolling: touch;

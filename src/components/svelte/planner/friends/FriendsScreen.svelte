@@ -5,7 +5,7 @@
 </script>
 
 <section
-  class="planner-screen friends-screen pointer-events-auto flex min-h-0 min-w-0 flex-1 flex-col self-stretch overflow-hidden bg-card text-ink"
+  class="planner-screen friends-screen pointer-events-auto flex min-h-0 min-w-0 flex-1 flex-col self-stretch overflow-hidden bg-[var(--theme-page)] text-ink"
   aria-label="Friends schedule"
 >
   {#if friendsStore.openCode}

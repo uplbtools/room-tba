@@ -76,35 +76,83 @@ export async function syncCampusDirectoryForOffline(options?: {
       getPlaces(placeCheck),
     ]);
 
-    report({
-      phase: "entities",
-      step: 1,
-      totalSteps: 4,
-      label: "Syncing campus entities…",
-    });
+    const entityTasks: Array<{ label: string; run: () => Promise<void> }> = [
+      {
+        label: "Syncing buildings…",
+        run: () =>
+          syncBuildings(
+            buildingCheck,
+            buildingLoad.rows,
+            buildingLoad.source === "remote",
+          ),
+      },
+      {
+        label: "Syncing colleges…",
+        run: () =>
+          syncColleges(
+            collegeCheck,
+            collegeLoad.rows,
+            collegeLoad.source === "remote",
+          ),
+      },
+      {
+        label: "Syncing divisions…",
+        run: () =>
+          syncDivisions(
+            divisionCheck,
+            divisionLoad.rows,
+            divisionLoad.source === "remote",
+          ),
+      },
+      {
+        label: "Syncing dorms…",
+        run: () =>
+          syncDorms(dormCheck, dormLoad.rows, dormLoad.source === "remote"),
+      },
+      {
+        label: "Syncing organizations…",
+        run: () =>
+          syncOrganizations(
+            organizationCheck,
+            organizationLoad.rows,
+            organizationLoad.source === "remote",
+          ),
+      },
+      {
+        label: "Syncing campus places…",
+        run: () =>
+          syncPlaces(placeCheck, placeLoad.rows, placeLoad.source === "remote"),
+      },
+    ];
 
-    await syncBuildings(
-      buildingCheck,
-      buildingLoad.rows,
-      buildingLoad.source === "remote",
-    );
-    await syncColleges(
-      collegeCheck,
-      collegeLoad.rows,
-      collegeLoad.source === "remote",
-    );
-    await syncDivisions(
-      divisionCheck,
-      divisionLoad.rows,
-      divisionLoad.source === "remote",
-    );
-    await syncDorms(dormCheck, dormLoad.rows, dormLoad.source === "remote");
-    await syncOrganizations(
-      organizationCheck,
-      organizationLoad.rows,
-      organizationLoad.source === "remote",
-    );
-    await syncPlaces(placeCheck, placeLoad.rows, placeLoad.source === "remote");
+    const ENTITY_TIMEOUT_MS = 20_000;
+    for (const task of entityTasks) {
+      report({
+        phase: "entities",
+        step: 1,
+        totalSteps: 4,
+        label: task.label,
+      });
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        await Promise.race([
+          task.run(),
+          new Promise<never>((_, reject) => {
+            timer = setTimeout(
+              () =>
+                reject(
+                  new Error(
+                    "Campus directory download timed out. Please try again.",
+                  ),
+                ),
+              ENTITY_TIMEOUT_MS,
+            );
+          }),
+        ]);
+      } finally {
+        clearTimeout(timer);
+      }
+    }
 
     const roomTargets: Array<{
       kind: "building" | "college" | "division";

@@ -53,7 +53,11 @@
 
 	let searchInput = $state<HTMLInputElement | null>(null);
 	let listEl = $state<HTMLDivElement | null>(null);
-	let query = $state('');
+	let query = $state(
+		typeof window !== 'undefined'
+			? (new URLSearchParams(window.location.search).get('q')?.trim() ?? '')
+			: ''
+	);
 	let courseCode = $state('');
 	let courseRows = $state<ClassMapValue[]>([]);
 	let courseLoading = $state(false);
@@ -374,10 +378,14 @@
 
 	onMount(() => {
 		let disposed = false;
-		const linkedCourse = new URLSearchParams(location.search).get('course');
+		const params = new URLSearchParams(location.search);
+		const linkedCourse = params.get('course');
+		const initialQuery = params.get('q')?.trim();
 		if (linkedCourse?.trim()) {
 			searchCourse(linkedCourse);
 			pendingAutoExpand = true;
+		} else if (initialQuery) {
+			searchCourse(initialQuery);
 		}
 		void (async () => {
 			try {

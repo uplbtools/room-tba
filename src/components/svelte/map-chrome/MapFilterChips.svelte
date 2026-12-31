@@ -9,7 +9,6 @@
   import ChevronRight from "@lucide/svelte/icons/chevron-right";
   import BookText from "@lucide/svelte/icons/book-text";
   import GraduationCap from "@lucide/svelte/icons/graduation-cap";
-  import MapPin from "@lucide/svelte/icons/map-pin";
   import Phone from "@lucide/svelte/icons/phone";
   import University from "@lucide/svelte/icons/university";
   import Users from "@lucide/svelte/icons/users";
@@ -26,12 +25,6 @@
     sidePanelStore,
   } from "@lib/store.svelte";
 
-  import classBuildingsIcon from "../../../assets/icons/class-buildings.svg?url";
-  import dormsIcon from "../../../assets/icons/dorms.svg?url";
-  import unitsOfficesIcon from "../../../assets/icons/units-offices.svg?url";
-  import jeepneyIcon from "../../../assets/icons/jeepney.svg?url";
-  import storeIcon from "../../../assets/icons/store.svg?url";
-  import eventIcon from "../../../assets/icons/event.svg?url";
 
   /** Top-row chips from the map chrome design. The row is full (AGENTS.md:
    * past ~5 chips it clips), so Colleges, Student orgs, Classes and Emergency
@@ -46,20 +39,20 @@
   // row: where class is, where people live, where to eat or shop, how to get
   // there. A phone shows the first three or four without scrolling.
   const chips: Chip[] = [
-    { id: "buildings", label: "Class Buildings", iconUrl: classBuildingsIcon },
-    { id: "dorms", label: "Dorms", iconUrl: dormsIcon },
-    { id: "services", label: "Food & stores", iconUrl: storeIcon },
+    { id: "buildings", label: "Class Buildings", iconUrl: "/ui/building.svg" },
+    { id: "dorms", label: "Dorms", iconUrl: "/ui/dorm.svg" },
+    { id: "services", label: "Food & stores", iconUrl: "/ui/store.svg" },
     ...(campusTransit.enabled
       ? [
           {
             id: "jeepney" as const,
             label: campusTransit.label,
-            iconUrl: jeepneyIcon,
+            iconUrl: "/ui/jeepney.svg",
           },
         ]
       : []),
-    { id: "events", label: "Events", iconUrl: eventIcon },
-    { id: "landmarks", label: "Landmarks", LucideIcon: MapPin },
+    { id: "events", label: "Events", iconUrl: "/ui/event.svg" },
+    { id: "landmarks", label: "Landmarks", iconUrl: "/ui/landmark.svg" },
   ];
 
   /** Useful, but rarely the first thing anyone looks for. */
@@ -68,7 +61,7 @@
     { id: "organizations", label: "Student orgs", LucideIcon: Users },
     { id: "classes", label: "Classes", LucideIcon: BookText },
     { id: "divisions", label: "Divisions", LucideIcon: GraduationCap },
-    { id: "offices", label: "Units and offices", iconUrl: unitsOfficesIcon },
+    { id: "offices", label: "Units and offices", iconUrl: "/ui/office.svg" },
     { id: "emergency", label: "Emergency", LucideIcon: Phone },
   ];
 
@@ -249,14 +242,7 @@
       <chip.LucideIcon size={16} />
     </span>
   {:else}
-    <img
-      src={chip.iconUrl}
-      alt=""
-      width="16"
-      height="16"
-      class="map-filter-chips__icon"
-      decoding="async"
-    />
+    <span class="map-filter-chips__icon custom-icon" aria-hidden="true" style:--icon={`url("${chip.iconUrl}")`}></span>
   {/if}
 {/snippet}
 
@@ -490,13 +476,6 @@
     height: 1rem;
   }
 
-  /* The chip SVGs are drawn in a fixed dark ink (#4a3d40), which vanishes on
-     the dark surface (the outline jeepney most of all). Flip them to a light
-     ink, keeping their cut-outs. */
-  :global(:root[data-theme="dark"]) img.map-filter-chips__icon {
-    filter: invert(0.9) hue-rotate(180deg);
-  }
-
   .map-filter-chips__icon :global(svg) {
     width: 1rem;
     height: 1rem;
@@ -518,4 +497,11 @@
     box-shadow: var(--shadow-search, 0 1px 3.5px rgb(58 58 71 / 0.2));
     cursor: pointer;
   }
+
+  .map-filter-chips__chip, .map-filter-chips__more { border-radius:0.75rem; font-size:0.875rem; min-height:2.25rem; padding-inline:0.875rem; }
+  @media(max-width:48rem) {
+    .map-filter-chips { --map-chip-height:2.75rem; }
+  }
+
+  .map-filter-chips__icon.custom-icon { width:1.25rem; height:1.25rem; background:currentColor; mask:var(--icon) center/contain no-repeat; }
 </style>

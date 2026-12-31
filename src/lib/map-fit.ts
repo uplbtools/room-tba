@@ -87,9 +87,18 @@ export function measureVisibleMapPadding(
       padding.bottom = Math.max(gap, frame.bottom - sheetTop + gap);
     }
   } else if (leftPanelWidth > 0) {
-    padding.left = leftPanelWidth + gap;
+    // Keep desktop left padding within 42% of the map frame so medium viewports
+    // (e.g. 769px-1000px) do not crush fitBounds into a thin strip and zoom out.
+    padding.left = Math.min(
+      leftPanelWidth + gap,
+      Math.floor(frame.width * 0.42),
+    );
   }
   // Never ask for more padding than the map has room for.
+  const maxTop = Math.floor(frame.height * 0.3);
+  if (padding.top > maxTop) {
+    padding.top = Math.max(gap, maxTop);
+  }
   const spareH = frame.height - padding.top - padding.bottom;
   if (spareH < 80) {
     const scale =

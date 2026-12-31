@@ -1,10 +1,12 @@
 <script lang="ts">
-  import CornerRightUp from "@lucide/svelte/icons/corner-right-up";
+  import DesignIcon from "@ui/DesignIcon.svelte";
+
   import Plus from "@lucide/svelte/icons/plus";
   import MapChromeActionChip from "@ui/map-chrome/MapChromeActionChip.svelte";
   import { directionsStore, locationStore } from "@lib/store.svelte";
 
   type Props = {
+    onstart?: () => void;
     lat: number;
     lon: number;
     destinationLabel?: string;
@@ -15,6 +17,7 @@
   };
 
   let {
+    onstart,
     lat,
     lon,
     destinationLabel,
@@ -49,6 +52,7 @@
       return;
     }
 
+    onstart?.();
     locationStore.requestLocation();
     // Multi-modal directionsStore owns the session. Do not also set
     // locationStore.destination — that feeds the legacy OSRM polyline, which
@@ -70,7 +74,7 @@
   {#if addingStop}
     <Plus size={14} aria-hidden="true" />
   {:else}
-    <CornerRightUp size={14} aria-hidden="true" />
+    <DesignIcon name="directions" />
   {/if}
   {chipLabel}
 </MapChromeActionChip>

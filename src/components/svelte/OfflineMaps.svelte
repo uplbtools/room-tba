@@ -499,4 +499,12 @@
     flex-wrap: wrap;
     gap: 0.5rem;
   }
+
+  .offline-maps--inline .offline-category {
+    padding:1.25rem; margin:1rem 0; border:0; border-radius:1.5rem;
+    background:var(--theme-surface); box-shadow:var(--shadow-card);
+  }
+  .offline-maps--inline .offline-category__title { font-size:1rem; font-weight:600; }
+  .offline-maps--inline .offline-btn { border-radius:1rem; min-height:2.75rem; font-size:0.875rem; }
+
 </style>

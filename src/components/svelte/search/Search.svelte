@@ -1,4 +1,5 @@
 <script lang="ts">
+  import DesignIcon from "@ui/DesignIcon.svelte";
   import { onMount } from "svelte";
   import { debounce } from "es-toolkit";
   import { fade } from "svelte/transition";
@@ -30,7 +31,7 @@
   import { trackOverlay } from "@lib/track-overlay.svelte";
   import { dropdownFadeIn, dropdownFadeOut } from "@lib/motion";
   import { MediaQuery } from "svelte/reactivity";
-  import SearchIcon from "@lucide/svelte/icons/search";
+
   import MapPinPlus from "@lucide/svelte/icons/map-pin-plus";
   import CornerUpRight from "@lucide/svelte/icons/corner-up-right";
   import ArrowLeft from "@lucide/svelte/icons/arrow-left";
@@ -56,8 +57,14 @@
 
   onMount(() => {
     const unregisterFocus = registerSearchFocus(() => {
-      searchElement?.focus();
-      searchElement?.select();
+      const apply = () => {
+        searchFocused = true;
+        searchElement?.focus();
+        searchElement?.select();
+      };
+      apply();
+      // Re-assert after modal focus-trap teardown restores focus to the trigger.
+      requestAnimationFrame(() => requestAnimationFrame(apply));
     });
     const unregisterDismiss = registerEphemeralOverlayDismisser(() => {
       searchFocused = false;
@@ -312,7 +319,7 @@
                 class:search-icon--hidden={mobileSearchActive}
                 aria-hidden="true"
               >
-                <SearchIcon size={20} />
+                <DesignIcon name="search" />
               </span>
               <label class="sr-only" for="search">Search campus</label>
               <input
@@ -345,7 +352,7 @@
                 aria-controls="search-suggestions"
                 aria-autocomplete="list"
                 aria-haspopup="listbox"
-                placeholder="ex. Institute of Computer Science"
+                placeholder="Search a room, building or class"
               />
               {#if (draftInput !== "" || queryStore.category !== null) && !sheetOwnsClose}
                 <!-- While typing in the overlay the X clears the text; it used to
@@ -527,7 +534,7 @@
     min-height: 0;
     box-sizing: border-box;
     margin: 0;
-    padding: var(--staging-banner-gap, 0.5rem)
+    padding: max(0.75rem, var(--staging-banner-gap, 0.5rem))
       max(1rem, env(safe-area-inset-right, 0px))
       0.5rem
       max(1rem, env(safe-area-inset-left, 0px));
@@ -640,7 +647,7 @@
     .map-search-chrome--mobile-redesign
     .map-search-chrome__pill
     input::placeholder {
-    color: var(--theme-text-faint, #bcbcc8);
+    color: var(--theme-text-2);
     font-weight: 500;
     opacity: 1;
   }
@@ -723,8 +730,9 @@
        the rail was retired, so they are worth the height. */
     height: 2.75rem;
     padding: 0 0.7rem;
-    border-radius: 999px;
-    font-size: 0.8125rem;
+    border-radius: 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 600;
   }
 
   .search-root.mobile-shell
@@ -1325,7 +1333,7 @@
     .map-search-chrome--redesign
     .map-search-chrome__pill
     input::placeholder {
-    color: var(--theme-text-faint, #bcbcc8);
+    color: var(--theme-text-2);
     font-weight: 600;
     opacity: 1;
   }
@@ -1413,8 +1421,9 @@
     .map-search-chrome--redesign
     :global(.map-filter-chips__chip) {
     height: var(--map-chip-height, 2rem);
-    border-radius: 999px;
-    font-size: 0.8125rem;
+    border-radius: 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 600;
     padding: 0 0.75rem;
   }
 
@@ -1453,6 +1462,32 @@
       :global(.map-filter-chips) {
       flex: 1 1 100%;
       order: 3;
+    }
+  }
+
+  .search-root.mobile-shell .map-search-chrome--mobile-redesign .map-search-chrome__pill {
+    min-height:3.25rem; background:var(--theme-surface); box-shadow:var(--shadow-search); padding-inline:1rem; gap:0.625rem;
+  }
+  .search-root.mobile-shell .map-search-chrome__pill input { font-size:1rem; min-width:0; }
+  .search-root.mobile-shell.search-input-focused .search-shell-main { background:var(--theme-page); }
+
+
+  .search-root.mobile-shell .map-search-chrome--mobile-redesign .map-search-chrome__pill input,
+  .search-root:not(.mobile-shell) .map-search-chrome--redesign .map-search-chrome__pill input {
+    font-size:1rem;
+    font-weight:400;
+  }
+  .map-search-chrome__pill input#search::placeholder { font-weight:400; }
+  @media (min-width: 70rem) {
+    .search-root:not(.mobile-shell) .map-search-chrome--redesign .map-search-chrome__pill-wrap {
+      position:absolute;
+      top:calc(-1 * var(--desktop-top-bar-height));
+      left:10.75rem;
+      z-index:var(--z-side-panel);
+      width:clamp(20rem,28vw,25rem);
+    }
+    .search-root:not(.mobile-shell) .map-search-chrome--redesign .map-search-chrome__bar-row {
+      padding-left:calc(var(--map-search-width) + 2.25rem);
     }
   }
 </style>
