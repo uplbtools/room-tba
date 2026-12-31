@@ -20,6 +20,15 @@ export default defineConfig({
   use: {
     baseURL,
     trace: "on-first-retry",
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: new URL(baseURL).origin,
+          localStorage: [{ name: "rtba-crib-overlay-seen-v1", value: "1" }],
+        },
+      ],
+    },
   },
   projects: [
     { name: "desktop-chrome", use: { ...devices["Desktop Chrome"] } },
