@@ -13,7 +13,9 @@
  */
 
 import type { StyleSpecification } from "maplibre-gl";
+import { syncBasemapPalette } from "@lib/map-basemap-palette";
 import { loadCampusMapStyle } from "@lib/maptiler-key";
+import type { ResolvedTheme } from "@lib/theme";
 
 /** Web Mercator equator length, meters. */
 const EARTH_CIRCUMFERENCE_M = 40_075_016.686;
@@ -35,7 +37,50 @@ export type Basemap = {
   halfWidthMeters: number;
   /** Half-extent north↔south in local meters. */
   halfDepthMeters: number;
+  /** Buildings around the center, to stand up as plain blocks. */
+  neighbors: NeighborBuilding[];
 };
+
+export type NeighborBuilding = {
+  /** Outer ring in meters east (x) and north (y) of the center. */
+  ring: { x: number; y: number }[];
+  heightMeters: number;
+};
+
+/** Said nothing about its height: about two storeys, as most here are. */
+const UNKNOWN_HEIGHT_M = 7;
+
+/** Outer rings of a tile's building, in meters around the center. */
+export function neighborRings(
+  geometry: GeoJSON.Geometry,
+  height: unknown,
+  center: { lat: number; lon: number },
+): NeighborBuilding[] {
+  const polygons =
+    geometry.type === "Polygon"
+      ? [geometry.coordinates]
+      : geometry.type === "MultiPolygon"
+        ? geometry.coordinates
+        : [];
+  const perLat = 111_320;
+  const perLon = perLat * Math.cos((center.lat * Math.PI) / 180);
+  return polygons.flatMap(([outer]) =>
+    outer && outer.length > 3
+      ? [
+          {
+            ring: outer.map(([lon = 0, lat = 0]) => ({
+              x: (lon - center.lon) * perLon,
+              y: (lat - center.lat) * perLat,
+            })),
+            heightMeters:
+              typeof height === "number" && height > 0
+                ? height
+                : UNKNOWN_HEIGHT_M,
+          },
+        ]
+      : [],
+  );
+}
 
 /** The campus style as a flat ground: no labels, POIs, extrusions or terrain. */
 export function groundStyle(style: StyleSpecification): StyleSpecification {
@@ -69,6 +114,7 @@ export async function fetchBasemap(opts: {
   radiusMeters: number;
   /** Image side in pixels; 1536 keeps ~0.2 m/px for a 150 m radius. */
   sizePx?: number;
+  theme: ResolvedTheme;
 }): Promise<Basemap | null> {
   const { centerLat, centerLon, radiusMeters } = opts;
   const size = opts.sizePx ?? 1536;
@@ -111,6 +157,7 @@ export async function fetchBasemap(opts: {
     canvasContextAttributes: { preserveDrawingBuffer: true },
   });
 
+  const palette = syncBasemapPalette(map, () => opts.theme);
   try {
     await new Promise<void>((resolve, reject) => {
       const timer = setTimeout(
@@ -122,6 +169,18 @@ export async function fetchBasemap(opts: {
         resolve();
       });
     });
+    const neighbors = Object.keys(map.getStyle().sources)
+      .filter((id) => map.getSource(id)?.type === "vector")
+      .flatMap((id) =>
+        map
+          .querySourceFeatures(id, { sourceLayer: "building" })
+          .flatMap(({ geometry, properties }) =>
+            neighborRings(geometry, properties.render_height, {
+              lat: centerLat,
+              lon: centerLon,
+            }),
+          ),
+      );
     const canvas = document.createElement("canvas");
     canvas.width = size;
     canvas.height = size;
@@ -132,11 +191,13 @@ export async function fetchBasemap(opts: {
       canvas,
       halfWidthMeters: radiusMeters,
       halfDepthMeters: radiusMeters,
+      neighbors,
     };
   } catch (err) {
     console.warn("Basemap render failed", err);
     return null;
   } finally {
+    palette.stop();
     map.remove();
     container.remove();
   }

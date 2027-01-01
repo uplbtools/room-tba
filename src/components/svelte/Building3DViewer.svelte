@@ -1,8 +1,7 @@
 <script lang="ts">
   import { onMount, untrack } from "svelte";
-  import IconButton from "@ui/IconButton.svelte";
-  import { fade, fly } from "svelte/transition";
-  import { X, Building2, Loader, Pencil, Info } from "@lucide/svelte";
+  import { fade } from "svelte/transition";
+  import { Info } from "@lucide/svelte";
   import BottomSheet from "@ui/BottomSheet.svelte";
   import MapControlsStack, {
     type MapControlsController,
@@ -16,16 +15,32 @@
     getBasemapProvider,
     onBasemapProviderChange,
   } from "@lib/basemap-provider";
-  import { building3DStore, adminAuthStore } from "@lib/store.svelte";
   import {
-    modalContentDismiss,
-    modalContentReveal,
-    overlayFade,
-  } from "@lib/motion";
+    adminAuthStore,
+    building3DStore,
+    queryStore,
+    sidebarStore,
+    termStore,
+  } from "@lib/store.svelte";
+  import { directionsTo } from "@lib/directions-to";
+  import {
+    type BuildingClass,
+    fetchBuildingClasses,
+    firstBuildingRooms,
+  } from "@lib/local/data/utils";
+  import { overlayFade } from "@lib/motion";
+  import { floorName, roomStatus } from "@lib/room-day";
+  import { isDateWithinTerm } from "@lib/term-calendar";
+  import { getResolvedTheme } from "@lib/theme";
+  import DesignIcon from "./DesignIcon.svelte";
+  import Button from "./ui/Button.svelte";
+  import Chip from "./ui/Chip.svelte";
+  import Notice from "./ui/Notice.svelte";
+  import PanelHeader from "./ui/PanelHeader.svelte";
+  import Row from "./ui/Row.svelte";
   import { MediaQuery } from "svelte/reactivity";
   import { getAppData } from "@lib/context";
   import type { RoomData } from "@lib/types";
-  import { firstBuildingRooms } from "@lib/local/data/utils";
   import {
     checkLocalBuildingRoom,
     getSyncKey,
@@ -50,6 +65,7 @@
   } from "@lib/building-3d";
   import {
     inferBuildingPlacements,
+    pointInPolygon,
     type InferredPlacement,
     type RoomPlacementInput,
   } from "@lib/room-placement";
@@ -65,17 +81,22 @@
   const FLOOR_HEIGHT = 3.5;
   /** Gap between storeys so each floor reads as its own band. */
   const FLOOR_GAP = 0.45;
-  const ROOM_COLOR = 0xdc2626;
-  const ROOM_HIGHLIGHT_COLOR = 0xfacc15;
+  // Set once per opening, like the ground that is drawn to match.
+  const dark = getResolvedTheme() === "dark";
+  const ROOM_COLOR = dark ? 0xff8f86 : 0x7b1818;
+  const ROOM_HIGHLIGHT_COLOR = ROOM_COLOR;
   const ROOM_EDIT_COLOR = 0x2563eb;
-  // Brand-tinted storeys (alternating so floors separate) with a maroon
-  // outline, the same #7b1113 the campus map pins use.
-  const FLOOR_COLORS = [0xf1d9d0, 0xe4bcae];
-  const OUTLINE_COLOR = 0x7b1113;
-  /** Storeys above the selected floor fade so its markers stay in view. */
-  const GHOST_OPACITY = 0.14;
-  /** Plain land colour around the ground image, close to the campus style's. */
-  const LAND_COLOR = 0xf5f3ef;
+  /** The building: lit roof, dark walls, and the floor being looked at. */
+  const ROOF_COLOR = dark ? 0xb63a34 : 0x9b2a27;
+  const WALL_COLOR = dark ? 0x3d100e : 0x4d1212;
+  const OPEN_FLOOR_COLOR = dark ? 0x5e1714 : 0xfdefee;
+  const OPEN_WALL_COLOR = dark ? 0x4a1210 : 0xdcc4c2;
+  const LINE_COLOR = dark ? 0xff8f86 : 0xffffff;
+  const OPEN_LINE_COLOR = dark ? 0xff8f86 : 0x7b1818;
+  const NEIGHBOR_ROOF_COLOR = dark ? 0x46403d : 0xe6e0da;
+  const NEIGHBOR_WALL_COLOR = dark ? 0x2f2a28 : 0xc8c0b6;
+  /** Ground past the basemap's edge, near the campus style's land. */
+  const LAND_COLOR = dark ? 0x211c1a : 0xf3f5f1;
   const FOV_DEG = 45;
   /**
    * Camera tilt, MapLibre-style (degrees from straight down). Past ~50° the
@@ -84,7 +105,7 @@
   const DEFAULT_PITCH_DEG = 45;
   const MAX_PITCH_DEG = 50;
   /** Share of the visible map the building fills when framed. */
-  const FIT_FILL = 1.15;
+  const FIT_FILL = 0.95;
 
   type RoomPositionPatchResponse = {
     success?: boolean;
@@ -96,12 +117,12 @@
   type RoomPositionDraft = { floor: number; x: number; y: number };
 
   let viewerFrameEl: HTMLDivElement | null = $state(null);
-  let headingEl: HTMLHeadingElement | null = $state(null);
   let stageEl: HTMLDivElement | null = $state(null);
-  let headerH = $state(0);
   let sheetSnap = $state<BottomSheetSnap>("peek");
   /** Stage pixels hidden behind the mobile sheet (MapLibre `padding.bottom`). */
   let padBottom = $state(0);
+  /** Stage pixels beside the building that the card covers, on wider screens. */
+  let padLeft = 0;
   let attributionOpen = $state(false);
   // Credit whoever served the ground tiles, as the campus map does (#885).
   let basemapProvider = $state(getBasemapProvider());
@@ -232,15 +253,38 @@
 
   let polygon: LocalPolygonData | null = $state(null);
 
-  const floorOptions = $derived.by(() => {
-    const opts: Array<{ value: number | "all"; label: string }> = [
-      { value: "all", label: "All floors" },
-    ];
-    for (let f = totalFloors; f >= 1; f--) {
-      opts.push({ value: f, label: `Floor ${f}` });
-    }
-    return opts;
+  const ordinal = (floor: number) =>
+    `${floor}${{ 1: "st", 2: "nd", 3: "rd" }[floor] ?? "th"}`;
+
+  // Which class is on, as on the building's own page.
+  let classes = $state.raw<BuildingClass[] | null>(null);
+  const now = new Date();
+  $effect(() => {
+    const id = buildingMeta?.id;
+    const termId = termStore.activeTermId;
+    if (id == null) return;
+    let live = true;
+    void fetchBuildingClasses(id, termId ?? undefined).then((rows) => {
+      if (live) classes = rows;
+    });
+    return () => {
+      live = false;
+    };
   });
+  const inSession = $derived(
+    termStore.activeTerm !== null &&
+      termStore.activeTerm !== undefined &&
+      isDateWithinTerm(termStore.activeTerm, now),
+  );
+  /** "No class until 1:00 PM", or null while nothing is known. */
+  function statusOf(code: string) {
+    const room = buildingRooms.find((row) => row.code === code);
+    if (!room || !classes?.length || !inSession) return null;
+    return roomStatus(
+      classes.filter((row) => row.roomId === room.id),
+      now,
+    ).title;
+  }
 
   const visibleRooms = $derived.by(() => {
     if (selectedFloor === "all") return placements;
@@ -251,6 +295,34 @@
 
   function close() {
     building3DStore.close();
+  }
+
+  // Today, Planner and You open over the map, not over this view of it.
+  const openedScreen = sidebarStore.opened;
+  $effect(() => {
+    if (sidebarStore.opened !== openedScreen) close();
+  });
+
+  function openRoom(code: string) {
+    close();
+    queryStore.updateQuery({ type: "result", category: "room", value: code });
+    queryStore.inputValue = code;
+  }
+
+  function directionsToRoom(code: string) {
+    if (!buildingMeta) return;
+    close();
+    void directionsTo({
+      lat: buildingMeta.lat,
+      lng: buildingMeta.lon,
+      label: code,
+      roomCode: code,
+    });
+  }
+
+  function toggleRoom(code: string, floor: number) {
+    activeRoomCode = activeRoomCode === code ? null : code;
+    if (activeRoomCode) selectedFloor = floor;
   }
 
   function handleKeydown(e: KeyboardEvent) {
@@ -265,7 +337,7 @@
     if (!viewerFrameEl) return;
     return trapFocus(viewerFrameEl, {
       onEscape: close,
-      initialFocus: headingEl,
+      initialFocus: viewerFrameEl,
     });
   });
 
@@ -359,12 +431,8 @@
       totalFloors = floors;
 
       footprintNote = footprintApproximate
-        ? `The floor count is estimated from the room codes (${floors}).`
-        : footprint.levels
-          ? `OpenStreetMap lists ${footprint.levels} floors for this building.`
-          : footprint.heightMeters
-            ? `The floor count is estimated from OSM height (~${footprint.heightMeters.toFixed(0)} m).`
-            : null;
+        ? null
+        : `${floors} ${floors === 1 ? "floor" : "floors"}${footprint.levels ? "" : ", counted from room codes"}. The shape comes from OpenStreetMap.`;
 
       // === Scene setup ===
       three = THREE;
@@ -440,6 +508,13 @@
       apron.position.y = -0.05;
       scene.add(apron);
 
+      const neighborMaterials = [NEIGHBOR_ROOF_COLOR, NEIGHBOR_WALL_COLOR].map(
+        (color) => new THREE.MeshBasicMaterial({ color }),
+      );
+      disposers.push(() => {
+        for (const material of neighborMaterials) material.dispose();
+      });
+
       // Asynchronously upgrade the ground with an OSM-based street map. We
       // don't await this — the viewer should be usable while tiles are loading.
       // CRITICAL: center on the *polygon's* centroid (not on whatever lat/lon
@@ -451,6 +526,7 @@
         centerLat: localPoly.centerLat,
         centerLon: localPoly.centerLon,
         radiusMeters: groundHalf,
+        theme: dark ? "dark" : "light",
       })
         .then((basemap) => {
           if (!basemap || !scene) return;
@@ -472,6 +548,19 @@
           groundMat.color.setHex(0xffffff);
           groundMat.map = basemapTexture;
           groundMat.needsUpdate = true;
+          for (const neighbor of basemap.neighbors) {
+            if (touchesBuilding(neighbor.ring, localPoly.points)) continue;
+            const outline = new THREE.Shape(
+              neighbor.ring.map(({ x, y }) => new THREE.Vector2(x, y)),
+            );
+            const geometry = new THREE.ExtrudeGeometry(outline, {
+              depth: neighbor.heightMeters,
+              bevelEnabled: false,
+            });
+            geometry.rotateX(-Math.PI / 2);
+            scene.add(new THREE.Mesh(geometry, neighborMaterials));
+            disposers.push(() => geometry.dispose());
+          }
         })
         .catch((err) => {
           console.warn("Basemap load failed", err);
@@ -495,12 +584,6 @@
       // so "All floors" reads as stacked floors instead of one see-through
       // box. Markers draw over the blocks (depthTest off), so solid walls never
       // hide a room.
-      // The footprint corner nearest the default (south-east) camera: floor
-      // badges sit on the building's own edge instead of floating in the
-      // bounding-box corner, which can be metres off an L-shaped footprint.
-      const corner = pts.reduce((best, p) =>
-        p.x - p.y > best.x - best.y ? p : best,
-      );
       const blockGeom = new THREE.ExtrudeGeometry(shape, {
         depth: FLOOR_HEIGHT - FLOOR_GAP,
         bevelEnabled: false,
@@ -513,22 +596,23 @@
       for (let f = 1; f <= floors; f++) {
         const block = new THREE.Mesh(
           blockGeom,
-          new THREE.MeshStandardMaterial({
-            color: FLOOR_COLORS[(f - 1) % FLOOR_COLORS.length],
-            roughness: 0.85,
-            transparent: true,
-            opacity: 1,
-            // Pushed back a hair so the outline wins the depth test.
-            polygonOffset: true,
-            polygonOffsetFactor: 1,
-            polygonOffsetUnits: 1,
-          }),
+          // Top and walls; flat colors, like the rest of the map.
+          [ROOF_COLOR, WALL_COLOR].map(
+            (color) =>
+              new THREE.MeshBasicMaterial({
+                color,
+                // Pushed back a hair so the outline wins the depth test.
+                polygonOffset: true,
+                polygonOffsetFactor: 1,
+                polygonOffsetUnits: 1,
+              }),
+          ),
         );
         block.position.y = (f - 1) * FLOOR_HEIGHT;
         const outline = new THREE.LineSegments(
           outlineGeom,
           new THREE.LineBasicMaterial({
-            color: OUTLINE_COLOR,
+            color: LINE_COLOR,
             transparent: true,
             opacity: 0.9,
           }),
@@ -539,29 +623,6 @@
         group.add(block);
         group.add(outline);
 
-        const labelEl = document.createElement("div");
-        labelEl.className = "viewer-floor-label";
-        labelEl.textContent = `F${f}`;
-        const labelObj = new CSS2DMod.CSS2DObject(labelEl);
-        labelObj.position.set(
-          corner.x,
-          (f - 1) * FLOOR_HEIGHT + (FLOOR_HEIGHT - FLOOR_GAP) / 2,
-          -corner.y,
-        );
-        // Alternate sides of the corner so stacked storeys' badges sit side
-        // by side instead of on top of each other.
-        labelObj.center.set(f % 2 === 1 ? 1.2 : -0.2, 0.5);
-        labelObj.userData.floor = f;
-        group.add(labelObj);
-        cssLabels.push({
-          obj: labelObj,
-          el: labelEl,
-          priority: 0,
-          code: null,
-          w: 0,
-          h: 0,
-        });
-
         scene.add(group);
         floorGroups.push({ floor: f, group, block, outline });
       }
@@ -569,17 +630,14 @@
       // === Room markers ===
       // Sized to the building so they stay visible once the whole footprint
       // is framed (a fixed 0.55 m pin was a few pixels on a big building).
-      const markerR = Math.min(1.6, Math.max(0.55, radius * 0.014));
+      const markerR = Math.min(1.6, Math.max(0.45, radius * 0.009));
       roomMeshes = [];
       const stableRooms = placements;
       for (const placement of stableRooms) {
         const cyl = new THREE.Mesh(
-          new THREE.CylinderGeometry(markerR, markerR, 1.4, 16),
-          new THREE.MeshStandardMaterial({
+          new THREE.CylinderGeometry(markerR, markerR, 0.4, 24),
+          new THREE.MeshBasicMaterial({
             color: ROOM_COLOR,
-            emissive: 0x1a0606,
-            roughness: 0.45,
-            metalness: 0.05,
             depthTest: false,
             // The storeys sit in the transparent pass (their opacity fades);
             // markers must too, or the blocks paint over them.
@@ -601,16 +659,9 @@
         cyl.receiveShadow = false;
         scene.add(cyl);
 
-        // The floor chip lives inside the label so it can never drift away
-        // from the room it belongs to.
         const labelEl = document.createElement("div");
         labelEl.className = "viewer-room-label";
-        const codeEl = document.createElement("span");
-        codeEl.textContent = placement.code;
-        const floorEl = document.createElement("span");
-        floorEl.className = "viewer-room-label-floor";
-        floorEl.textContent = `F${placement.floor}`;
-        labelEl.append(codeEl, floorEl);
+        labelEl.textContent = placement.code;
         const labelObj = new CSS2DMod.CSS2DObject(labelEl);
         labelObj.position.set(0, 0.9, 0);
         // Bottom-centre on the marker: the chip sits just above its pin
@@ -709,10 +760,7 @@
           const code = hit.userData.roomCode as string | undefined;
           const floor = hit.userData.floor as number | undefined;
           if (code) {
-            activeRoomCode = activeRoomCode === code ? null : code;
-            if (activeRoomCode && floor) {
-              selectedFloor = floor;
-            }
+            toggleRoom(code, floor ?? 1);
           }
         } else {
           activeRoomCode = null;
@@ -751,7 +799,9 @@
         if (basemapTexture) basemapTexture.dispose();
         for (const fg of floorGroups) {
             // Geometry is shared across storeys and disposed above.
-          fg.group.traverse((obj: any) => obj.material?.dispose());
+          fg.group.traverse((obj: any) => {
+            for (const material of [obj.material].flat()) material?.dispose();
+          });
         }
         renderer.dispose();
       });
@@ -807,10 +857,6 @@
         if (roomPlacement) {
           selectedFloor = roomPlacement.floor;
         }
-      } else if (placements.length > 0) {
-        // Open on the lowest floor that has rooms, so the map labels exactly
-        // the rooms the list shows. "All floors" is one tap away.
-        selectedFloor = Math.min(...placements.map((p) => p.floor));
       }
       if (building3DStore.initialEditMode && adminAuthStore.canPublish) {
         editMode = true;
@@ -852,21 +898,22 @@
         entry.code !== null &&
         (entry.code === activeRoomCode || entry.code === hoveredRoomCode);
       entry.el.classList.toggle("is-active", entry.code === activeRoomCode);
-      // A single floor shows its own badge only; room chips carry the rest.
-      const hidden =
-        entry.code === null
-          ? selectedFloor !== "all" && entry.obj.userData.floor !== selectedFloor
-          : !isRoomLabelShown({
-              floor: entry.obj.parent?.userData.floor ?? 0,
-              selectedFloor,
-              focused,
-            });
-      if (hidden) {
+      // A chip sits above its dot; the chosen room's name hangs under its pin.
+      entry.obj.center.y = entry.code === activeRoomCode ? 0 : 1;
+      // With a room chosen its pin is the only name, over plain dots.
+      if (
+        !isRoomLabelShown({
+          floor: entry.obj.parent?.userData.floor ?? 0,
+          selectedFloor,
+          focused,
+        }) ||
+        (activeRoomCode !== null && !focused)
+      ) {
         entry.el.style.display = "none";
         continue;
       }
-      // Text never changes, so one layout read per label is enough.
-      if (entry.w === 0) {
+      // Its text never changes, but the chosen room's label is a pin.
+      if (entry.w === 0 || entry.code === activeRoomCode) {
         entry.w = entry.el.offsetWidth;
         entry.h = entry.el.offsetHeight;
       }
@@ -896,6 +943,17 @@
     }
   }
 
+  /** Tiles carry this building too; only the others stand as grey blocks. */
+  function touchesBuilding(
+    ring: { x: number; y: number }[],
+    own: { x: number; y: number }[],
+  ) {
+    return (
+      ring.some((point) => pointInPolygon(point, own)) ||
+      own.some((point) => pointInPolygon(point, ring))
+    );
+  }
+
   const LABEL_GAP_PX = 6;
 
   /**
@@ -919,11 +977,14 @@
           ),
         )
       : 0;
+    const card = viewerFrameEl?.querySelector<HTMLElement>(".card");
+    padLeft = card ? card.offsetLeft + card.offsetWidth : 0;
     if (!camera || !canvasContainer) return;
     const w = canvasContainer.clientWidth;
     const h = canvasContainer.clientHeight;
     if (w === 0 || h === 0) return;
-    if (padBottom > 0) camera.setViewOffset(w, h, 0, padBottom / 2, w, h);
+    if (padBottom > 0 || padLeft > 0)
+      camera.setViewOffset(w, h, -padLeft / 2, padBottom / 2, w, h);
     else camera.clearViewOffset();
     camera.updateProjectionMatrix();
     if (!userMovedCamera && !cameraTween) frameBuilding(false);
@@ -937,7 +998,7 @@
       radius:
         0.5 * Math.hypot(polygon.widthMeters, polygon.depthMeters, height),
       fovDeg: FOV_DEG,
-      width: canvasContainer.clientWidth,
+      width: canvasContainer.clientWidth - padLeft,
       height: canvasContainer.clientHeight,
       padBottom,
       fill: FIT_FILL,
@@ -1062,24 +1123,25 @@
     // rooms follow the filter.
     const selected = selectedFloor;
     const dirtyMap = dirty;
+    // The blocks and dots exist once it has loaded.
+    void loading;
     untrack(() => {
       for (const rm of roomMeshes) {
         const effectiveFloor =
           dirtyMap.get(rm.placement.code)?.floor ?? rm.placement.floor;
-        const visible = selected === "all" || effectiveFloor === selected;
+        // From outside there are no rooms to see yet.
+        const visible = effectiveFloor === selected;
         rm.mesh.visible = visible;
-        // "All floors" draws every marker through the storeys above it;
-        // dim the buried ones so the roof doesn't read as one floor.
-        rm.mesh.material.opacity =
-          selected === "all" && effectiveFloor < totalFloors ? 0.45 : 1;
       }
-      // Storeys above the selected floor fade to a ghost so its markers and
-      // labels sit in clear view; the rest stay solid.
+      // The open floor lies clear: what is above it lifts away, what is
+      // below stays as dark storeys.
       for (const fg of floorGroups) {
-        const ghost = selected !== "all" && fg.floor > selected;
-        fg.block.material.opacity = ghost ? GHOST_OPACITY : 1;
-        fg.block.material.depthWrite = !ghost;
-        fg.outline.material.opacity = ghost ? 0.25 : 0.9;
+        const open = fg.floor === selected;
+        fg.group.visible = selected === "all" || fg.floor <= selected;
+        const [roof, wall] = fg.block.material;
+        roof.color.setHex(open ? OPEN_FLOOR_COLOR : ROOF_COLOR);
+        wall.color.setHex(open ? OPEN_WALL_COLOR : WALL_COLOR);
+        fg.outline.material.color.setHex(open ? OPEN_LINE_COLOR : LINE_COLOR);
       }
     });
   });
@@ -1465,6 +1527,18 @@
     };
   });
 
+  const roomsHere = $derived(
+    activeRoomMeta
+      ? [floorName(activeRoomFloor), name].filter(Boolean).join(", ")
+      : selectedFloor === "all"
+        ? footprintApproximate || footprintUncertain
+          ? "3D view"
+          : mobile.current
+            ? "3D view. Drag to turn, pinch to zoom"
+            : "3D view. Drag to turn, scroll to zoom"
+        : `${floorName(selectedFloor)}, ${visibleRooms.length} ${visibleRooms.length === 1 ? "room" : "rooms"}`,
+  );
+
   const activeRoomMeta = $derived(
     activeRoomCode
       ? (buildingRooms.find((r) => r.code === activeRoomCode) ?? null)
@@ -1482,1090 +1556,512 @@
   });
 </script>
 
+{#snippet panel()}
+  <PanelHeader
+    title={activeRoomMeta?.code ?? name}
+    detail={roomsHere}
+    onback={activeRoomMeta
+      ? () => (activeRoomCode = null)
+      : mobile.current
+        ? undefined
+        : close}
+    onclose={close}
+  />
+  {#if activeRoomMeta}
+    {@const status = statusOf(activeRoomMeta.code)}
+    <ul>
+      {#if status}
+        <Row title={status}>
+          {#snippet icon()}<DesignIcon name="clock" size={22} />{/snippet}
+        </Row>
+      {/if}
+      {#if activeRoomMeta.divisionName || activeRoomMeta.collegeName}
+        <Row
+          title={activeRoomMeta.divisionName ?? activeRoomMeta.collegeName ?? ""}
+          detail={activeRoomMeta.divisionName
+            ? (activeRoomMeta.collegeName ?? undefined)
+            : undefined}
+        >
+          {#snippet icon()}<DesignIcon name="office" size={22} />{/snippet}
+        </Row>
+      {/if}
+    </ul>
+    <div class="pair">
+      <Button onclick={() => openRoom(activeRoomMeta.code)}>
+        {#snippet icon()}<DesignIcon name="class" />{/snippet}
+        Open room
+      </Button>
+      <Button
+        kind="secondary"
+        onclick={() => directionsToRoom(activeRoomMeta.code)}
+      >
+        {#snippet icon()}<DesignIcon name="directions" />{/snippet}
+        Directions
+      </Button>
+    </div>
+  {:else if errorMsg}
+    <Notice icon="info" title={errorMsg} />
+  {:else if loading}
+    <p role="status">Loading the building’s shape…</p>
+  {:else}
+    {#if selectedFloor === "all" && (footprintApproximate || footprintUncertain)}
+      <Notice
+        icon="info"
+        title={footprintApproximate
+          ? "This isn’t the real shape yet"
+          : "This may be the building next to it"}
+        detail={footprintApproximate
+          ? "OpenStreetMap doesn’t have this building, so we show a plain box."
+          : `The closest shape in OpenStreetMap${footprintOsmName ? ` is “${footprintOsmName}” and` : ""} doesn’t cover this building’s spot.`}
+      />
+    {:else if selectedFloor === "all" && placements.length > 0}
+      <p class="ask">Pick a floor to see its rooms</p>
+    {/if}
+    <div class="floors" role="group" aria-label="Floor">
+      <Chip
+        active={selectedFloor === "all"}
+        onclick={() => (selectedFloor = "all")}
+      >
+        Whole building
+      </Chip>
+      {#each Array.from({ length: totalFloors }, (_, i) => i + 1) as floor (floor)}
+        <Chip
+          active={selectedFloor === floor}
+          aria-label={`${ordinal(floor)} floor`}
+          onclick={() => (selectedFloor = floor)}
+        >
+          {ordinal(floor)}
+        </Chip>
+      {/each}
+    </div>
+    {#if selectedFloor === "all" && (footprintApproximate || footprintUncertain) && buildingMeta}
+      <Button
+        kind="secondary"
+        href={`https://www.openstreetmap.org/edit#map=19/${buildingMeta.lat}/${buildingMeta.lon}`}
+        target="_blank"
+      >
+        {#snippet icon()}<DesignIcon name="external" />{/snippet}
+        Fix it in OpenStreetMap
+      </Button>
+    {/if}
+    {#if selectedFloor !== "all"}
+      <ul class="rooms" aria-label="Rooms">
+        {#each visibleRooms as room (room.code)}
+          <Row
+            title={room.code}
+            detail={savingRoomCodes.has(room.code)
+              ? "Saving"
+              : failedRoomCodes.has(room.code)
+                ? "Couldn’t save"
+                : savedRoomCodes.has(room.code)
+                  ? "Saved"
+                  : (statusOf(room.code) ?? undefined)}
+          >
+            {#snippet trailing()}
+              <Button
+                kind="soft"
+                size="small"
+                data-room-code={room.code}
+                aria-label={`Show ${room.code}`}
+                onmouseenter={() => (hoveredRoomCode = room.code)}
+                onmouseleave={() => (hoveredRoomCode = null)}
+                onclick={() =>
+                  toggleRoom(
+                    room.code,
+                    dirty.get(room.code)?.floor ?? room.floor,
+                  )}
+              >
+                Show
+              </Button>
+            {/snippet}
+          </Row>
+        {:else}
+          <li><p>We don’t know any rooms on this floor yet.</p></li>
+        {/each}
+      </ul>
+      {#if visibleRooms.length > 0}<p>Room spots are approximate.</p>{/if}
+    {:else if footprintNote}
+      <p>{footprintNote}</p>
+    {/if}
+  {/if}
+  {#if adminAuthStore.canPublish && !loading && !errorMsg}
+    {@render editor()}
+  {/if}
+{/snippet}
+
+{#snippet editor()}
+  <section class="editor">
+    <Button
+      kind="secondary"
+      aria-pressed={editMode}
+      onclick={() => (editMode = !editMode)}
+    >
+      {#snippet icon()}<DesignIcon name="edit" />{/snippet}
+      {editMode ? "Editing positions" : "Edit positions"}
+    </Button>
+    {#if editMode}
+      {#if activeRoomMeta && activeRoomFloor !== null}
+        <label>
+          Floor of {activeRoomMeta.code}
+          <select
+            value={activeRoomFloor}
+            onchange={(e) =>
+              changeRoomFloor(
+                activeRoomMeta.code,
+                Number.parseInt(e.currentTarget.value, 10),
+              )}
+          >
+            {#each Array.from({ length: totalFloors }, (_, i) => i + 1) as f (f)}
+              <option value={f}>{ordinal(f)}</option>
+            {/each}
+          </select>
+        </label>
+      {/if}
+      <p>
+        Pick a floor, then drag a room or change its floor. Each move saves by
+        itself.
+      </p>
+      {#if suggestions.size > 0}
+        <p>
+          {suggestions.size} more {suggestions.size === 1
+            ? "room"
+            : "rooms"} can be placed from the room code. The floor is read from
+          the code or directions; the spot is a guess, so check each one.
+        </p>
+        <Button
+          kind="soft"
+          size="small"
+          disabled={acceptingSuggestions}
+          onclick={acceptAllSuggestions}
+        >
+          {acceptingSuggestions ? "Saving…" : `Save all ${suggestions.size}`}
+        </Button>
+        <ul>
+          {#each [...suggestions] as [code, placement] (code)}
+            <Row
+              title={`${code}, ${ordinal(placement.floor)} floor`}
+              detail={`${placement.confidence} confidence. ${placement.reason}`}
+            >
+              {#snippet trailing()}
+                <Button
+                  kind="soft"
+                  size="small"
+                  aria-label={`Save ${code}`}
+                  disabled={acceptingSuggestions || savingRoomCodes.has(code)}
+                  onclick={() => acceptSuggestion(code, placement)}
+                >
+                  Save
+                </Button>
+              {/snippet}
+            </Row>
+          {/each}
+        </ul>
+      {/if}
+      {#if editorStatus}
+        <p role="status" class:error={editorStatus.type === "error"}>
+          {editorStatus.message}
+        </p>
+      {/if}
+    {/if}
+  </section>
+{/snippet}
+
 <svelte:window onkeydown={handleKeydown} />
 
 <div
-  class="viewer-overlay"
+  bind:this={viewerFrameEl}
+  class="viewer"
+  role="dialog"
+  aria-modal="true"
+  aria-label={`3D view of ${name}`}
+  tabindex="-1"
   transition:fade={overlayFade(reducedMotion.current)}
 >
   <div
-    bind:this={viewerFrameEl}
-    class="viewer-frame"
-    role="dialog"
-    aria-modal="true"
-    aria-label={`3D view of ${name}`}
-    in:fly={modalContentReveal(reducedMotion.current)}
-    out:fly={modalContentDismiss(reducedMotion.current)}
+    class="stage"
+    bind:this={stageEl}
+    style:--viewer-pad-bottom="{padBottom}px"
   >
-    <header class="viewer-header" bind:offsetHeight={headerH}>
-      <div class="viewer-title">
-        <Building2 size={20} />
-        <div>
-          <h2 class="viewer-name" tabindex="-1" bind:this={headingEl}>
-            {name}
-          </h2>
-          <div class="viewer-subtitle">
-            3D model from OpenStreetMap footprint
-            <a class="viewer-faq-link" href="/faq#3d-models"
-              >Learn about these models</a
-            >
-          </div>
-        </div>
-      </div>
-      <IconButton shape="rounded" label="Close 3D viewer" onclick={close}>
-        <X size={20} />
-      </IconButton>
-    </header>
-
-    {#snippet roomInfo()}
-    {#if activeRoomMeta}
-      <div class="room-info-card" transition:fade={{ duration: 120 }}>
-        <div class="room-info-header">
-          <strong>{activeRoomMeta.code}</strong>
-          {#if editMode && activeRoomFloor !== null}
-            <label class="room-info-floor-edit">
-              Floor
-              <select
-                value={activeRoomFloor}
-                onchange={(e) =>
-                  changeRoomFloor(
-                    activeRoomMeta.code,
-                    parseInt(e.currentTarget.value, 10),
-                  )}
-              >
-                {#each Array.from({ length: totalFloors }, (_, i) => i + 1) as f (f)}
-                  <option value={f}>F{f}</option>
-                {/each}
-              </select>
-            </label>
-          {:else}
-            <span class="room-info-floor"
-              >Floor {activeRoomFloor ?? "?"}</span
-            >
-          {/if}
-        </div>
-        {#if activeRoomMeta.collegeName}
-          <div class="room-info-row">
-            <span>College</span>
-            <span>{activeRoomMeta.collegeName}</span>
-          </div>
-        {/if}
-        {#if activeRoomMeta.divisionName}
-          <div class="room-info-row">
-            <span>Division</span>
-            <span>{activeRoomMeta.divisionName}</span>
-          </div>
-        {/if}
-      </div>
-    {/if}
-    {/snippet}
-
-    {#snippet panel()}
-      <section class="viewer-section">
-        <h3>Floor</h3>
-        <div class="floor-pills">
-          {#each floorOptions as opt (opt.value)}
-            <button
-              class="floor-pill"
-              type="button"
-              aria-pressed={selectedFloor === opt.value}
-              class:active={selectedFloor === opt.value}
-              onclick={() => (selectedFloor = opt.value)}
-            >
-              {opt.label}
-            </button>
-          {/each}
-        </div>
-        {#if selectedFloor === "all" && placements.length > 0}
-          <p class="floor-hint">Pick a floor to label its rooms on the map.</p>
-        {/if}
-      </section>
-
-      <section class="viewer-section rooms-section">
-        <div class="rooms-header">
-          <h3>Rooms</h3>
-          <span class="rooms-count">{visibleRooms.length}</span>
-        </div>
-        <ul class="room-list">
-          {#each visibleRooms as p (p.code)}
-            {@const pending = dirty.get(p.code)}
-            {@const isSavingRoom = savingRoomCodes.has(p.code)}
-            {@const isSavedRoom = savedRoomCodes.has(p.code)}
-            {@const isFailedRoom = failedRoomCodes.has(p.code)}
-            {@const hasRoomStatus =
-              isSavingRoom || isSavedRoom || isFailedRoom}
-            <li>
-              <button
-                class="room-item"
-                data-room-code={p.code}
-                aria-pressed={activeRoomCode === p.code}
-                class:active={activeRoomCode === p.code}
-                class:dirty={Boolean(pending)}
-                class:saving={isSavingRoom}
-                class:failed={isFailedRoom}
-                onmouseenter={() => (hoveredRoomCode = p.code)}
-                onmouseleave={() => {
-                  if (hoveredRoomCode === p.code) hoveredRoomCode = null;
-                }}
-                onclick={() => {
-                  activeRoomCode = activeRoomCode === p.code ? null : p.code;
-                  if (activeRoomCode)
-                    selectedFloor = pending?.floor ?? p.floor;
-                }}
-              >
-                <span class="room-code">{p.code}</span>
-                <span class="room-meta">
-                  {#if hasRoomStatus}
-                    <span
-                      class="room-save-state"
-                      class:saving={isSavingRoom}
-                      class:saved={isSavedRoom}
-                      class:failed={isFailedRoom}
-                    >
-                      {isSavingRoom
-                        ? "Saving"
-                        : isFailedRoom
-                          ? "Failed"
-                          : "Saved"}
-                    </span>
-                  {/if}
-                  <span class="room-floor" class:dirty={Boolean(pending)}
-                    >F{pending?.floor ?? p.floor}</span
-                  >
-                </span>
-              </button>
-            </li>
-          {/each}
-          {#if visibleRooms.length === 0}
-            <li class="room-empty">There are no rooms on this floor.</li>
-          {/if}
-        </ul>
-      </section>
-
-      {#if footprintNote}
-        <p class="viewer-note">{footprintNote}</p>
-      {/if}
-
-      {#if adminAuthStore.canPublish}
-        <section class="viewer-section editor-section">
-          <h3>Editor</h3>
-          <div class="editor-controls">
-            <button
-              class="edit-toggle"
-              class:active={editMode}
-              type="button"
-              aria-pressed={editMode}
-              onclick={() => (editMode = !editMode)}
-            >
-              <span class="edit-toggle-icon">
-                <Pencil size={12} />
-              </span>
-              <span>{editMode ? "Editing positions" : "Edit positions"}</span>
-            </button>
-            {#if editMode}
-              <p class="editor-hint">
-                Drag a room cylinder or change its floor. Changes autosave to
-                the server with a version check.
-              </p>
-              {#if suggestions.size > 0}
-                <div class="suggest-block">
-                  <p class="editor-hint">
-                    {suggestions.size} unsaved room{suggestions.size === 1
-                      ? ""
-                      : "s"} can be placed from their room code. Floors are read
-                    from the code or directions. The spot on the floor is a corridor
-                    estimate, so check each one before saving.
-                  </p>
-                  <button
-                    class="suggest-accept-all"
-                    type="button"
-                    disabled={acceptingSuggestions}
-                    onclick={acceptAllSuggestions}
-                  >
-                    {acceptingSuggestions
-                      ? "Saving…"
-                      : `Save all ${suggestions.size}`}
-                  </button>
-                  <ul class="suggest-list">
-                    {#each [...suggestions] as [code, placement] (code)}
-                      <li class="suggest-item">
-                        <div class="suggest-row">
-                          <span class="suggest-code" title={code}>{code}</span
-                          >
-                          <span class="suggest-floor">F{placement.floor}</span
-                          >
-                          <span
-                            class="suggest-confidence"
-                            class:high={placement.confidence === "high"}
-                            class:medium={placement.confidence === "medium"}
-                            class:low={placement.confidence === "low"}
-                            >{placement.confidence}</span
-                          >
-                          <button
-                            class="suggest-accept"
-                            type="button"
-                            disabled={acceptingSuggestions ||
-                              savingRoomCodes.has(code)}
-                            onclick={() => acceptSuggestion(code, placement)}
-                            >Save</button
-                          >
-                        </div>
-                        <p class="suggest-reason">{placement.reason}</p>
-                      </li>
-                    {/each}
-                  </ul>
-                </div>
-              {/if}
-              <p
-                class="editor-status"
-                class:error={editorStatus?.type === "error"}
-                class:success={editorStatus?.type === "success"}
-              >
-                {editorStatus?.message ??
-                  "Each move saves automatically."}
-              </p>
-            {/if}
-          </div>
-        </section>
-      {/if}
-    {/snippet}
-
-    <div class="viewer-body">
-      {#if !mobile.current}
-        <aside class="viewer-sidebar">{@render panel()}</aside>
-      {/if}
-
-      <div
-        class="viewer-stage"
-        bind:this={stageEl}
-        style:--viewer-pad-bottom="{padBottom}px"
-      >
-        {#if loading}
-          <div class="viewer-status">
-            <Loader size={20} class="viewer-spin" />
-            <span>Loading building from OpenStreetMap…</span>
-          </div>
-        {/if}
-        {#if errorMsg}
-          <div class="viewer-status error">{errorMsg}</div>
-        {/if}
-        {#if (footprintApproximate || footprintUncertain) && !errorMsg && !loading}
-          <div class="viewer-provisional">
-            <span>
-              {#if footprintApproximate}
-                This is an approximate shape. OpenStreetMap has no footprint for
-                this building yet, so the outline is a stand-in box around its
-                coordinates, not the real building.
-              {:else}
-                This outline may belong to a neighbouring building. The closest
-                OpenStreetMap footprint{footprintOsmName
-                  ? ` (“${footprintOsmName}”)`
-                  : ""} doesn't contain this building’s coordinates.
-              {/if}
-            </span>
-            {#if buildingMeta}
-              <a
-                href={`https://www.openstreetmap.org/edit#map=19/${buildingMeta.lat}/${buildingMeta.lon}`}
-                target="_blank"
-                rel="noreferrer">Fix it in OpenStreetMap</a
-              >
-            {/if}
-          </div>
-        {/if}
-        <div bind:this={canvasContainer} class="viewer-canvas"></div>
-        <div bind:this={labelContainer} class="viewer-labels"></div>
-
-        {#if !loading && !errorMsg}
-          <div class="viewer-controls">
-            <MapControlsStack controller={cameraController} />
-          </div>
-        {/if}
-
-        <!-- Compact, MapLibre-style: the OSM credit stays visible, the rest
-             opens from the (i) button instead of a wide box over the map. -->
-        <div class="viewer-attribution" class:expanded={attributionOpen}>
-          <a href={OSM_COPYRIGHT_URL} target="_blank" rel="noreferrer"
-            >© OpenStreetMap{attributionOpen ? " contributors" : ""}</a
-          >
-          {#if attributionOpen && basemapProvider === "maptiler"}
-            <a href={MAPTILER_COPYRIGHT_URL} target="_blank" rel="noreferrer"
-              >© MapTiler</a
-            >
-          {:else if attributionOpen && basemapProvider === "openfreemap"}
-            <a href="https://openfreemap.org/" target="_blank" rel="noreferrer"
-              >© OpenFreeMap</a
-            >
-          {/if}
-          <button
-            type="button"
-            class="viewer-attribution-toggle"
-            aria-label="More map data credits"
-            aria-expanded={attributionOpen}
-            onclick={() => (attributionOpen = !attributionOpen)}
-          >
-            <Info size={12} aria-hidden="true" />
-          </button>
-        </div>
-
-        {#if !mobile.current}{@render roomInfo()}{/if}
-      </div>
-    </div>
+    <div bind:this={canvasContainer} class="layer"></div>
+    <div bind:this={labelContainer} class="layer labels"></div>
 
     {#if mobile.current}
-      <!-- Same sheet as the other mobile details panels; the 3D stage stays
-           live above it. Dragging it down past peek closes the viewer. -->
-      <BottomSheet
-        open
-        bind:snap={sheetSnap}
-        peekRatio={0.46}
-        expandedRatio={0.86}
-        topInset="{headerH}px"
-        onDismiss={close}
-      >
-        <div class="viewer-sheet">
-          <!-- On a phone the card sits in the sheet, not over the model. -->
-          {@render roomInfo()}
-          {@render panel()}
-        </div>
-      </BottomSheet>
+      <button type="button" class="back" aria-label="Back" onclick={close}>
+        <DesignIcon name="back" size={22} />
+      </button>
     {/if}
+    {#if !loading && !errorMsg}
+      <div class="controls">
+        <MapControlsStack controller={cameraController} />
+      </div>
+    {/if}
+
+    <!-- Compact, MapLibre-style: the OSM credit stays visible, the rest
+         opens from the (i) button instead of a wide box over the map. -->
+    <div class="credit">
+      <a href={OSM_COPYRIGHT_URL} target="_blank" rel="noreferrer"
+        >© OpenStreetMap contributors</a
+      >
+      {#if attributionOpen}
+        {#if basemapProvider === "maptiler"}
+          <a href={MAPTILER_COPYRIGHT_URL} target="_blank" rel="noreferrer"
+            >© MapTiler</a
+          >
+        {:else if basemapProvider === "openfreemap"}
+          <a href="https://openfreemap.org/" target="_blank" rel="noreferrer"
+            >© OpenFreeMap</a
+          >
+        {/if}
+        <a href="/faq#3d-models">About these models</a>
+      {/if}
+      <button
+        type="button"
+        aria-label="More map data credits"
+        aria-expanded={attributionOpen}
+        onclick={() => (attributionOpen = !attributionOpen)}
+      >
+        <Info size={12} aria-hidden="true" />
+      </button>
+    </div>
   </div>
+
+  {#if mobile.current}
+    <!-- Same sheet as the other details; the 3D stage stays live above it.
+         Dragging it down past peek closes the viewer. -->
+    <BottomSheet
+      open
+      bind:snap={sheetSnap}
+      peekRatio={0.46}
+      expandedRatio={0.86}
+      bottomInset="var(--mobile-bottom-nav-height, 0px)"
+      onDismiss={close}
+    >
+      <div class="sheet">{@render panel()}</div>
+    </BottomSheet>
+  {:else}
+    <aside class="card">{@render panel()}</aside>
+  {/if}
 </div>
 
 <style>
-  .viewer-overlay {
+  /* Takes the map's place, between the top bar and the bottom tabs. */
+  .viewer {
     position: fixed;
-    inset: 0;
-    background-color: rgba(8, 12, 22, 0.55);
-    backdrop-filter: blur(2px);
+    inset: calc(
+        var(--staging-banner-height, 0px) + var(--desktop-top-bar-height, 0px)
+      )
+      0 var(--mobile-bottom-nav-height, 0px);
     z-index: 100;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 1rem;
+    background: var(--theme-surface);
+    color: var(--theme-text);
+    outline: none;
+    overflow: hidden;
     pointer-events: auto;
   }
-  .viewer-frame {
-    width: min(72rem, 100%);
-    height: min(46rem, 100%);
-    background-color: white;
-    border-radius: 1rem;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
-  .viewer-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0.875rem 1.125rem;
-    border-bottom: 1px solid hsl(0, 0%, 92%);
-    flex: 0 0 auto;
-  }
-  .viewer-title {
-    display: flex;
-    align-items: center;
-    gap: 0.625rem;
-    color: hsl(0, 0%, 15%);
-  }
-  .viewer-name {
-    margin: 0;
-    font-weight: 700;
-    font-size: 1rem;
-    line-height: 1.2;
-  }
-  /* Initial focus lands here on open; only keyboard users get a ring. */
-  .viewer-name:focus {
-    outline: none;
-  }
-  .viewer-name:focus-visible {
-    outline: 2px solid hsl(5, 53%, 32%);
-    outline-offset: 2px;
-    border-radius: 0.25rem;
-  }
-  .viewer-subtitle {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.25rem 0.5rem;
-    font-size: 0.75rem;
-    color: hsl(0, 0%, 45%);
-    margin-top: 0.125rem;
-  }
 
-  .viewer-faq-link {
-    color: hsl(5, 53%, 32%);
-    font-weight: 600;
-    text-decoration: none;
-  }
-
-  .viewer-faq-link:hover,
-  .viewer-faq-link:focus-visible {
-    text-decoration: underline;
-    text-underline-offset: 2px;
-  }
-  .viewer-body {
-    flex: 1 1 auto;
-    display: flex;
-    min-height: 0;
-  }
-
-  .viewer-sidebar {
-    width: 17rem;
-    border-right: 1px solid hsl(0, 0%, 92%);
-    padding: 0.875rem;
-    overflow-y: auto;
-    overflow-x: hidden;
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    background-color: hsl(0, 0%, 99%);
-  }
-  .viewer-section h3 {
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: hsl(0, 0%, 35%);
-    margin-bottom: 0.4rem;
-  }
-  .floor-pills {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem;
-  }
-  .floor-pill {
-    border: 1px solid hsl(0, 0%, 88%);
-    background-color: white;
-    border-radius: 999px;
-    padding: 0.25rem 0.625rem;
-    font-size: 0.75rem;
-    cursor: pointer;
-    color: hsl(0, 0%, 25%);
-    transition:
-      background-color 0.15s,
-      border-color 0.15s;
-  }
-  .floor-pill:hover {
-    background-color: hsl(0, 0%, 96%);
-  }
-  .floor-pill.active {
-    background-color: hsl(5, 53%, 32%);
-    color: white;
-    border-color: hsl(5, 53%, 32%);
-  }
-  .floor-hint {
-    margin: 0.375rem 0 0;
-    font-size: 0.6875rem;
-    color: hsl(0, 0%, 40%);
-  }
-
-  .rooms-header {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-  }
-  .rooms-count {
-    font-size: 0.75rem;
-    /* Was hsl(0,0%,50%) on the hsl(0,0%,99%) sidebar: 3.8:1, under AA. */
-    color: hsl(0, 0%, 40%);
-  }
-  /*
-   * The rooms list takes whatever height is left instead of a fixed 16rem.
-   * The fixed cap used to fill ~90% of the sidebar on narrow screens, so the
-   * list swallowed the sidebar's scroll and the note / reset / editor controls
-   * below it could not be reached.
-   */
-  .rooms-section {
-    flex: 1 1 auto;
-    min-height: 8rem;
-    display: flex;
-    flex-direction: column;
-  }
-  .room-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow-y: auto;
-    overflow-x: hidden;
-  }
-  .room-item {
-    width: 100%;
-    min-width: 0;
-    box-sizing: border-box;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    padding: 0.4rem 0.625rem;
-    border-radius: 0.5rem;
-    border: 1px solid transparent;
-    background-color: white;
-    cursor: pointer;
-    text-align: left;
-  }
-  .room-item:hover {
-    background-color: hsl(0, 0%, 96%);
-  }
-  .room-item.active {
-    background-color: hsl(45, 92%, 95%);
-    border-color: hsl(45, 92%, 60%);
-  }
-  .room-item.dirty {
-    background-color: hsl(160, 84%, 96%);
-    border-color: hsl(160, 70%, 58%);
-  }
-  .room-item.saving {
-    background-color: hsl(217, 91%, 97%);
-    border-color: hsl(217, 91%, 72%);
-  }
-  .room-item.failed {
-    background-color: hsl(5, 90%, 97%);
-    border-color: hsl(5, 60%, 72%);
-  }
-  .room-code {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 0.8125rem;
-    font-weight: 600;
-    color: hsl(0, 0%, 15%);
-  }
-  .room-meta {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    flex: 0 0 auto;
-  }
-  .room-floor {
-    font-size: 0.6875rem;
-    color: hsl(0, 0%, 45%);
-    background-color: hsl(0, 0%, 95%);
-    padding: 0.0625rem 0.375rem;
-    border-radius: 999px;
-  }
-  .room-floor.dirty {
-    color: hsl(160, 84%, 22%);
-    background-color: hsl(160, 84%, 90%);
-  }
-  .room-save-state {
-    font-size: 0.625rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.02em;
-  }
-  .room-save-state.saving {
-    color: hsl(217, 72%, 36%);
-  }
-  .room-save-state.saved {
-    color: hsl(145, 55%, 28%);
-  }
-  .room-save-state.failed {
-    color: hsl(5, 60%, 34%);
-  }
-  .room-empty {
-    font-size: 0.8125rem;
-    /* Was hsl(0,0%,50%) on the hsl(0,0%,99%) sidebar: 3.8:1, under AA. */
-    color: hsl(0, 0%, 40%);
-    padding: 0.25rem 0.125rem;
-  }
-
-  .viewer-note {
-    flex: 0 0 auto;
-    font-size: 0.6875rem;
-    /* Was hsl(0,0%,45%) on this tinted panel: ~4.3:1, under AA. */
-    color: hsl(0, 0%, 36%);
-    line-height: 1.4;
-    background-color: hsl(45, 90%, 96%);
-    border: 1px solid hsl(45, 92%, 88%);
-    padding: 0.5rem 0.625rem;
-    border-radius: 0.5rem;
-  }
-
-  /* Mobile: the sidebar's contents, inside the shared BottomSheet. */
-  .viewer-sheet {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-  }
-
-  .editor-section {
-    position: sticky;
-    bottom: 0;
-    z-index: 2;
-    box-sizing: border-box;
-    margin-top: auto;
-    padding: 0.75rem;
-    border: 1px solid hsl(0, 0%, 88%);
-    border-radius: 0.75rem;
-    background-color: rgba(255, 255, 255, 0.96);
-    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.05);
-    backdrop-filter: blur(6px);
-  }
-  .editor-controls {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-  }
-  .edit-toggle {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.375rem;
-    width: 100%;
-    min-width: 0;
-    box-sizing: border-box;
-    border: 1px solid hsl(0, 0%, 86%);
-    border-radius: 0.5rem;
-    background-color: white;
-    padding: 0.45rem 0.625rem;
-    cursor: pointer;
-    font-size: 0.8125rem;
-    font-weight: 700;
-    color: hsl(0, 0%, 20%);
-    transition:
-      background-color 0.15s,
-      border-color 0.15s,
-      color 0.15s;
-  }
-  .edit-toggle:hover {
-    background-color: hsl(217, 91%, 97%);
-    border-color: hsl(217, 91%, 82%);
-  }
-  .edit-toggle.active {
-    background-color: hsl(217, 91%, 96%);
-    border-color: hsl(217, 91%, 62%);
-    color: hsl(217, 91%, 28%);
-  }
-  .edit-toggle-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 1.25rem;
-    height: 1.25rem;
-    border-radius: 999px;
-    background-color: hsl(0, 0%, 94%);
-  }
-  .edit-toggle.active .edit-toggle-icon {
-    background-color: hsl(217, 91%, 88%);
-  }
-  .editor-hint {
-    margin: 0;
-    font-size: 0.6875rem;
-    /* Was hsl(0,0%,45%) on this tinted panel: ~4.3:1, under AA. */
-    color: hsl(0, 0%, 36%);
-    line-height: 1.4;
-    background-color: hsl(217, 91%, 97%);
-    border: 1px solid hsl(217, 91%, 90%);
-    padding: 0.4rem 0.5rem;
-    border-radius: 0.5rem;
-  }
-  .editor-status {
-    margin: 0;
-    font-size: 0.6875rem;
-    line-height: 1.35;
-    color: hsl(217, 72%, 30%);
-  }
-
-  .suggest-block {
-    display: flex;
-    flex-direction: column;
-    gap: 0.375rem;
-    min-width: 0;
-  }
-  .suggest-accept-all {
-    align-self: flex-start;
-    max-width: 100%;
-    font-size: 0.6875rem;
-    font-weight: 600;
-    padding: 0.3rem 0.6rem;
-    border-radius: 0.5rem;
-    border: 1px solid hsl(217, 60%, 70%);
-    background-color: hsl(217, 91%, 97%);
-    color: hsl(217, 72%, 30%);
-    cursor: pointer;
-  }
-  .suggest-accept-all:disabled {
-    opacity: 0.6;
-    cursor: default;
-  }
-  .suggest-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0.375rem;
-    max-height: 14rem;
-    overflow-y: auto;
-  }
-  .suggest-item {
-    border: 1px solid hsl(0, 0%, 90%);
-    border-radius: 0.5rem;
-    padding: 0.375rem 0.5rem;
-    min-width: 0;
-  }
-  .suggest-row {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 0.375rem;
-    min-width: 0;
-  }
-  .suggest-code {
-    flex: 1 1 auto;
-    min-width: 0;
-    font-size: 0.75rem;
-    font-weight: 600;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .suggest-floor {
-    font-size: 0.625rem;
-    color: hsl(0, 0%, 40%);
-  }
-  .suggest-confidence {
-    font-size: 0.5625rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.02em;
-    padding: 0.1rem 0.3rem;
-    border-radius: 999px;
-  }
-  .suggest-confidence.high {
-    background-color: hsl(145, 60%, 94%);
-    color: hsl(145, 55%, 25%);
-  }
-  .suggest-confidence.medium {
-    background-color: hsl(45, 90%, 93%);
-    color: hsl(35, 70%, 28%);
-  }
-  .suggest-confidence.low {
-    background-color: hsl(5, 80%, 95%);
-    color: hsl(5, 60%, 34%);
-  }
-  .suggest-accept {
-    font-size: 0.625rem;
-    font-weight: 600;
-    padding: 0.2rem 0.45rem;
-    border-radius: 0.4rem;
-    border: 1px solid hsl(0, 0%, 82%);
-    background-color: white;
-    cursor: pointer;
-  }
-  .suggest-accept:disabled {
-    opacity: 0.5;
-    cursor: default;
-  }
-  .suggest-reason {
-    margin: 0.25rem 0 0;
-    font-size: 0.625rem;
-    line-height: 1.35;
-    color: hsl(0, 0%, 45%);
-  }
-
-  .viewer-provisional {
-    position: absolute;
-    top: 0.75rem;
-    left: 50%;
-    translate: -50% 0;
-    /*
-     * `width`, not `max-width`. Shrink-to-fit collapsed this to its minimum
-     * content width on a narrow stage, turning a two-line notice into a
-     * 160px-wide column that filled the full height of the 3D view and covered
-     * both the attribution and every room label.
-     */
-    width: min(32rem, calc(100% - 1.5rem));
-    box-sizing: border-box;
-    max-height: calc(100% - 3.5rem);
-    overflow-y: auto;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.375rem;
-    background-color: hsl(45, 90%, 96%);
-    border: 1px solid hsl(45, 92%, 84%);
-    color: hsl(35, 60%, 24%);
-    border-radius: 0.625rem;
-    padding: 0.45rem 0.75rem;
-    font-size: 0.75rem;
-    line-height: 1.35;
-    z-index: 5;
-  }
-  .viewer-provisional a {
-    color: hsl(217, 72%, 36%);
-    text-decoration: underline;
-    white-space: nowrap;
-  }
-  .editor-status.success {
-    color: hsl(145, 55%, 28%);
-  }
-  .editor-status.error {
-    color: hsl(5, 60%, 34%);
-    font-weight: 600;
-  }
-
-  .viewer-stage {
-    position: relative;
-    flex: 1 1 auto;
-    /* The 3D view is the point of this dialog; never let it collapse. */
-    min-height: 12rem;
-    /* LAND_COLOR: the scene's own ground, shown until the canvas paints. */
-    background-color: #f5f3ef;
-    overflow: hidden;
-  }
-  .viewer-controls {
-    position: absolute;
-    top: 0.75rem;
-    right: 0.75rem;
-    z-index: 4;
-  }
-  .viewer-canvas {
+  .stage {
     position: absolute;
     inset: 0;
   }
-  .viewer-labels {
+
+  .layer {
     position: absolute;
     inset: 0;
-    /* CSS2DRenderer z-sorts labels with inline z-indexes; keep that whole
-       stack under the controls and the room card. */
+  }
+
+  /* CSS2DRenderer z-sorts labels with inline z-indexes; keep that whole
+     stack under the controls and the card. */
+  .labels {
     z-index: 1;
     pointer-events: none;
   }
-  .viewer-attribution {
+
+  .card,
+  .sheet {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .card > :global(*) {
+    flex: none;
+  }
+
+  .card {
     position: absolute;
-    /* Above the mobile sheet, not hidden behind it. */
-    bottom: calc(var(--viewer-pad-bottom, 0px) + 0.375rem);
-    right: 0.375rem;
+    top: var(--map-edge, 1rem);
+    left: var(--map-edge, 1rem);
+    z-index: 4;
+    box-sizing: border-box;
+    width: var(--map-search-width, 21.25rem);
+    max-height: calc(100% - 2 * var(--map-edge, 1rem));
+    padding: 1.25rem;
+    border-radius: var(--radius-2xl);
+    background: var(--theme-surface);
+    box-shadow: var(--shadow-panel);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .floors {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  p {
+    color: var(--theme-text-muted);
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+
+  .ask {
+    color: var(--theme-text);
+    font-weight: 600;
+  }
+
+  .error {
+    color: var(--theme-accent-text);
+    font-weight: 600;
+  }
+
+  .editor {
+    display: grid;
+    gap: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--theme-line);
+  }
+
+  .editor label {
     display: flex;
     align-items: center;
-    gap: 0.25rem;
-    max-width: calc(100% - 0.75rem);
-    font-size: 0.5625rem;
-    line-height: 1;
-    color: hsl(0, 0%, 25%);
-    background-color: rgba(255, 255, 255, 0.8);
-    padding: 0.125rem 0.125rem 0.125rem 0.375rem;
-    border-radius: 999px;
+    justify-content: space-between;
+    gap: 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  select {
+    min-height: 2.75rem;
+    padding-inline: 0.875rem;
+    border: 1px solid var(--theme-text-muted);
+    border-radius: var(--radius-xl);
+    background: var(--theme-surface);
+  }
+
+  .controls {
+    position: absolute;
+    right: 1rem;
+    bottom: calc(var(--viewer-pad-bottom, 0px) + 2.25rem);
     z-index: 3;
-    pointer-events: auto;
   }
-  .viewer-attribution a {
-    color: hsl(0, 0%, 25%);
-    text-decoration: none;
-    white-space: nowrap;
+
+  .back {
+    position: absolute;
+    top: 1rem;
+    left: 1rem;
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    background: var(--theme-surface);
+    box-shadow: var(--shadow-control);
+    cursor: pointer;
   }
-  .viewer-attribution a:hover,
-  .viewer-attribution a:focus-visible {
-    text-decoration: underline;
+
+  button:focus-visible {
+    outline: 3px solid var(--theme-focus);
   }
-  .viewer-attribution-toggle {
+
+  .credit {
+    position: absolute;
+    /* Above the phone sheet, not hidden behind it. */
+    bottom: calc(var(--viewer-pad-bottom, 0px) + 0.375rem);
+    left: 0.75rem;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    max-width: calc(100% - 1.5rem);
+    font-size: 0.75rem;
+    line-height: 1.3;
+  }
+
+  .credit button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 1.125rem;
-    height: 1.125rem;
-    padding: 0;
-    border: none;
-    border-radius: 999px;
-    background: transparent;
-    color: hsl(0, 0%, 30%);
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
     cursor: pointer;
   }
-  .viewer-status {
-    position: absolute;
-    top: 0.75rem;
-    left: 50%;
-    translate: -50% 0;
-    background-color: white;
-    border: 1px solid hsl(0, 0%, 90%);
-    border-radius: 999px;
-    padding: 0.4rem 0.875rem;
-    font-size: 0.8125rem;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    z-index: 5;
-    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.08);
-  }
-  .viewer-status.error {
-    color: hsl(5, 65%, 32%);
-    border-color: hsl(5, 50%, 80%);
-    background-color: hsl(5, 90%, 97%);
-  }
-  :global(.viewer-spin) {
-    animation: viewer-spin 1s linear infinite;
-  }
-  @keyframes viewer-spin {
-    to {
-      transform: rotate(360deg);
+
+  @media (min-width: 48rem) {
+    .credit {
+      right: 0.75rem;
+      left: auto;
     }
   }
 
   :global(.viewer-room-label) {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    background-color: white;
-    color: hsl(0, 0%, 15%);
-    font-size: 0.6875rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: var(--radius-full);
+    background: var(--theme-surface);
+    box-shadow: 0 1px 3px rgb(26 13 13 / 0.28);
+    color: var(--theme-text);
+    font-size: 0.75rem;
     font-weight: 600;
-    padding: 0.125rem 0.1875rem 0.125rem 0.375rem;
-    border: 1px solid hsl(0, 0%, 85%);
-    border-radius: 0.375rem;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+    line-height: 1.3;
     white-space: nowrap;
-    /* No `transform` here: CSS2DRenderer writes an inline transform on every
-       frame, so anything set from the stylesheet is dead weight. Offset the
-       label via its CSS2DObject position instead. */
-    pointer-events: none;
-  }
-  :global(.viewer-room-label-floor) {
-    font-size: 0.625rem;
-    font-weight: 700;
-    color: hsl(5, 53%, 32%);
-    background-color: hsl(5, 60%, 95%);
-    padding: 0 0.25rem;
-    border-radius: 0.25rem;
-  }
-  /* The room picked in the list (or on the map): same yellow as its row. */
-  :global(.viewer-room-label.is-active) {
-    background-color: hsl(45, 96%, 58%);
-    border-color: hsl(40, 90%, 40%);
-    color: hsl(0, 0%, 8%);
-    z-index: 1;
-  }
-  :global(.viewer-floor-label) {
-    background-color: hsl(5, 53%, 32%);
-    color: white;
-    font-size: 0.625rem;
-    font-weight: 700;
-    padding: 0.0625rem 0.3125rem;
-    border-radius: 0.25rem;
+    /* No transform here: CSS2DRenderer writes one inline on every frame.
+       Offset the label via its CSS2DObject position instead. */
     pointer-events: none;
   }
 
-  .room-info-card {
+  /* The chosen room wears the map's own pin, its tip on the spot. */
+  :global(.viewer-room-label.is-active) {
+    z-index: 1;
+    padding: 0.125rem 0;
+    background: none;
+    box-shadow: none;
+    font-size: 0.875rem;
+    -webkit-text-stroke: 3px var(--theme-pin-ring);
+    paint-order: stroke fill;
+  }
+
+  :global(.viewer-room-label.is-active::before),
+  :global(.viewer-room-label.is-active::after) {
+    content: "";
     position: absolute;
-    bottom: 0.875rem;
-    left: 0.875rem;
-    background-color: white;
-    border-radius: 0.75rem;
-    padding: 0.75rem 0.875rem;
-    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.18);
-    width: 17rem;
-    z-index: 4;
+    bottom: 100%;
+    left: 50%;
+    translate: -50% 0;
   }
-  .room-info-header {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.5rem;
+
+  /* PinBalloon's outline. */
+  :global(.viewer-room-label.is-active::before) {
+    width: 52px;
+    height: 61px;
+    background: var(--theme-pin-class);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 61'%3E%3Cpath d='M 26 61 C 24.6 61 23.6 59.7 22.6 57.7 C 21 54.5 19 52 16 50 C 10.4 47.6 5.8 43.5 3 38.2 C 0.2 32.9 -0.6 26.7 0.5 20.9 C 1.6 15 4.8 9.7 9.5 5.8 C 14.1 2 19.9 0 26 0 C 32 0 37.8 2 42.4 5.8 C 47.1 9.7 50.3 15 51.4 20.9 C 52.6 26.7 51.7 32.9 48.9 38.2 C 46.1 43.5 41.5 47.6 36 50 C 33 52 31 54.5 29.4 57.7 C 28.4 59.7 27.4 61 26 61 Z'/%3E%3C/svg%3E")
+      center / contain no-repeat;
   }
-  .room-info-header strong {
-    font-size: 0.9375rem;
-    color: hsl(0, 0%, 15%);
-  }
-  .room-info-floor {
-    font-size: 0.6875rem;
-    color: white;
-    background-color: hsl(5, 53%, 32%);
-    padding: 0.0625rem 0.375rem;
-    border-radius: 999px;
-  }
-  .room-info-floor-edit {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    font-size: 0.6875rem;
-    color: hsl(0, 0%, 30%);
-  }
-  .room-info-floor-edit select {
-    font: inherit;
-    border: 1px solid hsl(217, 91%, 70%);
-    background-color: hsl(217, 91%, 97%);
-    color: hsl(217, 91%, 25%);
-    border-radius: 0.375rem;
-    padding: 0.125rem 0.25rem;
-    cursor: pointer;
-  }
-  .room-info-row {
-    display: flex;
-    justify-content: space-between;
-    gap: 0.5rem;
-    font-size: 0.75rem;
-    margin-top: 0.4rem;
-  }
-  .room-info-row span:first-child {
-    color: hsl(0, 0%, 45%);
-  }
-  .room-info-row span:last-child {
-    color: hsl(0, 0%, 15%);
-    text-align: right;
-  }
-  @media screen and (max-width: 47.99rem) {
-    .viewer-overlay {
-      padding: 0;
-    }
-    .viewer-frame {
-      width: 100%;
-      height: 100%;
-      border-radius: 0;
-    }
-    .viewer-title {
-      align-items: flex-start;
-    }
-    .viewer-header {
-      padding: 0.625rem 0.75rem 0.625rem 1rem;
-    }
-    /*
-     * One scroll surface on narrow screens: the bottom sheet's body. A
-     * scroller inside a scroller meant a drag over the list never reached the
-     * sheet, leaving the note and the editor panel unreachable.
-     */
-    .rooms-section {
-      flex: 0 0 auto;
-      min-height: 0;
-    }
-    .room-list {
-      flex: 0 0 auto;
-      overflow-y: visible;
-    }
-    /* Touch targets: these were 25–31px tall, under the 44px minimum. */
-    .floor-pill,
-    .room-item,
-    .edit-toggle {
-      min-height: 2.75rem;
-    }
-    .suggest-accept,
-    .suggest-accept-all {
-      min-height: 2.25rem;
-    }
-    .viewer-provisional {
-      /* Tighter on a short stage so the notice stays a notice, not a curtain.
-         Left-aligned so it clears the map controls on the right. */
-      top: 0.5rem;
-      left: 0.5rem;
-      translate: none;
-      width: calc(100% - 4.25rem);
-      padding: 0.4rem 0.55rem;
-      font-size: 0.6875rem;
-      gap: 0.25rem;
-    }
-    .room-info-card {
-      position: static;
-      width: auto;
-      box-sizing: border-box;
-      border: 1px solid hsl(45, 92%, 60%);
-      background-color: hsl(45, 92%, 97%);
-      box-shadow: none;
-    }
+
+  :global(.viewer-room-label.is-active::after) {
+    bottom: calc(100% + 21px);
+    width: 28px;
+    height: 28px;
+    background: var(--theme-on-pin-class);
+    mask: url("/ui/class.svg") center / contain no-repeat;
   }
 </style>

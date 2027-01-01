@@ -1,6 +1,10 @@
 import { describe, expect, it } from "bun:test";
 import type { StyleSpecification } from "maplibre-gl";
-import { groundStyle, zoomForMetersPerPixel } from "./osm-basemap";
+import {
+  neighborRings,
+  groundStyle,
+  zoomForMetersPerPixel,
+} from "./osm-basemap";
 
 describe("groundStyle", () => {
   const style = {
@@ -38,5 +42,39 @@ describe("zoomForMetersPerPixel", () => {
     expect(
       zoomForMetersPerPixel(0, 40_075_016.686 / 512 / 2 ** 18),
     ).toBeCloseTo(18, 6);
+  });
+});
+
+describe("neighborRings", () => {
+  const center = { lat: 0, lon: 0 };
+  const square = [
+    [0, 0],
+    [0.001, 0],
+    [0.001, 0.001],
+    [0, 0],
+  ];
+
+  test("turns tile polygons into meters around the center", () => {
+    const [block] = neighborRings(
+      { type: "Polygon", coordinates: [square] },
+      12,
+      center,
+    );
+    expect(block?.heightMeters).toBe(12);
+    expect(block?.ring[2]?.x).toBeCloseTo(111.32);
+    expect(block?.ring[2]?.y).toBeCloseTo(111.32);
+  });
+
+  test("guesses a height, and skips what is not a building outline", () => {
+    expect(
+      neighborRings(
+        { type: "MultiPolygon", coordinates: [[square], [square]] },
+        undefined,
+        center,
+      ).map((block) => block.heightMeters),
+    ).toEqual([7, 7]);
+    expect(
+      neighborRings({ type: "Point", coordinates: [0, 0] }, 5, center),
+    ).toEqual([]);
   });
 });

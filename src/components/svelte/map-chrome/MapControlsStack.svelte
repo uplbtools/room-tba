@@ -37,7 +37,7 @@
 
   /** Touch screens zoom with a pinch; +/- buttons are a mouse affordance. */
   const coarsePointer = new MediaQuery("(pointer: coarse)");
-  const showZoom = $derived(Boolean(controller) || !coarsePointer.current);
+  const showZoom = $derived(!coarsePointer.current);
 
   const followMode = $derived(locationStore.followMode);
   const locateLabel = $derived(
