@@ -31,6 +31,7 @@
   import SuggestionsPage from "./contribute/SuggestionsPage.svelte";
   import SuggestPage from "./contribute/SuggestPage.svelte";
   import CameraPage from "./layers/CameraPage.svelte";
+  import GroupPage from "./layers/GroupPage.svelte";
   import LayersPage from "./layers/LayersPage.svelte";
   import MeasurePage from "./layers/MeasurePage.svelte";
   import MorePage from "./layers/MorePage.svelte";
@@ -87,6 +88,7 @@
     suggest: "Suggest a change",
     suggestions: "My suggestions",
     sent: "Thanks, we got it",
+    group: "Places close together",
   };
   const detail = $derived(
     mapToolsStore.page === "camera"
@@ -119,7 +121,7 @@
   ]);
   /** Tools sit where the next class does, unless a place is open there. */
   const onLeft = $derived(
-    !["layers", "pins", "classes", "more"].includes(mapToolsStore.page) &&
+    !["layers", "pins", "classes", "more", "group"].includes(mapToolsStore.page) &&
       !sidePanelStore.active,
   );
 
@@ -143,6 +145,18 @@
           left: Math.max(16, Math.min(rect.left, window.innerWidth - 296)),
         };
       }
+    }
+    if (page === "group" && mapToolsStore.group) {
+      const { x, y } = mapToolsStore.group.screen;
+      const width = panel.offsetWidth;
+      const beside = x - width - 34;
+      moreAt = {
+        top: Math.max(
+          72,
+          Math.min(y - 46, window.innerHeight - panel.offsetHeight - 16),
+        ),
+        left: beside < 16 ? x + 34 : beside,
+      };
     }
     panel.focus({ preventScroll: true });
   });
@@ -204,7 +218,9 @@
     <Card>
       {#if !OWN_HEADER.has(page) && (page !== "more" || phone.current)}
         <PanelHeader
-          title={titles[page]}
+          title={page === "group"
+            ? `${mapToolsStore.group?.places.length} places close together`
+            : titles[page]}
           {detail}
           onback={BACK[page] && (() => mapToolsStore.show(BACK[page] ?? "more"))}
           onclose={close}
@@ -252,6 +268,8 @@
         {#key contributeStore.target}
           <SuggestPage target={contributeStore.target} onclose={close} />
         {/key}
+      {:else if page === "group"}
+        <GroupPage />
       {:else if page === "sent"}
         <SentPage onclose={close} />
       {:else if page === "suggestions"}
@@ -343,6 +361,7 @@
     width: var(--map-search-width, 21.25rem);
   }
 
+  .group,
   .more {
     top: var(--more-top);
     right: auto;
@@ -351,13 +370,17 @@
     width: 17.5rem;
   }
 
+  .group {
+    width: 20.625rem;
+  }
+
   .more > :global(.card) {
     gap: 0.5rem;
     padding: 0.5rem 0.75rem;
   }
 
   @media (min-width: 64rem) {
-    .map-panel {
+    .map-panel:not(.left, .group, .more) {
       bottom: 3rem;
     }
 

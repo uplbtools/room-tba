@@ -21,6 +21,14 @@
     </li>
   {/each}
   <li>
+    <span class="mark">
+      <span class="pin class">
+        <PinGlyph name="school" size={17} /><span class="count">3</span>
+      </span>
+    </span>
+    Places close together. Tap to split.
+  </li>
+  <li>
     <span class="mark"><span class="dot"></span></span>
     Other places. Zoom in to see them.
   </li>
@@ -51,7 +59,25 @@
     height: 2rem;
   }
 
+  .count {
+    position: absolute;
+    top: -9px;
+    left: 16px;
+    box-sizing: border-box;
+    min-width: 18px;
+    padding-inline: 5px;
+    border-radius: 9px;
+    background: var(--theme-surface);
+    box-shadow: 0 1px 2px rgb(26 13 13 / 0.3);
+    color: var(--theme-accent-text);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1rem;
+    text-align: center;
+  }
+
   .pin {
+    position: relative;
     display: grid;
     place-items: center;
     width: 1.625rem;

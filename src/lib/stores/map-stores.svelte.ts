@@ -69,11 +69,29 @@ export type MapPanelPage =
   | "photo-of"
   | "suggest"
   | "suggestions"
-  | "sent";
+  | "sent"
+  | "group";
+
+/** Places one pin speaks for, listed when zooming in can't separate them. */
+export type PinGroup = {
+  places: {
+    id: number;
+    label: string;
+    kind: string;
+    icon: string;
+    open: () => void;
+  }[];
+  tone: string;
+  at: { lat: number; lng: number };
+  /** Where its pin stands on screen. */
+  screen: { x: number; y: number };
+};
 
 export class MapToolsStore {
+  group: PinGroup | null = $state.raw(null);
   open = $state(false);
   page: MapPanelPage = $state("layers");
+  groupOpen = $derived(this.open && this.page === "group");
 
   show = (page: MapPanelPage) => {
     dismissEphemeralOverlays();

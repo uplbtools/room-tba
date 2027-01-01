@@ -237,8 +237,37 @@
   /* No room for its name, or "My classes" is on: a quiet dot until zoomed in
      or pointed at. The box stays 26px: that is what the label pass measures
      and fingers hit. */
-  :global(.only-my-classes) .map-entity-pin:not(.active, :hover) .pin-label {
+  :global(.others-as-dots) .map-entity-pin:not(.active, :hover) .pin-label {
     visibility: hidden;
+  }
+
+  /* Set by Map.svelte when this pin stands for others around it. */
+  .map-entity-pin:global([data-count])::after {
+    content: attr(data-count);
+    position: absolute;
+    top: -9px;
+    left: 16px;
+    z-index: 1;
+    box-sizing: border-box;
+    min-width: 18px;
+    padding-inline: 5px;
+    border-radius: 9px;
+    background: var(--theme-surface);
+    box-shadow: 0 1px 2px rgb(26 13 13 / 0.3);
+    color: var(--pin-label-color);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1rem;
+    text-align: center;
+  }
+
+  .map-entity-pin:global(.in-group) {
+    visibility: hidden;
+  }
+
+  /* MapLibre's own wrapper would still catch the tap meant for the count. */
+  :global(.maplibregl-marker:has(.in-group)) {
+    pointer-events: none;
   }
 
   /* Walking time and measuring bring pins of their own. */
@@ -248,14 +277,15 @@
 
   .map-entity-pin:is(
       :has(:global(.pin-label--collided)),
-      :global(.only-my-classes) *
+      :global(.others-as-dots) *
     ):not(
       :hover,
       :focus-visible,
       .active,
       .editable,
       .sponsored,
-      .event-linked
+      .event-linked,
+      :global([data-count])
     ) {
     background: none;
     box-shadow: none;

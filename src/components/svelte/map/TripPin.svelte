@@ -9,6 +9,8 @@
     last?: boolean;
     size?: "chosen" | "medium";
     glyph?: PinGlyphName;
+    /** How many places stand here. */
+    count?: number;
     /** A spot rather than a place. */
     spot?: boolean;
     /** Set for a point that can be changed. */
@@ -16,7 +18,8 @@
   };
 
   let { label, number, last = false, size = "chosen",
-    glyph = "landmark", spot = false, onclick }: Props =
+    glyph = "landmark", spot = false,
+    count, onclick }: Props =
     $props();
 </script>
 
@@ -36,7 +39,7 @@
   <span class="mark">
     {#if number}{number}{:else if spot}<span class="spot"></span>{:else}<PinGlyph name={glyph} size={size === "medium" ? 20 : 28} />{/if}
   </span>
-  <span class="label">{label}</span>
+  {#if count}<span class="count">{count}</span>{:else}<span class="label">{label}</span>{/if}
 </svelte:element>
 
 <style>
@@ -68,6 +71,23 @@
     font-size: 1.25rem;
     font-weight: 700;
     line-height: 1;
+  }
+
+  .count {
+    position: absolute;
+    top: -6px;
+    left: 38px;
+    min-width: 18px;
+    padding-inline: 5px;
+    border-radius: 9px;
+    box-sizing: border-box;
+    background: var(--theme-surface);
+    box-shadow: 0 1px 2px rgb(26 13 13 / 0.3);
+    color: var(--theme-accent-text);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1rem;
+    text-align: center;
   }
 
   .spot {

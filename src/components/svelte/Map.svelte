@@ -61,7 +61,7 @@
   import Move from "@lucide/svelte/icons/move";
   import Undo2 from "@lucide/svelte/icons/undo-2";
   import Redo2 from "@lucide/svelte/icons/redo-2";
-  import PinGlyph from "./map/PinGlyph.svelte";
+  import PinGlyph, { type PinGlyphName } from "./map/PinGlyph.svelte";
   import EventMapPin from "./map/EventMapPin.svelte";
   import UserLocationMarker from "./map/UserLocationMarker.svelte";
   import ContributorDraftPinMarker from "./map/ContributorDraftPinMarker.svelte";
@@ -188,7 +188,7 @@
     type LabelCandidate,
     type LabelRect,
   } from "@lib/map-label-declutter";
-  import { spreadOverlappingPins } from "@lib/map-pin-spread";
+  import { groupPins, zoomToSplit } from "@lib/map-pin-groups";
   import {
     isLoopRoute,
     transitRouteKind,
@@ -1671,6 +1671,15 @@
     ["office", 4],
     ["organization", 5],
   ];
+  /** One place, a few classes or a group is the point: the rest step back. */
+  const othersAsDots = $derived(
+    classHighlightActive ||
+      mapToolsStore.groupOpen ||
+      (queryStore.type === "result" &&
+        ["building", "room", "dorm", "place", "organization"].includes(
+          queryStore.category ?? "",
+        )),
+  );
   let mapContainerEl = $state<HTMLDivElement | null>(null);
   let declutterFrame = 0;
 
@@ -1680,28 +1689,159 @@
     return tone?.[1] ?? 6;
   }
 
-  // Stacked pins hide the ones behind them, so move them apart on screen
-  // before the labels are placed.
-  function spreadStackedPins(root: HTMLElement) {
+  const PIN_KINDS: Record<
+    string,
+    { kind: string; icon: string; glyph: PinGlyphName }
+  > = {
+    building: { kind: "Class building", icon: "building", glyph: "school" },
+    dorm: { kind: "Dorm", icon: "dorm", glyph: "dorm" },
+    private: { kind: "Private dorm", icon: "dorm", glyph: "dorm" },
+    landmark: { kind: "Landmark", icon: "landmark", glyph: "landmark" },
+    establishment: {
+      kind: "Food or store",
+      icon: "store",
+      glyph: "establishment",
+    },
+    office: { kind: "Office", icon: "office", glyph: "office" },
+    organization: {
+      kind: "Student org",
+      icon: "organization",
+      glyph: "organization",
+    },
+  };
+  const pinTone = (pin: HTMLElement) =>
+    Object.keys(PIN_KINDS).find((tone) => pin.classList.contains(tone)) ??
+    "building";
+
+  /** Pins that speak for the ones standing on them, as last drawn. */
+  let pinGroups = new Map<Element, HTMLElement[]>();
+
+  // Pins on top of each other hide all but one, so that one says how many
+  // there are, and leads to them.
+  function groupStackedPins(root: HTMLElement) {
+    pinGroups = new Map();
     // Stops stay on their line.
     const els = [
       ...root.querySelectorAll<HTMLElement>(".map-entity-pin:not(.stop)"),
     ];
-    for (const el of els) el.style.removeProperty("translate");
+    for (const el of els) {
+      el.classList.remove("in-group");
+      el.removeAttribute("data-count");
+      el.removeAttribute("aria-description");
+    }
+    // As dots, or while pins are being moved, every one shows.
+    if (othersAsDots || editChromeActive) return;
     const visible = els.filter((el) => el.getBoundingClientRect().width > 0);
-    const offsets = spreadOverlappingPins(
+    const groups = groupPins(
       visible.map((el) => ({
         rect: el.getBoundingClientRect(),
         priority: pinPriority(el),
+        tone: pinTone(el),
       })),
     );
-    for (const [index, { x, y }] of offsets) {
-      visible[index]?.style.setProperty(
-        "translate",
-        `${Math.round(x)}px ${Math.round(y)}px`,
+    for (const [lead, members] of groups) {
+      const pin = visible[lead];
+      if (!pin) continue;
+      const others = members.flatMap((index) => visible[index] ?? []);
+      for (const el of others) el.classList.add("in-group");
+      pin.dataset.count = String(others.length + 1);
+      pin.setAttribute(
+        "aria-description",
+        `${others.length + 1} places close together`,
       );
+      pinGroups.set(pin, [pin, ...others]);
     }
   }
+
+  function openPinGroup(pins: HTMLElement[]) {
+    const map = mapStore.mapInstance;
+    const [lead] = pins;
+    if (!map || !lead) return;
+    const box = map.getContainer().getBoundingClientRect();
+    const points = pins.map((pin) => {
+      const rect = pin.getBoundingClientRect();
+      return {
+        x: (rect.left + rect.right) / 2 - box.left,
+        y: (rect.top + rect.bottom) / 2 - box.top,
+      };
+    });
+    const center = {
+      x: points.reduce((sum, { x }) => sum + x, 0) / points.length,
+      y: points.reduce((sum, { y }) => sum + y, 0) / points.length,
+    };
+    const zoom = zoomToSplit(points, map.getZoom());
+    if (zoom !== null) {
+      map.easeTo({
+        center: map.unproject([center.x, center.y]),
+        zoom,
+        duration: 600,
+      });
+      return;
+    }
+    const spot = points[0] ?? center;
+    const at = map.unproject([spot.x, spot.y]);
+    mapToolsStore.group = {
+      places: pins.map((pin, id) => {
+        const { kind, icon } = PIN_KINDS[pinTone(pin)] ?? {
+          kind: "",
+          icon: "pin",
+        };
+        return {
+          id,
+          label:
+            pin.querySelector(".pin-label")?.firstChild?.textContent?.trim() ??
+            "",
+          kind,
+          icon,
+          open: () => {
+            pinGroups.delete(pin);
+            pin.click();
+          },
+        };
+      }),
+      tone: pinTone(lead),
+      at: { lat: at.lat, lng: at.lng },
+      screen: { x: spot.x + box.left, y: spot.y + box.top },
+    };
+    mapToolsStore.show("group");
+    entityHoverPreviewStore.hideNow();
+    if (md.current) {
+      map.easeTo({ center: at, padding: calculatePadding(true), duration: 500 });
+    }
+  }
+
+  // Ahead of the pin's own handler: a counted pin is several places.
+  $effect(() => {
+    const root = mapContainerEl;
+    if (!root) return;
+    const onPress = (event: MouseEvent | KeyboardEvent) => {
+      if (
+        event instanceof KeyboardEvent &&
+        event.key !== "Enter" &&
+        event.key !== " "
+      )
+        return;
+      const pin = (event.target as Element).closest(".map-entity-pin");
+      const pins = pin && pinGroups.get(pin);
+      if (!pins) return;
+      event.preventDefault();
+      event.stopPropagation();
+      openPinGroup(pins);
+    };
+    // One place's card would be misleading over a pin that is several.
+    const onPoint = (event: PointerEvent) => {
+      if (pinGroups.has(event.target as Element) || mapToolsStore.groupOpen)
+        event.stopPropagation();
+    };
+    root.addEventListener("pointerenter", onPoint, true);
+    root.addEventListener("click", onPress, true);
+    root.addEventListener("keydown", onPress, true);
+    return () => {
+      root.removeEventListener("pointerenter", onPoint, true);
+      root.removeEventListener("click", onPress, true);
+      root.removeEventListener("keydown", onPress, true);
+    };
+  });
 
   function declutterPinLabels() {
     const root = mapContainerEl;
@@ -1710,13 +1850,22 @@
     const candidates: LabelCandidate[] = [];
     const pins: LabelRect[] = [];
     const anchorClasses = LABEL_ANCHORS.map((a) => `pin-label--${a}`);
-    spreadStackedPins(root);
+    groupStackedPins(root);
     for (const pin of root.querySelectorAll<HTMLElement>(".map-entity-pin")) {
       const label = pin.querySelector<HTMLElement>(".pin-label");
       if (!label) continue;
       label.classList.remove("pin-label--collided", ...anchorClasses);
       const pinRect = pin.getBoundingClientRect();
-      if (pinRect.width === 0) continue;
+      if (pinRect.width === 0 || pin.classList.contains("in-group")) continue;
+      if (pin.dataset.count) {
+        // Its count sticks out on the shoulder; names keep off that too.
+        pins.push({
+          left: pinRect.left + 16,
+          right: pinRect.right + 8,
+          top: pinRect.top - 9,
+          bottom: pinRect.top + 7,
+        });
+      }
       // Every pin is an obstacle, labelled or not: a name painted under a
       // neighbouring pin was the desktop overlap.
       pins.push(pinRect);
@@ -1780,6 +1929,8 @@
       activeRouteStops,
       jeepneyStore.nearStops,
       jeepneyStore.listTab,
+      othersAsDots,
+      editChromeActive,
     ];
     scheduleLabelDeclutter();
     // The sheet slides for 320ms to its stop; labels under its final edge
@@ -4538,7 +4689,7 @@
 <div class="map-shell">
   <div
     class="map-container"
-    class:only-my-classes={classHighlightActive}
+    class:others-as-dots={othersAsDots}
     class:tool-open={travelTimeStore.active || measureRouteStore.active}
     bind:this={mapContainerEl}
   >
@@ -4595,6 +4746,25 @@
               />
             </Marker>
           {/if}
+        {/if}
+        {#if mapToolsStore.groupOpen && mapToolsStore.group}
+          {@const { at, places, tone } = mapToolsStore.group}
+          <Marker lngLat={[at.lng, at.lat]} anchor="bottom">
+            <div
+              style:--pin={tone === "building"
+                ? undefined
+                : tone === "dorm" || tone === "private"
+                  ? "var(--theme-pin-dorm)"
+                  : "var(--theme-pin-place)"}
+            >
+              <TripPin
+                last
+                label={`${places.length} places close together`}
+                glyph={PIN_KINDS[tone]?.glyph}
+                count={places.length}
+              />
+            </div>
+          </Marker>
         {/if}
         {#if mapToolsStore.open && mapToolsStore.page === "suggest" && contributeStore.fromHub && contributeStore.target?.at}
           {@const place = contributeStore.target}
