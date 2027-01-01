@@ -1,9 +1,13 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import EntitySkeleton from "@ui/EntitySkeleton.svelte";
   import LoadingIndicator from "@ui/LoadingIndicator.svelte";
   import DesignIcon from "@ui/DesignIcon.svelte";
   import PanelHeader from "@ui/ui/PanelHeader.svelte";
+  import { DORM_KINDS, dormMatchesKind } from "@constants/building-types";
+  import { PINNED_TABS } from "@lib/map-filters";
   import ExplorePanel from "./ExplorePanel.svelte";
+  import FilterResults from "./FilterResults.svelte";
   import PlaceSheetTabs from "./PlaceSheetTabs.svelte";
   import Printer from "@lucide/svelte/icons/printer";
   import EntityEmptyState from "./EntityEmptyState.svelte";
@@ -23,6 +27,7 @@
   } from "@constants/org-categories";
   import { collegeLabel, displayOrgName } from "@lib/directory-labels";
   import {
+    isFoodPlaceCategory,
     isLandmarkPlaceCategory,
     placeDirectoryLabel,
   } from "@constants/place-categories";
@@ -71,6 +76,7 @@
       value === "organizations" ||
       value === "offices" ||
       value === "landmarks" ||
+      value === "food" ||
       value === "services" ||
       value === "jeepney" ||
       value === "explore"
@@ -107,23 +113,28 @@
         };
       case "organizations":
         return {
-          noun: "student organization",
-          plural: "student organizations",
+          noun: "student org",
+          plural: "student orgs",
         };
       case "offices":
         return {
-          noun: "office or academic unit",
-          plural: "offices & academic units",
+          noun: "office",
+          plural: "offices",
         };
       case "landmarks":
         return {
           noun: "landmark",
           plural: "landmarks",
         };
+      case "food":
+        return {
+          noun: "food place",
+          plural: "food places",
+        };
       case "services":
         return {
-          noun: "service or establishment",
-          plural: "services & establishments",
+          noun: "service",
+          plural: "services",
         };
       case "jeepney":
         return { noun: "route", plural: "routes" };
@@ -217,17 +228,24 @@
 
   const filteredDorms = $derived.by(() => {
     if (!loaded || !dorms || activeTab !== "dorms") return [];
-    return [...dorms].sort((a, b) => a.dormName.localeCompare(b.dormName));
+    return dorms
+      .filter((row) => dormMatchesKind(row, sidePanelStore.dormKind))
+      .sort((a, b) => a.dormName.localeCompare(b.dormName));
   });
 
   const filteredPlaces = $derived.by(() => {
-    if (!loaded || !places || (activeTab !== "landmarks" && activeTab !== "services")) {
-      return [];
-    }
+    if (!loaded || !places) return [];
     return places
       .filter((row) => {
-        const landmark = isLandmarkPlaceCategory(row.category);
-        return activeTab === "landmarks" ? landmark : !landmark;
+        if (activeTab === "landmarks") {
+          return isLandmarkPlaceCategory(row.category);
+        }
+        if (activeTab === "food") return isFoodPlaceCategory(row.category);
+        return (
+          activeTab === "services" &&
+          !isLandmarkPlaceCategory(row.category) &&
+          !isFoodPlaceCategory(row.category)
+        );
       })
       .sort((a, b) => a.name.localeCompare(b.name));
   });
@@ -243,6 +261,15 @@
     lon?: number | null;
     open: () => void;
   };
+
+  /** Its own pin, or the building it is in, as on the map. */
+  function orgPoint(org: OrgData) {
+    const at =
+      org.lat !== null && org.lon !== null
+        ? org
+        : buildings?.find((row) => row.id === org.buildingId);
+    return { lat: at?.lat, lon: at?.lon };
+  }
 
   const baseItems = $derived.by((): Item[] => {
     if (activeTab === "explore") return [];
@@ -265,7 +292,7 @@
       return filteredDorms.map((row) => ({
         id: row.id,
         label: row.dormName,
-        meta: row.isUpManaged ? "UP-managed dorm" : "Private dorm",
+        meta: row.isUpManaged ? "UP dorm" : "Private dorm",
         icon: "dorm",
         image: freePhoto("dorm", row.dormName, row.imageUrl),
         lat: row.lat,
@@ -294,15 +321,25 @@
             ? null
             : orgCategoryLabel(row.category),
         icon: activeTab === "organizations" ? "organization" : "office",
+        ...(activeTab === "offices" ? orgPoint(row) : {}),
         open: () => openOrg(row.name),
       }));
     }
-    if (activeTab === "landmarks" || activeTab === "services") {
+    if (
+      activeTab === "landmarks" ||
+      activeTab === "food" ||
+      activeTab === "services"
+    ) {
       return filteredPlaces.map((row) => ({
         id: row.id,
         label: row.name,
         meta: placeDirectoryLabel(row.category),
-        icon: activeTab === "landmarks" ? "landmark" : "store",
+        icon:
+          activeTab === "landmarks"
+            ? "landmark"
+            : activeTab === "food"
+              ? "store"
+              : "info",
         image: freePhoto("place", row.name, row.imageUrl),
         lat: row.lat,
         lon: row.lon,
@@ -565,13 +602,37 @@
     sidePanelStore.closePanel();
   }
 
-  const backToExplore = () =>
-    openCampusBrowse(queryStore, sidePanelStore, "explore");
+  // Back to the filter the list was opened from, or else to Explore.
+  let fromFilter = $state(false);
+  $effect(() => {
+    void activeTab;
+    fromFilter = untrack(() => sidePanelStore.summary);
+  });
+  function goBack() {
+    if (fromFilter) sidePanelStore.summary = true;
+    else openCampusBrowse(queryStore, sidePanelStore, "explore");
+  }
+
+  const dormKinds = $derived(
+    DORM_KINDS.filter((kind) =>
+      dorms?.some((row) => dormMatchesKind(row, kind.id)),
+    ).map((kind) => kind.id),
+  );
 
 </script>
 
 {#if activeTab === "explore"}
   <ExplorePanel onopen={openSpot} onclose={close} />
+{:else if sidePanelStore.summary && PINNED_TABS.has(activeTab) && visibleCount > 0}
+  <FilterResults
+    title={tabTitle}
+    noun={tabMeta.noun}
+    plural={tabMeta.plural}
+    items={visibleItems}
+    total={activeTab === "dorms" ? (dorms?.length ?? 0) : visibleCount}
+    dorms={activeTab === "dorms"}
+    {dormKinds}
+  />
 {:else}
 <div class="campus-browse-panel">
   <div class="top">
@@ -582,7 +643,7 @@
         : visibleCount > 0
           ? statusLine
           : undefined}
-      onback={backToExplore}
+      onback={goBack}
       onclose={close}
     />
     {#if listState === "loading" && activeTab !== "jeepney"}

@@ -23,8 +23,8 @@
     hovered?: boolean;
     label: string;
     labelVisible?: boolean;
-    /** Hosts one of the user's planner classes: blue ring, label always on,
-     * "Your class" tag. */
+    /** Hosts one of the user's planner classes, with "My classes" on: drawn
+     * like the chosen pin, its name always shown. */
     myClass?: boolean;
     onclick?: (event: MouseEvent | KeyboardEvent) => void;
     /** Hide inline pin label while the shared EntityHoverPreview is shown for this pin. */
@@ -64,6 +64,7 @@
     useCentralHoverPreview = false,
   }: Props = $props();
 
+  const balloon = $derived(active || myClass);
   const showPinLabel = $derived(
     (labelVisible || active || sponsored || myClass) && !previewSuppressed,
   );
@@ -92,7 +93,7 @@
 
 <div
   class="map-entity-pin"
-  class:active
+  class:active={balloon}
   class:building={tone === "building"}
   class:dorm={tone === "dorm"}
   class:private={tone === "privateDorm"}
@@ -127,7 +128,7 @@
   {onpointerenter}
   {onpointerleave}
 >
-  {#if active}
+  {#if balloon}
     <!-- The chosen place: a balloon whose tip marks the spot. -->
     <span class="pin-balloon"><PinBalloon /></span>
   {/if}
@@ -158,8 +159,6 @@
     {label}
     {#if sponsored}
       <span class="pin-status pin-sponsored">Sponsored</span>
-    {:else if myClass}
-      <span class="pin-status pin-my-class">Your class</span>
     {/if}
     {#if statusLabel}
       <span class="pin-status">{statusLabel}</span>
@@ -222,14 +221,21 @@
     --pin-label-color: var(--theme-text);
   }
 
-  /* No room for its name, so a quiet dot until zoomed in or pointed at. The
-     box stays 26px: that is what the label pass measures and fingers hit. */
-  .map-entity-pin:has(:global(.pin-label--collided)):not(
+  /* No room for its name, or "My classes" is on: a quiet dot until zoomed in
+     or pointed at. The box stays 26px: that is what the label pass measures
+     and fingers hit. */
+  :global(.only-my-classes) .map-entity-pin:not(.active, :hover) .pin-label {
+    visibility: hidden;
+  }
+
+  .map-entity-pin:is(
+      :has(:global(.pin-label--collided)),
+      :global(.only-my-classes) *
+    ):not(
       :hover,
       :focus-visible,
       .active,
       .editable,
-      .my-class,
       .sponsored,
       .event-linked
     ) {
@@ -364,17 +370,6 @@
     letter-spacing: 0.06em;
     font-size: 0.625rem;
     color: hsl(42, 65%, 32%);
-  }
-
-  .map-entity-pin.my-class:not(.active) {
-    z-index: 83;
-    box-shadow:
-      0 0 0 3px var(--theme-you),
-      0 2px 0.25rem rgba(0, 0, 0, 0.3);
-  }
-
-  .pin-my-class {
-    color: var(--theme-you);
   }
 
   .map-entity-pin.dimmed.event-linked {

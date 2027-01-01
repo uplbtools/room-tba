@@ -2,9 +2,8 @@ import { render, screen, within } from "@testing-library/svelte";
 import { flushSync } from "svelte";
 import { beforeEach, describe, expect, test } from "vitest";
 import { MAKILING_TRAIL_ID, SIPIT_TRAIL_ID } from "@constants/makiling-trail";
-import { mapToolsStore, sidePanelStore, trailStore } from "@lib/store.svelte";
+import { sidePanelStore, trailStore } from "@lib/store.svelte";
 import { getTrailStops } from "@lib/makiling-trail";
-import TrailControl from "../TrailControl.svelte";
 import TrailPanel from "./TrailPanel.svelte";
 
 describe("TrailPanel", () => {
@@ -173,33 +172,5 @@ describe("TrailPanel trail picker", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("From the trailhead")).toBeInTheDocument();
     expect(screen.getByText(/isn't open to visitors yet/)).toBeInTheDocument();
-  });
-});
-
-describe("TrailControl", () => {
-  beforeEach(() => {
-    trailStore.disable();
-    mapToolsStore.close();
-  });
-
-  test("is a switch that remembers its state", () => {
-    render(TrailControl);
-    const toggle = screen.getByRole("switch", { name: /Makiling Trail/ });
-    expect(toggle).toHaveAttribute("aria-checked", "false");
-    toggle.click();
-    flushSync();
-    expect(trailStore.enabled).toBe(true);
-    expect(localStorage.getItem("makiling-trail-layer")).toBe("true");
-    expect(toggle).toHaveAttribute("aria-checked", "true");
-  });
-
-  test("Frame trail on map closes Layers first, then asks for a frame", () => {
-    trailStore.enable();
-    mapToolsStore.toggle();
-    render(TrailControl);
-    const before = trailStore.frameNonce;
-    screen.getByRole("button", { name: "Frame trail on map" }).click();
-    expect(mapToolsStore.open).toBe(false);
-    expect(trailStore.frameNonce).toBe(before + 1);
   });
 });

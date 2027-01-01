@@ -11,8 +11,8 @@ const placePattern = new RegExp(E2E_FIXTURES.placeName, "i");
 // interactions to the browse list rows specifically.
 function directoryRow(page: Page, pattern: RegExp) {
   return page
-    .locator(".campus-browse-body li button")
-    .filter({ hasText: pattern })
+    .locator(".campus-browse-body, .results")
+    .getByRole("button", { name: pattern })
     .first();
 }
 
@@ -30,9 +30,9 @@ test.describe("campus directory (offices and places)", () => {
     page,
   }) => {
     await browseOffices(page);
-    await expect(
-      page.getByRole("heading", { name: "Units and offices" }),
-    ).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole("heading", { name: /offices?$/i })).toBeVisible(
+      { timeout: 10_000 },
+    );
     await expect(directoryRow(page, officePattern)).toBeVisible({
       timeout: 10_000,
     });

@@ -131,7 +131,7 @@ describe("app overlays: clear rules and ownership", () => {
     locationStore.clearRouteWaypoints();
     travelTimeStore.disable();
     measureRouteStore.disable();
-    mapViewStore.eventsOnly = false;
+    mapViewStore.highlightMyBuildings = false;
     mapToolsStore.close();
     queryStore.clearQuery();
     sidePanelStore.closePanel();
@@ -211,15 +211,13 @@ describe("app overlays: clear rules and ownership", () => {
     expect(measureRouteStore.active).toBe(false);
   });
 
-  test("Events only belongs to Layers", () => {
-    mapViewStore.toggleEventsOnly();
-    const overlay = byId("events-only");
-    mapToolsStore.toggle();
-    expect(overlay.ownerOpen()).toBe(true);
-    mapToolsStore.close();
+  test("My classes stays on until its chip clears it", () => {
+    mapViewStore.toggleHighlightMyBuildings();
+    const overlay = byId("my-classes");
+    expect(overlay.isActive()).toBe(true);
     expect(overlay.ownerOpen()).toBe(false);
     overlay.clear();
-    expect(mapViewStore.eventsOnly).toBe(false);
+    expect(mapViewStore.highlightMyBuildings).toBe(false);
   });
 
   test("mapIsBare is false while any sheet, list or screen is up", () => {

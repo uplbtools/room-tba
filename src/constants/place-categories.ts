@@ -40,11 +40,15 @@ export function isLandmarkPlaceCategory(value: unknown): boolean {
   return category === "landmark" || category === "tourist-spot";
 }
 
+export function isFoodPlaceCategory(value: unknown): boolean {
+  return normalizePlaceCategory(value) === "food";
+}
+
 /** Human-facing grouping used where places share a map or directory with landmarks. */
 export function placeDirectoryLabel(value: unknown): string | null {
   const category = normalizePlaceCategory(value);
   if (!category) return null;
   if (category === "landmark") return "Landmark";
   if (category === "tourist-spot") return "Landmark (Tourist spot)";
-  return `Service / establishment (${PLACE_CATEGORY_LABELS[category]})`;
+  return PLACE_CATEGORY_LABELS[category];
 }

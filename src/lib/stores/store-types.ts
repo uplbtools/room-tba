@@ -61,14 +61,6 @@ export type FloatingControlPanel =
   | "terrain"
   | "admin";
 
-export type MapToolsSection =
-  | "view"
-  | "legend"
-  | "terrain"
-  | "trail"
-  | "jeepney"
-  | "schedule";
-
 export type MapProposalTarget = {
   type: "building" | "dorm" | "event";
   id: number;

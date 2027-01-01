@@ -19,3 +19,15 @@ export function mountAtWidth(widthPx: number) {
   document.body.style.width = `${widthPx}px`;
   document.body.style.margin = "0";
 }
+
+/** `MediaQuery`s for phones match until the returned function runs. */
+export function onPhone() {
+  const original = window.matchMedia;
+  window.matchMedia = (query) => ({
+    ...original(query),
+    matches: query.includes("max-width: 47.99rem"),
+  });
+  return () => {
+    window.matchMedia = original;
+  };
+}

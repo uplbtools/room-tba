@@ -48,7 +48,7 @@ test.describe("campus browsing", () => {
   test("Student organizations opens its own browse panel", async ({ page }) => {
     await browse(page, "organizations");
     await expect(
-      page.getByRole("heading", { name: "Student Organizations" }),
+      page.getByRole("heading", { name: /student orgs/i }),
     ).toBeVisible({ timeout: 10_000 });
   });
 
@@ -56,9 +56,9 @@ test.describe("campus browsing", () => {
     page,
   }) => {
     await browse(page, "offices");
-    await expect(
-      page.getByRole("heading", { name: "Units and offices" }),
-    ).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole("heading", { name: /offices?$/i })).toBeVisible(
+      { timeout: 10_000 },
+    );
     const office = page.locator(".campus-browse-body li button").first();
     const officeName = await office.locator(".name").textContent();
     if (!officeName) throw new Error("missing office name");
@@ -75,23 +75,21 @@ test.describe("campus browsing", () => {
     page,
   }) => {
     await browse(page, "landmarks");
-    await expect(page.getByRole("heading", { name: "Landmarks" })).toBeVisible({
+    await expect(
+      page.getByRole("heading", { name: /landmarks?$/i }),
+    ).toBeVisible({ timeout: 10_000 });
+
+    // The list's own X is the one way out. No filter box: the search bar stays
+    // free and searches the whole campus.
+    await expect(page.locator("#search")).toHaveValue("");
+    await expect(page.locator(".entity-panel-filter")).toHaveCount(0);
+    await page.getByRole("button", { name: "Close", exact: true }).click();
+    await browse(page, "food");
+    await expect(page.getByRole("heading", { name: /food/i })).toBeVisible({
       timeout: 10_000,
     });
-
-    // The search bar names the list, and the list's own X is the one way out.
-    // No filter box: typing searches the whole campus. The next chip replaces
-    // the list.
-    await expect(page.locator("#search")).toHaveValue("Landmarks");
-    await expect(page.locator(".entity-panel-filter")).toHaveCount(0);
-    await browse(page, "services");
-    await expect(
-      page.getByRole("heading", { name: "Food & stores" }),
-    ).toBeVisible({ timeout: 10_000 });
     await page.getByRole("button", { name: "Close", exact: true }).click();
-    await expect(
-      page.getByRole("heading", { name: "Food & stores" }),
-    ).toBeHidden();
+    await expect(page.getByRole("heading", { name: /food/i })).toBeHidden();
   });
 
   test("Jeep & bus routes opens the transit browse panel", async ({ page }) => {
@@ -160,7 +158,7 @@ test.describe("campus browsing", () => {
     ).toBeVisible();
   });
 
-  test("Classes opens class list from the More chip menu", async ({ page }) => {
+  test("Classes opens class list from More", async ({ page }) => {
     await browse(page, "classes");
     await expect(
       page.getByRole("heading", { name: "Classes", exact: true }).first(),

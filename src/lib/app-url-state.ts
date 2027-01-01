@@ -29,6 +29,7 @@ const BROWSE_PARAMS = [
   "organizations",
   "offices",
   "landmarks",
+  "food",
   "services",
   "jeepney",
   "events",

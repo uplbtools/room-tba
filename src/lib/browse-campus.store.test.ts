@@ -48,13 +48,14 @@ function panelStore() {
 }
 
 describe("openCampusBrowse", () => {
-  test("sets browse query, names the list in the search bar, and expands the drawer", () => {
+  test("sets the browse query, leaves the search bar free, and expands the drawer", () => {
     const queryStore = mockQueryStore();
     const sidePanelStore = panelStore();
     openCampusBrowse(queryStore as never, sidePanelStore, "divisions");
     expect(queryStore.category).toBe("browse");
     expect(queryStore.queryValue).toBe("divisions");
-    expect(queryStore.inputValue).toBe("Divisions");
+    expect(queryStore.inputValue).toBe("");
+    expect(sidePanelStore.summary).toBe(false);
     expect(sidePanelStore.collapsed).toBe(false);
   });
 
@@ -97,7 +98,7 @@ describe("openBrowseClasses", () => {
 describe("browse helper call sites keep the side panel wired", () => {
   const CALL_SITES: Array<{ file: string; helper: string }> = [
     {
-      file: "src/components/svelte/map-chrome/MapFilterChips.svelte",
+      file: "src/lib/map-filters.ts",
       helper: "openBrowseClasses",
     },
     {

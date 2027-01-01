@@ -1,9 +1,8 @@
 <script lang="ts">
-  import { isStudentOrganization } from "@constants/org-categories";
-  import { isLandmarkPlaceCategory } from "@constants/place-categories";
   import { formatDuration } from "@lib/campus-route";
   import { openCampusBrowse, type CampusBrowseTab } from "@lib/browse-campus";
   import { getAppData } from "@lib/context";
+  import { directoryCounts } from "@lib/directory-counts";
   import { campusSpots, nearestSpots, type Spot } from "@lib/nearby";
   import { locationStore, queryStore, sidePanelStore } from "@lib/store.svelte";
   import { walkSecondsToEach } from "@lib/travel-graph/walk-time";
@@ -26,42 +25,16 @@
       .sort((a, b) => Number(!a.image) - Number(!b.image)),
   );
 
-  const categories = $derived.by(
-    (): { tab: CampusBrowseTab; label: string; icon: string; count?: number }[] => [
-      {
-        tab: "buildings",
-        label: "Buildings",
-        icon: "building",
-        count: data.buildings?.length,
-      },
-      { tab: "dorms", label: "Dorms", icon: "dorm", count: data.dorms?.length },
-      {
-        tab: "services",
-        label: "Food",
-        icon: "store",
-        count: data.places && data.places.length - landmarkTotal,
-      },
-      {
-        tab: "landmarks",
-        label: "Landmarks",
-        icon: "landmark",
-        count: data.places ? landmarkTotal : undefined,
-      },
-      {
-        tab: "offices",
-        label: "Offices",
-        icon: "office",
-        count: data.organizations?.filter(
-          (row) => !isStudentOrganization(row.category),
-        ).length,
-      },
+  const counts = $derived(directoryCounts(data));
+  const categories: { tab: CampusBrowseTab; label: string; icon: string }[] =
+    [
+      { tab: "buildings", label: "Buildings", icon: "building" },
+      { tab: "dorms", label: "Dorms", icon: "dorm" },
+      { tab: "food", label: "Food", icon: "store" },
+      { tab: "landmarks", label: "Landmarks", icon: "landmark" },
+      { tab: "offices", label: "Offices", icon: "office" },
       { tab: "colleges", label: "Colleges", icon: "class" },
-    ],
-  );
-  const landmarkTotal = $derived(
-    data.places?.filter((row) => isLandmarkPlaceCategory(row.category))
-      .length ?? 0,
-  );
+    ];
 
   // Only with a location already on hand: opening Explore never asks for one.
   const near = $derived.by(() => {
@@ -103,7 +76,7 @@
         <span class={["icon", item.tab]}>
           <DesignIcon name={item.icon} size={22} />
         </span>
-        {item.count ? `${item.label}, ${item.count}` : item.label}
+        {counts[item.tab] ? `${item.label}, ${counts[item.tab]}` : item.label}
       </button>
     {/each}
   </div>

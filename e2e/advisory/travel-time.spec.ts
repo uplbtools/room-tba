@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { waitForAppBoot } from "../helpers/app";
+import { openMapTool } from "../helpers/map-tools";
 
 // #847: travel-time isochrone — activate from the Map tools chip, tap the
 // map, and the walking-minutes legend should render (graph loads lazily and
@@ -14,9 +15,7 @@ test.describe("travel time tool @advisory", () => {
     await page.goto("/");
     await waitForAppBoot(page);
 
-    await page.getByRole("button", { name: "Layers", exact: true }).click();
-    await expect(page.getByRole("dialog", { name: "Layers" })).toBeVisible();
-    await page.getByRole("switch", { name: "Walking time" }).click();
+    await openMapTool(page, "Walking time");
 
     // Tool active: panel hands the map back and the legend prompts for a tap.
     await expect(page.getByText(/tap the map/i)).toBeVisible();

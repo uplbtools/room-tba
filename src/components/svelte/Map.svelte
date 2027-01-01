@@ -80,7 +80,7 @@
     PlaceData,
   } from "@lib/types";
   import { isStudentOrganization } from "@constants/org-categories";
-  import { isLandmarkPlaceCategory } from "@constants/place-categories";
+  import { isFoodPlaceCategory, isLandmarkPlaceCategory } from "@constants/place-categories";
   import {
     ROUTE_LINE_CODES,
     resolveRouteGeometry,
@@ -133,6 +133,7 @@
     measureVisibleMapPadding,
     pointsBounds,
     SIDE_PANEL_WIDTH_PX,
+    paddingForFit,
   } from "@lib/map-fit";
   import { loadCampusMapStyle } from "@lib/maptiler-key";
   import { isMap2DPitch } from "@constants/map-dimension";
@@ -143,7 +144,8 @@
   } from "@constants/external-campuses";
   import {
     buildingMatchesTypeFilter,
-    dormMatchesTypeFilter,
+    dormMatchesKind,
+  dormMatchesTypeFilter,
     isClassBuilding,
   } from "@constants/building-types";
   import { getEventImage } from "@lib/event-images";
@@ -259,11 +261,12 @@
     return "none";
   });
   const placePinFilter = $derived.by(
-    (): "all" | "landmark" | "establishment" | "none" => {
+    (): "all" | "landmark" | "food" | "service" | "none" => {
       if (queryStore.category === "organization") return "none";
       if (browseTab === null) return "all";
       if (browseTab === "landmarks") return "landmark";
-      if (browseTab === "services") return "establishment";
+      if (browseTab === "food") return "food";
+      if (browseTab === "services") return "service";
       return "none";
     },
   );
@@ -280,8 +283,11 @@
   });
   const filteredDorms = $derived.by(() => {
     if (!loaded || !showDormPins) return [];
-    return dorms.filter((dorm) =>
-      dormMatchesTypeFilter(dorm, buildingTypeFilter.value),
+    return dorms.filter(
+      (dorm) =>
+        dormMatchesTypeFilter(dorm, buildingTypeFilter.value) &&
+        (browseTab !== "dorms" ||
+          dormMatchesKind(dorm, sidePanelStore.dormKind)),
     );
   });
   // Organizations pin at their own coordinate, else fall back to the coords of
@@ -301,7 +307,7 @@
   }
 
   const filteredOrganizations = $derived.by(() => {
-    if (!loaded || !mapViewStore.showOrgs || orgPinFilter === "none") return [];
+    if (!loaded || orgPinFilter === "none") return [];
     return organizations.flatMap((org) => {
       if (orgPinFilter === "student" && !isStudentOrganization(org.category)) {
         return [];
@@ -314,7 +320,7 @@
     });
   });
   const filteredPlaces = $derived.by(() => {
-    if (!loaded || !mapViewStore.showPlaces || placePinFilter === "none") {
+    if (!loaded || placePinFilter === "none") {
       return [];
     }
     return places.filter(
@@ -322,14 +328,17 @@
         place.lat != null &&
         place.lon != null &&
         (placePinFilter === "all" ||
-          (placePinFilter === "landmark") === isLandmarkPlaceCategory(place.category)),
+          placePinFilter ===
+            (isLandmarkPlaceCategory(place.category)
+              ? "landmark"
+              : isFoodPlaceCategory(place.category)
+                ? "food"
+                : "service")),
     );
   });
 
-  // The Events chip filters the map like the pin-mode "Events only" toggle.
-  const showOnlyEvents = $derived(
-    mapViewStore.eventsOnly || queryStore.category === "events",
-  );
+  // The Events filter leaves only event pins.
+  const showOnlyEvents = $derived(queryStore.category === "events");
 
   /** [lng, lat] of every pin the active category chip leaves on the map. */
   function categoryPinPoints(category: string): [number, number][] {
@@ -1141,10 +1150,13 @@
 
   /** Padding that keeps a fitted area clear of the search bar, chips and sheet. */
   function visibleMapPadding(map: mapGl.MapLibreMap): mapGl.PaddingOptions {
-    return measureVisibleMapPadding(map, {
-      mobile: md.current,
-      leftPanelWidth: sidePanelStore.collapsed ? 0 : SIDEPANEL_WIDTH,
-    });
+    return paddingForFit(
+      map,
+      measureVisibleMapPadding(map, {
+        mobile: md.current,
+        leftPanelWidth: sidePanelStore.collapsed ? 0 : SIDEPANEL_WIDTH,
+      }),
+    );
   }
 
   function getEventMapLocations(event: EventData) {
@@ -1454,7 +1466,6 @@
         if (currentEvent) focusMapOnEvent(map, currentEvent);
       } else if (category === "organization") {
         if (!loaded) return;
-        mapViewStore.showOrgs = true;
         const currentOrg = organizations.find((org) => org.name === value);
         const position = currentOrg ? organizationPosition(currentOrg) : null;
         if (position) {
@@ -1467,7 +1478,6 @@
         }
       } else if (category === "place") {
         if (!loaded) return;
-        mapViewStore.showPlaces = true;
         const currentPlace = places.find((place) => place.name === value);
         if (currentPlace?.lon != null && currentPlace.lat != null) {
           map.flyTo({
@@ -1514,7 +1524,6 @@
   // POI_MIN_ZOOM.
   const ORG_PINS_MOBILE_MIN_ZOOM = 16.75;
   $effect(() => {
-    mapViewStore.poiPinsZoomVisible = poiPinsVisible;
   });
   const SIDEPANEL_WIDTH = SIDE_PANEL_WIDTH_PX;
   const md = new MediaQuery("max-width: 47.99rem");
@@ -3543,7 +3552,6 @@
         if (currentEvent) focusMapOnEvent(map, currentEvent);
       } else if (category === "organization") {
         if (!loaded) return;
-        mapViewStore.showOrgs = true;
         const currentOrg = organizations.find((org) => org.name === value);
         const position = currentOrg ? organizationPosition(currentOrg) : null;
         if (position) {
@@ -3556,7 +3564,6 @@
         }
       } else if (category === "place") {
         if (!loaded) return;
-        mapViewStore.showPlaces = true;
         const currentPlace = places.find((place) => place.name === value);
         if (currentPlace?.lon != null && currentPlace.lat != null) {
           map.flyTo({
@@ -3984,10 +3991,8 @@
     return linkedActiveEventDormIds.has(dormId);
   }
 
-  // "My classes" highlight (#see MapViewStore.highlightMyBuildings): mark the
-  // buildings hosting the active planner plan's classes with a ring and an
-  // always-on label. It is on by default now, so it marks rather than dims:
-  // fading the rest of campus for everyone with a plan would hide the map.
+  // "My classes" in Layers: the buildings hosting the active plan's classes
+  // stand out as chosen pins and every other place turns into a dot.
   const activePlannerRoomCodes = $derived(
     plannerRoomCodes(plannerStore.activePlan?.sections ?? []),
   );
@@ -3998,6 +4003,34 @@
   $effect(() => {
     if (!mapViewStore.highlightMyBuildings) return;
     void plannerBuildingsStore.load(activePlannerRoomCodes);
+  });
+
+  // Turning it on shows every one of them at once.
+  $effect(() => {
+    const map = mapStore.mapInstance;
+    const ids = plannerBuildingsStore.buildingIds;
+    if (!map || !classHighlightActive || ids.size === 0) return;
+    const bounds = pointsBounds(
+      untrack(() => buildings)
+        .filter((building) => ids.has(building.id))
+        .map((building): [number, number] => [building.lon, building.lat]),
+    );
+    if (!bounds) return;
+    const frame = requestAnimationFrame(() => {
+      const { top, bottom, left, right } = visibleMapPadding(map);
+      map.fitBounds(bounds, {
+        // Room for the tall pins and the names under them.
+        padding: {
+          top: top + 56,
+          bottom: bottom + 32,
+          left: left + 32,
+          right: right + 32,
+        },
+        maxZoom: 17,
+        duration: 900,
+      });
+    });
+    return () => cancelAnimationFrame(frame);
   });
 
   function isMyClassBuilding(buildingId: number): boolean {
@@ -4100,7 +4133,11 @@
 <svelte:window onkeydown={handleMapEditKeydown} />
 
 <div class="map-shell">
-  <div class="map-container" bind:this={mapContainerEl}>
+  <div
+    class="map-container"
+    class:only-my-classes={classHighlightActive}
+    bind:this={mapContainerEl}
+  >
     {#if eventPlacementStore.active}
       <EventPlacementImageField />
     {/if}

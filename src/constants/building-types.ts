@@ -130,3 +130,23 @@ export function getBuildingTypeFilterOptions(
 
   return options.filter((option) => option.value === "all" || option.count > 0);
 }
+
+/** One narrowing at a time in the dorm filter. */
+export const DORM_KINDS = [
+  { id: "up", label: "UP dorms", noun: "UP dorm" },
+  { id: "private", label: "Private", noun: "private dorm" },
+  { id: "female", label: "Women", noun: "women’s dorm" },
+  { id: "male", label: "Men", noun: "men’s dorm" },
+  { id: "coed", label: "Co-ed", noun: "co-ed dorm" },
+] as const;
+export type DormKind = (typeof DORM_KINDS)[number]["id"];
+
+export function dormMatchesKind(
+  dorm: Pick<DormData, "isUpManaged" | "gender">,
+  kind: DormKind | null,
+) {
+  if (kind === null) return true;
+  if (kind === "up") return dorm.isUpManaged;
+  if (kind === "private") return !dorm.isUpManaged;
+  return dorm.gender === kind;
+}

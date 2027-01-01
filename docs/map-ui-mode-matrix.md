@@ -30,7 +30,9 @@ Map, Today and Planner are the primary tabs; You holds the theme, Final exams an
 | Tablet | 768 to 1023px | 340px pill, 20px from the edge; filters beside it | 340px column under the search | bottom nav, 72px |
 | Web    | 1024px and up | 400px field in the top bar | 400px column, 24px from the edge | top bar, 72px |
 
-Filters: Explore, Class buildings, Dorms, Food & stores, Jeep & bus, More. Everything else, Events and Landmarks included, is in More.
+Filters: Explore, Class buildings, Dorms, Food & stores, Jeep & bus, More. Everything else is in More, with Help improve the map and Emergency hotlines. A filter that is on takes the row with its count and Clear, and opens a few results (`FilterResults`) with the search still up; "See all" opens the full list. Layers or tools left on the map without their panel take the row the same way ("2 layers on", Clear all).
+
+Layers, Pin key, Map tools, Turn and tilt and More share one panel (`MapToolsFlyout`): a sheet over the bottom nav on phones, a card beside its button on wider screens (the tools sit top left). It is not modal; the map stays in use. Layers turns maroon while any layer is on. My classes is off until asked for, then shows its buildings as chosen pins and the rest as dots.
 
 ## Lists and places
 
@@ -40,7 +42,7 @@ Explore (`ExplorePanel`) opens the lists; each list (`CampusBrowseList`) and pla
 
 Only one browse overlay from the chip row is active at a time (except **All** pins, the neutral default):
 
-- **Transit on** → building/dorm pin filter resets to **All** (`jeepneyStore.enableLayer` sets `buildingTypeFilter` to `"all"`). Map tools owns the transit toggle and route picker.
+- **Transit on** → building/dorm pin filter resets to **All** (`jeepneyStore.enableLayer` sets `buildingTypeFilter` to `"all"`). Layers owns the transit toggle.
 - **Non-All pin filter selected** (Class / Admin / UP dorms / Other dorms) → transit layer + selected route/stop turn off (`BuildingTypeFilterBar.selectFilter` calls `jeepneyStore.disableLayer`).
 - **Events shelf** ↔ Transit exclusivity is unchanged (`openEventsShelf` disables transit; transit active closes the events shelf).
 - **All** is neutral: selecting it does not touch transit.

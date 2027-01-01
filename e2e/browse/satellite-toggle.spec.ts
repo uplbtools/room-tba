@@ -58,8 +58,7 @@ test.describe("satellite basemap toggle", () => {
     await page.getByRole("button", { name: "Layers", exact: true }).click();
     const layers = page.getByRole("dialog", { name: "Layers" });
     const toggle = layers.getByRole("radio", {
-      name: "Satellite",
-      exact: true,
+      name: /^Satellite/,
     });
     await expect(toggle).toBeVisible();
     await expect(toggle).toHaveAttribute("aria-checked", "false");
@@ -67,7 +66,7 @@ test.describe("satellite basemap toggle", () => {
 
     await expect(toggle).toHaveAttribute("aria-checked", "true");
     await expect(
-      layers.getByRole("radio", { name: "Default", exact: true }),
+      layers.getByRole("radio", { name: /^Default/ }),
     ).toHaveAttribute("aria-checked", "false");
 
     // The imagery source is added lazily on first toggle; its TileJSON fetch

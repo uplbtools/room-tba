@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { waitForAppBoot } from "../helpers/app";
+import { openMapTool } from "../helpers/map-tools";
 
 // #964: camera debug mode. A developer tool: the Layers sheet only offers it
 // with ?debug=1 (remembered in localStorage). Confirm Escape/close behavior.
@@ -13,10 +14,8 @@ test.describe("map camera debug @advisory", () => {
     await page.goto("/?debug=1");
     await waitForAppBoot(page);
 
-    await page.getByRole("button", { name: "Layers", exact: true }).click();
-    const layers = page.getByRole("dialog", { name: "Layers" });
-    await expect(layers).toBeVisible();
-    await layers.getByRole("switch", { name: "Camera details" }).click();
+    await openMapTool(page, "Camera details");
+    const layers = page.getByRole("dialog", { name: "Map tools" });
 
     // Escape closes the sheet, HUD stays.
     await page.keyboard.press("Escape");
@@ -36,10 +35,9 @@ test.describe("map camera debug @advisory", () => {
     await page.goto("/");
     await waitForAppBoot(page);
     await page.getByRole("button", { name: "Layers", exact: true }).click();
-    const layers = page.getByRole("dialog", { name: "Layers" });
-    await expect(layers).toBeVisible();
+    await page.getByRole("button", { name: "Map tools", exact: true }).click();
     await expect(
-      layers.getByRole("switch", { name: "Camera details" }),
+      page.getByRole("button", { name: "Open Camera details" }),
     ).toHaveCount(0);
   });
 });

@@ -1,174 +1,179 @@
-import { render, screen, waitFor, within } from "@testing-library/svelte";
+import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
+  editorChromeStore,
+  jeepneyStore,
   mapToolsStore,
   mapViewStore,
   measureRouteStore,
+  modalStore,
   plannerStore,
+  queryStore,
+  sidebarStore,
   termStore,
   toastStore,
+  trailStore,
   travelTimeStore,
 } from "@lib/store.svelte";
-import { mountAtWidth } from "@test/layout-assertions";
+import { onlineStatus } from "@lib/stores/online-status.svelte";
+import type { MapPanelPage } from "@lib/stores/map-stores.svelte";
+import { mountAtWidth, onPhone } from "@test/layout-assertions";
 import MapToolsFlyout from "./MapToolsFlyout.svelte";
 
-// The legend reads campus data from the app root's context.
+// More counts the campus lists from the app root's context.
 vi.mock("@lib/context", () => ({
-  getAppData: () => () => ({ events: null, loaded: false }),
+  getAppData: () => () => ({
+    buildings: [{}, {}],
+    dorms: [{}],
+    organizations: [],
+    places: [{ category: "food" }, { category: "service" }],
+    loaded: true,
+  }),
 }));
 
-async function openSheet() {
-  mapToolsStore.toggle();
+async function open(page: MapPanelPage, name: string) {
   render(MapToolsFlyout);
-  return screen.findByRole("dialog", { name: "Layers" });
+  mapToolsStore.show(page);
+  return within(await screen.findByRole("dialog", { name }));
+}
+
+function planAClass() {
+  termStore.activeTermId = 1252;
+  plannerStore.addOffering([
+    {
+      id: 1,
+      courseCode: "CMSC 128",
+      section: "AB",
+      type: "LEC",
+      schedule: ["MW 07:00AM-08:00AM"],
+      roomCode: "ICS MH",
+      directions: null,
+      courseTitle: "Software Engineering",
+      roomId: 1,
+      termId: 1252,
+    },
+  ]);
 }
 
 describe("MapToolsFlyout", () => {
   beforeEach(() => {
     localStorage.clear();
+    mountAtWidth(390);
     mapToolsStore.close();
     travelTimeStore.disable();
     measureRouteStore.disable();
+    jeepneyStore.disableLayer();
+    trailStore.disable();
     toastStore.clear();
     plannerStore.plans = [];
     plannerStore.activePlanIdByTerm = {};
-    mapViewStore.showAll();
+    mapViewStore.highlightMyBuildings = false;
     mapViewStore.cameraDebug = false;
   });
 
-  test("chip opens the tools panel", async () => {
-    mountAtWidth(320);
+  test("the button opens and closes Layers, and shows when one is on", async () => {
     render(MapToolsFlyout);
-    const chip = screen.getByRole("button", { name: "Layers" });
-    chip.click();
-    expect(mapToolsStore.open).toBe(true);
-    expect(
-      await screen.findByRole("dialog", { name: "Layers" }),
-    ).toBeInTheDocument();
-  });
-
-  test("map type is a single choice between Default and Satellite", async () => {
-    const sheet = await openSheet();
-    const group = within(sheet).getByRole("radiogroup", { name: "Map type" });
-    const radios = within(group).getAllByRole("radio");
-    expect(radios.map((radio) => radio.textContent?.trim())).toEqual([
-      "Default",
-      "Satellite",
-    ]);
-    expect(
-      within(group).getByRole("radio", { name: "Default" }),
-    ).toHaveAttribute("aria-checked", "true");
-    // 3D is a Map details switch now, not a third map type.
-    expect(within(group).queryByRole("radio", { name: "3D" })).toBeNull();
-    expect(
-      within(sheet).getByRole("switch", { name: "3D" }),
-    ).toBeInTheDocument();
-  });
-
-  test("map details are switches; orgs and landmarks toggle their pins", async () => {
-    const sheet = await openSheet();
-    const orgs = within(sheet).getByRole("switch", {
-      name: "Orgs, units and offices",
-    });
-    expect(orgs).toHaveAttribute("aria-checked", "true");
-    orgs.click();
-    expect(mapViewStore.showOrgs).toBe(false);
-    await waitFor(() => expect(orgs).toHaveAttribute("aria-checked", "false"));
-
-    within(sheet)
-      .getByRole("switch", { name: "Landmarks and establishments" })
-      .click();
-    expect(mapViewStore.showPlaces).toBe(false);
-    expect(
-      within(sheet).getByRole("switch", { name: "Makiling Trail" }),
-    ).toBeInTheDocument();
-  });
-
-  test("My classes is off and disabled with a reason when there are no classes", async () => {
-    mountAtWidth(320);
-    const sheet = await openSheet();
-    const myClasses = within(sheet).getByRole("switch", {
-      name: "My classes",
-    }) as HTMLButtonElement;
-    expect(myClasses.disabled).toBe(true);
-    // Highlight defaults on, but with nothing to highlight it must read off.
-    expect(myClasses).toHaveAttribute("aria-checked", "false");
-    expect(myClasses).toHaveAccessibleDescription(
-      "Add classes in the Planner first",
+    const button = screen.getByRole("button", { name: "Layers" });
+    await fireEvent.click(button);
+    expect(button).toHaveAttribute("aria-expanded", "true");
+    expect(button).not.toHaveClass("on");
+    await fireEvent.click(
+      screen.getByRole("switch", { name: "Makiling Trail" }),
     );
+    expect(button).toHaveClass("on");
+    await fireEvent.click(button);
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  test("My classes switch flips the highlight when a plan has classes", async () => {
-    termStore.activeTermId = 1252;
-    plannerStore.addOffering([
-      {
-        id: 1,
-        courseCode: "CMSC 128",
-        section: "AB",
-        type: "LEC",
-        schedule: ["MW 07:00AM-08:00AM"],
-        roomCode: "ICS MH",
-        directions: null,
-        courseTitle: "Software Engineering",
-        roomId: 1,
-        termId: 1252,
-      },
-    ]);
-    mapViewStore.highlightMyBuildings = false;
-    const sheet = await openSheet();
-    const myClasses = within(sheet).getByRole("switch", {
-      name: "My classes",
-    }) as HTMLButtonElement;
-    expect(myClasses.disabled).toBe(false);
-    myClasses.click();
-    expect(mapViewStore.highlightMyBuildings).toBe(true);
+  test("Escape closes the panel and returns to what opened it", async () => {
+    render(MapToolsFlyout);
+    const button = screen.getByRole("button", { name: "Layers" });
+    button.focus();
+    await fireEvent.click(button);
+    await fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(button).toHaveFocus();
   });
 
-  test("pins are a radio group, not a cycling button", async () => {
-    const sheet = await openSheet();
-    const pins = within(sheet).getByRole("radiogroup", { name: "Pins" });
-    within(pins).getByRole("radio", { name: "Events only" }).click();
-    expect(mapViewStore.eventsOnly).toBe(true);
-    within(pins).getByRole("radio", { name: "All" }).click();
-    expect(mapViewStore.eventsOnly).toBe(false);
-  });
-
-  test("camera details stay hidden without the developer flag", async () => {
-    const sheet = await openSheet();
+  test("map style is one choice; satellite says why it is off", async () => {
+    onlineStatus.online = false;
+    const layers = await open("layers", "Layers");
+    const style = within(layers.getByRole("radiogroup", { name: "Map style" }));
+    expect(style.getByRole("radio", { name: "Default, on" })).toBeChecked();
+    expect(style.getByRole("radio", { name: "Satellite" })).toBeDisabled();
     expect(
-      within(sheet).queryByRole("switch", { name: "Camera details" }),
-    ).toBeNull();
+      layers.getByText("You’re offline. Satellite needs internet."),
+    ).toBeVisible();
+    onlineStatus.online = true;
   });
 
-  test("the legend is a static key with no toggles", async () => {
-    const sheet = await openSheet();
-    const legend = sheet.querySelector("#map-icon-legend");
-    expect(legend).not.toBeNull();
-    expect(legend?.querySelectorAll("button")).toHaveLength(0);
+  test("jeep routes turn on without closing Layers", async () => {
+    const layers = await open("layers", "Layers");
+    await fireEvent.click(
+      layers.getByRole("switch", { name: "Jeep & bus routes" }),
+    );
+    expect(jeepneyStore.layerActive).toBe(true);
+    expect(mapToolsStore.open).toBe(true);
   });
 
-  test("walking time switch activates the tool and hands back the map", async () => {
-    const sheet = await openSheet();
-    within(sheet).getByRole("switch", { name: "Walking time" }).click();
-    expect(travelTimeStore.active).toBe(true);
-    // Panel closes so the next tap lands on the map.
-    expect(mapToolsStore.open).toBe(false);
+  test("My classes without a plan leads to the Planner", async () => {
+    const layers = await open("layers", "Layers");
+    await fireEvent.click(layers.getByRole("switch", { name: "My classes" }));
+    expect(mapViewStore.highlightMyBuildings).toBe(false);
+    await fireEvent.click(
+      screen.getByRole("button", { name: "Open the Planner" }),
+    );
+    expect(sidebarStore.panelOpen).toBe("planner");
+    sidebarStore.changeOpened("map");
   });
 
-  test("toggling an active tool turns it off", async () => {
-    travelTimeStore.enable();
-    const sheet = await openSheet();
-    const toggle = within(sheet).getByRole("switch", { name: "Walking time" });
+  test("My classes with a plan highlights them", async () => {
+    planAClass();
+    const layers = await open("layers", "Layers");
+    const toggle = layers.getByRole("switch", { name: "My classes" });
+    expect(toggle).toHaveAttribute("aria-checked", "false");
+    await fireEvent.click(toggle);
+    expect(mapViewStore.highlightMyBuildings).toBe(true);
     expect(toggle).toHaveAttribute("aria-checked", "true");
-    toggle.click();
+  });
+
+  test("Layers leads to the map tools and the pin key", async () => {
+    const layers = await open("layers", "Layers");
+    await fireEvent.click(layers.getByRole("button", { name: "Pin key" }));
+    expect(
+      screen.getByRole("dialog", { name: "What pins mean" }),
+    ).toHaveTextContent("Other places. Zoom in to see them.");
+    mapToolsStore.show("layers");
+    await fireEvent.click(
+      await screen.findByRole("button", { name: "Map tools" }),
+    );
+    await fireEvent.click(
+      screen.getByRole("button", { name: "Open Turn and tilt" }),
+    );
+    expect(screen.getByRole("dialog", { name: "Turn and tilt" })).toBeVisible();
+  });
+
+  test("a tool hands the map back for the next tap, and can be turned off", async () => {
+    const tools = await open("tools", "Map tools");
+    await fireEvent.click(
+      tools.getByRole("button", { name: "Open Walking time" }),
+    );
+    expect(travelTimeStore.active).toBe(true);
+    expect(mapToolsStore.open).toBe(false);
+    mapToolsStore.show("tools");
+    await fireEvent.click(
+      await screen.findByRole("button", { name: "Turn off Walking time" }),
+    );
     expect(travelTimeStore.active).toBe(false);
   });
 
   test("measuring keeps walking time once it has a start point", async () => {
     travelTimeStore.enable();
     travelTimeStore.setOrigin(14.165, 121.242);
-    const sheet = await openSheet();
-    within(sheet).getByRole("switch", { name: "Measure route" }).click();
+    const tools = await open("tools", "Map tools");
+    await fireEvent.click(
+      tools.getByRole("button", { name: "Open Measure a route" }),
+    );
     expect(measureRouteStore.active).toBe(true);
     expect(travelTimeStore.active).toBe(true);
     expect(toastStore.message).toBeNull();
@@ -176,32 +181,39 @@ describe("MapToolsFlyout", () => {
 
   test("measuring turns off a walking time still waiting for its start point", async () => {
     travelTimeStore.enable();
-    const sheet = await openSheet();
-    within(sheet).getByRole("switch", { name: "Measure route" }).click();
-    expect(measureRouteStore.active).toBe(true);
+    const tools = await open("tools", "Map tools");
+    await fireEvent.click(
+      tools.getByRole("button", { name: "Open Measure a route" }),
+    );
     expect(travelTimeStore.active).toBe(false);
     expect(toastStore.message).toBe("Walking time turned off while measuring");
   });
 
-  test("Schedule route and Route my day live in Today, not in Layers", async () => {
-    const sheet = await openSheet();
-    expect(within(sheet).queryByText("Schedule route")).toBeNull();
-    expect(within(sheet).queryByText("Route my day")).toBeNull();
-  });
+  test("More lists every category with counts, help and hotlines", async () => {
+    const leavePhone = onPhone();
+    const more = await open("more", "Show on the map");
+    expect(
+      more.getByRole("button", { name: /Food & stores\s*1/ }),
+    ).toBeVisible();
+    expect(more.getByRole("button", { name: /Services\s*1/ })).toBeVisible();
+    await fireEvent.click(more.getByRole("button", { name: "Divisions" }));
+    expect(queryStore.queryValue).toBe("divisions");
+    expect(mapToolsStore.open).toBe(false);
+    queryStore.clearQuery();
 
-  test("map tool subtitles use plain language without slashes", async () => {
-    const sheet = await openSheet();
-    expect(
-      within(sheet).getByText(
-        "Shows how many minutes it takes to walk from a point you tap",
-      ),
-    ).toBeInTheDocument();
-    expect(
-      within(sheet).getByText(
-        "Tap the map to add stops and see walking, cycling and driving times",
-      ),
-    ).toBeInTheDocument();
-    expect(sheet.textContent ?? "").not.toMatch(/ \/ /);
-    expect(mapToolsStore.open).toBe(true);
+    mapToolsStore.show("more");
+    await fireEvent.click(
+      await screen.findByRole("button", { name: "Help improve the map" }),
+    );
+    expect(editorChromeStore.additionModalOpen).toBe(true);
+    editorChromeStore.closeAdditionModal();
+
+    mapToolsStore.show("more");
+    await fireEvent.click(
+      await screen.findByRole("button", { name: "Emergency hotlines" }),
+    );
+    expect(modalStore.open).toBe(true);
+    modalStore.closeModal();
+    leavePhone();
   });
 });

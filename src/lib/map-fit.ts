@@ -112,3 +112,22 @@ export function measureVisibleMapPadding(
   }
   return padding;
 }
+
+/**
+ * The same padding, for `fitBounds`: MapLibre adds it to whatever padding the
+ * camera already has, and gives up when the two leave no room.
+ */
+export function paddingForFit(
+  map: { getPadding: () => Partial<MapPadding> },
+  padding: MapPadding,
+): MapPadding {
+  const current = map.getPadding();
+  const left = (side: keyof MapPadding) =>
+    Math.max(0, padding[side] - (current[side] ?? 0));
+  return {
+    top: left("top"),
+    bottom: left("bottom"),
+    left: left("left"),
+    right: left("right"),
+  };
+}

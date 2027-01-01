@@ -110,6 +110,13 @@
       queryStore.category !== "browse" &&
       queryStore.category !== "class",
   );
+  /** Map tools on a phone take the sheet, so they leave Back and Layers too. */
+  const toolsOpen = $derived(
+    mobile.current &&
+      !landscape.current &&
+      mapToolsStore.open &&
+      (mapToolsStore.page === "tools" || mapToolsStore.page === "camera"),
+  );
   /** Web: top bar. Tablets keep the phone's bottom nav beside a side card. */
   const web = new MediaQuery("min-width: 64rem");
   const {
@@ -573,9 +580,10 @@
       {#if mobile.current}
         <div
           class="mobile-map-controls"
-          class:mobile-map-controls--place={placeSheetOpen}
+          class:mobile-map-controls--place={placeSheetOpen || toolsOpen}
           class:mobile-map-controls--trip={directionsStore.navigating ||
-            directionsStore.pickingOnMap}
+            directionsStore.pickingOnMap ||
+            (queryStore.category === "browse" && sidePanelStore.summary)}
           class:mobile-map-controls--above-sheet={sidePanelStore.mobileSheetSnap ===
             "peek"}
           class:mobile-map-controls--sheet-open={sidePanelStore.mobileSheetSnap ===
@@ -586,7 +594,19 @@
           <MapToolsFlyout />
           <MapControlsStack />
         </div>
-        {#if placeSheetOpen}
+        {#if toolsOpen}
+          <button
+            type="button"
+            class="map-back"
+            aria-label="Back"
+            onclick={() =>
+              mapToolsStore.show(
+                mapToolsStore.page === "camera" ? "tools" : "layers",
+              )}
+          >
+            <DesignIcon name="back" size={22} />
+          </button>
+        {:else if placeSheetOpen}
           <button
             type="button"
             class="map-back"
@@ -627,7 +647,7 @@
         <!-- One slot for every map panel: they stack in a column above the
              bottom nav (or the desktop attribution) and scroll together
              when they outgrow the space, instead of overlapping. A sheet
-             covers the tool cards: the active-overlays chip bar stands in
+             covers the tool cards: a chip in the filter row stands in
              for them until it closes. -->
         {#if ((travelTimeStore.active || measureRouteStore.active) && sidePanelStore.mobileSheetSnap === "closed") || (debugMode && mapViewStore.cameraDebug)}
           <div class="map-panel-slot" role="group" aria-label="Map panels">
@@ -1341,8 +1361,8 @@
     box-shadow: var(--shadow-control);
   }
 
-  .desktop-map-controls :global(.map-chrome-fab-trigger[aria-expanded="true"]),
-  .mobile-map-controls :global(.map-chrome-fab-trigger[aria-expanded="true"]) {
+  .desktop-map-controls :global(.map-chrome-fab-trigger.on),
+  .mobile-map-controls :global(.map-chrome-fab-trigger.on) {
     background: var(--theme-accent-fill);
     color: #fff;
   }
@@ -1748,6 +1768,22 @@
   .app-layout:has(:global(.first-run-tips))
     :global(.map-search-chrome__mobile-chips) {
     display: none;
+  }
+
+  /* One thing at a time on a phone: the panel, and the map above it. */
+  @media (max-width: 47.99rem) {
+    .app-layout:has(:global(.map-panel)) :global(.search-root),
+    .app-layout:has(:global(.map-panel)) > :global(.map-card),
+    .app-layout:has(:global(.map-panel))
+      .mobile-map-controls:not(.mobile-map-controls--place) {
+      visibility: hidden;
+    }
+  }
+
+  @media (min-width: 48rem) {
+    .app-layout:has(:global(.map-panel.left)) > :global(.map-card) {
+      display: none;
+    }
   }
 
   /* Tablets keep the credits at the bottom left, clear of the controls. */

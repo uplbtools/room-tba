@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { waitForAppBoot } from "../helpers/app";
+import { openMapTool } from "../helpers/map-tools";
 
 // #848: measure route — drop two waypoints, expect mode pills with times and
 // a per-leg breakdown (all computed client-side on the vendored walk graph).
@@ -13,8 +14,7 @@ test.describe("measure route tool @advisory", () => {
     await page.goto("/");
     await waitForAppBoot(page);
 
-    await page.getByRole("button", { name: "Layers", exact: true }).click();
-    await page.getByRole("switch", { name: "Measure route" }).click();
+    await openMapTool(page, "Measure a route");
 
     await expect(
       page.getByText(/tap the map to drop waypoints/i),
@@ -59,8 +59,7 @@ test.describe("measure route tool @advisory", () => {
   test("a pin tap only adds a waypoint", async ({ page }) => {
     await page.goto("/");
     await waitForAppBoot(page);
-    await page.getByRole("button", { name: "Layers", exact: true }).click();
-    await page.getByRole("switch", { name: "Measure route" }).click();
+    await openMapTool(page, "Measure a route");
 
     const pin = page.locator(".map-entity-pin.building").first();
     await expect(pin).toBeVisible({ timeout: 30_000 });
@@ -88,14 +87,12 @@ test.describe("measure route tool @advisory", () => {
     const box = await canvas.boundingBox();
     if (!box) throw new Error("map canvas has no bounding box");
 
-    await page.getByRole("button", { name: "Layers", exact: true }).click();
-    await page.getByRole("switch", { name: "Walking time" }).click();
+    await openMapTool(page, "Walking time");
     await canvas.click({
       position: { x: box.width * 0.4, y: box.height * 0.45 },
     });
 
-    await page.getByRole("button", { name: "Layers", exact: true }).click();
-    await page.getByRole("switch", { name: "Measure route" }).click();
+    await openMapTool(page, "Measure a route");
 
     const legend = page.getByRole("region", { name: "Walking time legend" });
     const measure = page.getByRole("region", { name: "Measure route" });

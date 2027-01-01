@@ -19,7 +19,7 @@ async function mapCanvasPoint(page: Page, fx: number, fy: number) {
 async function dropPin(page: Page, isMobile: boolean) {
   const heading = page.getByRole("heading", { name: "Dropped pin" });
   const menu = page.locator(".dropped-pin");
-  const at = await mapCanvasPoint(page, 0.3, 0.42);
+  const at = await mapCanvasPoint(page, 0.7, 0.42);
   // A press that lands while the first camera ease is still running can be
   // swallowed by the pan handler, so give it a few tries.
   for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -77,7 +77,10 @@ test.describe("directions and printable map from any point", () => {
     const end = stops.getByRole("searchbox", { name: "Destination" });
     await expect(start).toHaveValue("Dropped pin");
     await expect(end).toHaveValue("");
-    await expect(end).toHaveAttribute("placeholder", "Choose destination");
+    await expect(end).toHaveAttribute(
+      "placeholder",
+      "Search a place or tap the map",
+    );
 
     // The To field searches places inline; any result can be the destination.
     await end.fill(E2E_FIXTURES.buildingName);
@@ -88,9 +91,7 @@ test.describe("directions and printable map from any point", () => {
     await suggestion.click({ timeout: 30_000 });
     await expect(end).toHaveValue(E2E_FIXTURES.buildingName);
     await expect(start).toHaveValue("Dropped pin");
-    await expect(
-      page.getByText(/Search for a place or tap the map/),
-    ).toBeHidden();
+    await expect(page.getByRole("heading", { name: "Where to?" })).toBeHidden();
 
     expect(pageErrors).toEqual([]);
   });
@@ -118,7 +119,7 @@ test.describe("directions and printable map from any point", () => {
     // Arm the start field, then tap the map instead of typing.
     await start.focus();
     await start.blur();
-    const at = await mapCanvasPoint(page, 0.3, 0.42);
+    const at = await mapCanvasPoint(page, 0.7, 0.42);
     await page.mouse.click(at.x, at.y);
     await expect(start).toHaveValue("Dropped pin");
     await expect(page.getByText("Waiting for your location")).toBeHidden();

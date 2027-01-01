@@ -1,3 +1,4 @@
+import type { DormKind } from "@constants/building-types";
 import { SvelteMap } from "svelte/reactivity";
 import { dismissEphemeralOverlays } from "../overlay-stack.js";
 import { buildingTypeFilter } from "./filter-stores.svelte";
@@ -296,6 +297,10 @@ export class SidePanelStore {
   active = $state<boolean>(false);
   collapsed: boolean = $state(false);
   mobileSheetSnap: MobileSheetSnap = $state("closed");
+  /** A list opened from a filter chip: a few results first, map in use. */
+  summary: boolean = $state(false);
+  /** The dorm filter's narrowing, shared by the list and the pins. */
+  dormKind: DormKind | null = $state(null);
   /** One-shot ask from sheet content (a tab) for SidePanel to raise the sheet. */
   sheetSnapRequest: "expanded" | null = $state(null);
   /**

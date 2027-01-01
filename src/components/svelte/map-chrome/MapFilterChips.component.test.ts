@@ -1,80 +1,111 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
-import { describe, expect, test, vi } from "vitest";
-import MapFilterChips from "./MapFilterChips.svelte";
+import { tick } from "svelte";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { APP_MAP_OVERLAYS } from "@lib/map-overlay-sources.svelte";
+import { mapOverlays } from "@lib/stores/map-overlays.svelte";
+import {
+  jeepneyStore,
+  mapToolsStore,
+  mapViewStore,
+  measureRouteStore,
+  queryStore,
+  sidebarStore,
+  sidePanelStore,
+} from "@lib/store.svelte";
 import { mountAtWidth } from "@test/layout-assertions";
-import { queryStore } from "@lib/store.svelte";
+import MapFilterChips from "./MapFilterChips.svelte";
+
+vi.mock("@lib/context", () => ({
+  getAppData: () => () => ({
+    buildings: [],
+    dorms: [
+      { isUpManaged: true, gender: "female" },
+      { isUpManaged: false, gender: "coed" },
+    ],
+    organizations: [],
+    places: [],
+    loaded: true,
+  }),
+}));
+
+const names = () =>
+  within(screen.getByRole("toolbar", { name: "Map pin filters" }))
+    .getAllByRole("button")
+    .map((button) => button.textContent?.trim());
 
 describe("MapFilterChips", () => {
-  test("leads with the useful chips; the org chart sits behind More", () => {
+  beforeEach(() => {
     mountAtWidth(390);
-    queryStore.updateQuery({ category: null, type: "query", value: "" });
+    mapOverlays.resetForTests();
+    for (const overlay of APP_MAP_OVERLAYS) mapOverlays.register(overlay);
+    jeepneyStore.disableLayer();
+    measureRouteStore.disable();
+    mapViewStore.highlightMyBuildings = false;
+    mapToolsStore.close();
+    queryStore.clearQuery();
+    sidePanelStore.closePanel();
+    sidePanelStore.setMobileSheetSnap("closed");
+    sidebarStore.changeOpened("map");
+  });
+
+  test("leads with the useful filters; the rest sit behind More", async () => {
     render(MapFilterChips);
-
-    const toolbar = screen.getByRole("toolbar", { name: "Map pin filters" });
-    expect(toolbar).toBeVisible();
-
-    const names = within(toolbar)
-      .getAllByRole("button")
-      .map((button) => button.textContent?.trim());
-    expect(names.slice(0, 4)).toEqual([
+    expect(names()).toEqual([
       "Explore",
       "Class buildings",
       "Dorms",
       "Food & stores",
+      "Jeep & bus",
+      "More",
     ]);
-    expect(names).not.toContain("Events");
-    expect(names).not.toContain("Landmarks");
-    expect(names.at(-1)).toBe("More");
-
-    expect(screen.queryByRole("button", { name: "Divisions" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Classes" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Colleges" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Student Orgs" })).toBeNull();
-  });
-
-  test("More opens Divisions and Units and offices; picking one filters", async () => {
-    mountAtWidth(390);
-    queryStore.updateQuery({ category: null, type: "query", value: "" });
-    render(MapFilterChips);
-
     const more = screen.getByRole("button", { name: "More" });
-    expect(more).toHaveAttribute("aria-expanded", "false");
     await fireEvent.click(more);
-    const menu = screen.getByRole("menu", { name: "More categories" });
-    expect(
-      within(menu).getByRole("menuitem", { name: "Units and offices" }),
-    ).toBeVisible();
-    await fireEvent.click(
-      within(menu).getByRole("menuitem", { name: "Divisions" }),
-    );
-
-    expect(screen.queryByRole("menu")).toBeNull();
-    expect(queryStore.category).toBe("browse");
-    expect(queryStore.queryValue).toBe("divisions");
-    // The search bar names the list; its X is the one close control.
-    expect(queryStore.inputValue).toBe("Divisions");
-    // The More chip shows what it is filtering.
-    expect(screen.getByRole("button", { name: "Divisions" })).toHaveAttribute(
-      "aria-expanded",
-      "false",
-    );
-    queryStore.clearQuery();
+    expect(mapToolsStore.page).toBe("more");
+    expect(more).toHaveAttribute("aria-expanded", "true");
   });
 
-  test("a chip puts its own label in the search bar", async () => {
-    mountAtWidth(390);
-    queryStore.updateQuery({ category: null, type: "query", value: "" });
+  test("a filter that is on shows its count and one way out", async () => {
     render(MapFilterChips);
-    await fireEvent.click(screen.getByRole("button", { name: "More" }));
-    await fireEvent.click(screen.getByRole("menuitem", { name: "Events" }));
-    expect(queryStore.category).toBe("events");
-    expect(queryStore.inputValue).toBe("Events");
-    queryStore.clearQuery();
+    await fireEvent.click(screen.getByRole("button", { name: "Dorms" }));
+    expect(queryStore.queryValue).toBe("dorms");
+    expect(queryStore.inputValue).toBe("");
+    expect(sidePanelStore.summary).toBe(true);
+    expect(names()).toEqual(["Dorms, 2", "Clear"]);
+    sidePanelStore.dormKind = "female";
+    await tick();
+    expect(names()).toEqual(["Dorms, 1 of 2", "Clear"]);
+    await fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    expect(queryStore.category).toBeNull();
+    expect(names()).toHaveLength(6);
+  });
+
+  test("layers left on take the row; two are counted together", async () => {
+    render(MapFilterChips);
+    jeepneyStore.enableLayer();
+    await tick();
+    expect(names()).toEqual(["Jeep routes", "Clear"]);
+    mapViewStore.highlightMyBuildings = true;
+    await tick();
+    expect(names()).toEqual(["2 layers on", "Clear all"]);
+    await fireEvent.click(screen.getByRole("button", { name: "2 layers on" }));
+    expect(mapToolsStore.page).toBe("layers");
+    await fireEvent.click(screen.getByRole("button", { name: "Clear all" }));
+    expect(jeepneyStore.layerActive).toBe(false);
+    expect(mapViewStore.highlightMyBuildings).toBe(false);
+  });
+
+  test("a tool under a sheet keeps its own chip beside a layer", async () => {
+    render(MapFilterChips);
+    measureRouteStore.enable();
+    await tick();
+    expect(names()).toHaveLength(6);
+    sidePanelStore.setMobileSheetSnap("peek");
+    mapViewStore.highlightMyBuildings = true;
+    await tick();
+    expect(names()).toEqual(["Measure route", "My classes", "Clear all"]);
   });
 
   test("offers a way back once the chips are scrolled, with faded edges", async () => {
-    mountAtWidth(390);
-    queryStore.updateQuery({ category: null, type: "query", value: "" });
     const { container } = render(MapFilterChips);
     const scroller = container.querySelector(
       ".map-filter-chips__scroll",

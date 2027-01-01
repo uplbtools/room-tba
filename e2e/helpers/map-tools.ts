@@ -54,19 +54,25 @@ export async function openCampusDirectory(
     | "classes"
     | "jeepney"
     | "landmarks"
+    | "food"
     | "services"
     | "events",
 ) {
   const toolbar = page.getByRole("toolbar", { name: "Map pin filters" });
-  // The org chart sits behind the row's More chip.
+  // A filter that is on takes the row, with Clear beside it.
+  const clear = toolbar.getByRole("button", { name: "Clear", exact: true });
+  if (await clear.isVisible().catch(() => false)) await clear.click();
+
+  // The rest of the lists sit behind the row's More.
   const moreLabels = {
     events: "Events",
     landmarks: "Landmarks",
+    services: "Services",
     colleges: "Colleges",
     organizations: "Student orgs",
     classes: "Classes",
     divisions: "Divisions",
-    offices: "Units and offices",
+    offices: "Offices",
   } as const;
   const moreLabel = moreLabels[directory as keyof typeof moreLabels];
   if (moreLabel) {
@@ -74,23 +80,43 @@ export async function openCampusDirectory(
     await more.scrollIntoViewIfNeeded();
     await more.click();
     await page
-      .getByRole("menu", { name: "More categories" })
-      .getByRole("menuitem", { name: moreLabel, exact: true })
+      .getByRole("dialog", { name: "Show on the map" })
+      .getByRole("button", { name: new RegExp(`^${moreLabel}`) })
       .click();
-    return;
+  } else {
+    const filterLabels = {
+      buildings: "Class buildings",
+      jeepney: "Jeep & bus",
+      food: "Food & stores",
+    } as const;
+    const button = toolbar.getByRole("button", {
+      name: filterLabels[directory as keyof typeof filterLabels],
+      exact: true,
+    });
+    await button.scrollIntoViewIfNeeded();
+    await button.click();
   }
 
-  const filterLabels = {
-    buildings: "Class buildings",
-    jeepney: "Jeep & bus",
-    services: "Food & stores",
-  } as const;
-  const button = toolbar.getByRole("button", {
-    name: filterLabels[directory as keyof typeof filterLabels],
-    exact: true,
-  });
-  await button.scrollIntoViewIfNeeded();
-  await button.click();
+  // A filter shows a few results first; go on to the whole list.
+  if (
+    ["buildings", "landmarks", "offices", "food", "services"].includes(
+      directory,
+    )
+  ) {
+    const all = page.getByRole("button", { name: /^See all \d+$/ });
+    await all
+      .or(page.getByRole("button", { name: /^View / }).first())
+      .first()
+      .waitFor({ timeout: 15_000 });
+    if (await all.isVisible()) await all.click();
+  }
+}
+
+/** Layers, then one of its map tools. */
+export async function openMapTool(page: Page, tool: string) {
+  await page.getByRole("button", { name: "Layers", exact: true }).click();
+  await page.getByRole("button", { name: "Map tools", exact: true }).click();
+  await page.getByRole("button", { name: `Open ${tool}`, exact: true }).click();
 }
 
 /**

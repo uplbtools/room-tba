@@ -12,10 +12,11 @@ test.describe("map settings", () => {
     await openSettingsModal(page);
   });
 
-  // Terrain lives in Layers only; Settings has no map controls.
+  // Terrain belongs to 3D in Layers; Settings has no map controls.
   test("terrain off by default", async ({ page }) => {
     await openMapTools(page);
     const layers = page.getByRole("dialog", { name: /^layers$/i });
+    await layers.getByRole("switch", { name: "3D buildings" }).click();
     const terrainToggle = layers.getByRole("switch", { name: /^terrain$/i });
     await expect(terrainToggle).toBeVisible();
     await expect(terrainToggle).toHaveAttribute("aria-checked", "false");

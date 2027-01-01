@@ -7,6 +7,7 @@ export type CampusBrowseTab =
   | "organizations"
   | "offices"
   | "landmarks"
+  | "food"
   | "services"
   | "jeepney";
 
@@ -28,9 +29,10 @@ export const CAMPUS_BROWSE_LABELS: Record<CampusBrowseTab, string> = {
   dorms: "Dorms",
   colleges: "Colleges",
   divisions: "Divisions",
-  organizations: "Student Organizations",
-  offices: "Units and offices",
+  organizations: "Student orgs",
+  offices: "Offices",
   landmarks: "Landmarks",
-  services: "Food & stores",
+  food: "Food & stores",
+  services: "Services",
   jeepney: "Jeep & bus routes",
 };

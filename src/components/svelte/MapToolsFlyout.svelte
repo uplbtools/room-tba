@@ -1,68 +1,43 @@
 <script lang="ts">
-  import Box from "@lucide/svelte/icons/box";
-  import Bus from "@lucide/svelte/icons/bus";
-  import Gauge from "@lucide/svelte/icons/gauge";
-  import GraduationCap from "@lucide/svelte/icons/graduation-cap";
-  import Landmark from "@lucide/svelte/icons/landmark";
-  import Ruler from "@lucide/svelte/icons/ruler";
-  import Timer from "@lucide/svelte/icons/timer";
-  import Users from "@lucide/svelte/icons/users";
-  import X from "@lucide/svelte/icons/x";
-  // One Layers button, Google Maps style: map type on top, then the map
-  // details, pins and tools as Material settings rows. It replaced separate
-  // 3D, satellite and wrench buttons on the right edge.
-  import DesignIcon from "@ui/DesignIcon.svelte";
-  import { onMount } from "svelte";
+  import { onDestroy, onMount } from "svelte";
+  import { MediaQuery } from "svelte/reactivity";
+  import { isMap2DPitch } from "@constants/map-dimension";
+  import { portal } from "@lib/portal";
   import {
     jeepneyStore,
     mapStore,
     mapToolsStore,
     mapViewStore,
-    measureRouteStore,
     plannerStore,
-    terrainStore,
-    toastStore,
-    travelTimeStore,
+    sidebarStore,
+    sidePanelStore,
+    trailStore,
   } from "@lib/store.svelte";
-  import { THREE_D_PITCH, isMap2DPitch } from "@constants/map-dimension";
-  import {
-    enterFlatMapDimension,
-    enterTiltedMapDimension,
-  } from "@lib/map-dimension-layers";
-  import { debugMode } from "@lib/debug-flag";
-  import { trackOverlay } from "@lib/track-overlay.svelte";
-  import WaybackImageryControl from "@ui/WaybackImageryControl.svelte";
-  import MapLegend from "@ui/MapLegend.svelte";
-  import TerrainControl from "@ui/TerrainControl.svelte";
-  import { TERRAIN_ENABLED } from "@constants/map-terrain";
-  import TrailControl from "@ui/TrailControl.svelte";
+  import type { MapPanelPage } from "@lib/stores/map-stores.svelte";
+  import DesignIcon from "@ui/DesignIcon.svelte";
   import MapChromeFabTrigger from "@ui/map-chrome/MapChromeFabTrigger.svelte";
-  import MapTypePicker from "@ui/map-chrome/MapTypePicker.svelte";
-  import Dialog from "@ui/modal/Dialog.svelte";
-  import SegmentedControl from "@ui/modal/SegmentedControl.svelte";
-  import SettingsRow from "@ui/modal/SettingsRow.svelte";
-  import { portal } from "@lib/portal";
-  import { campusTransit } from "../../campus.config";
-  import "./map-chrome/map-chrome.css";
+  import Button from "@ui/ui/Button.svelte";
+  import Card from "@ui/ui/Card.svelte";
+  import PanelHeader from "@ui/ui/PanelHeader.svelte";
+  import CameraPage from "./layers/CameraPage.svelte";
+  import LayersPage from "./layers/LayersPage.svelte";
+  import MorePage from "./layers/MorePage.svelte";
+  import PinKeyPage from "./layers/PinKeyPage.svelte";
+  import ToolsPage from "./layers/ToolsPage.svelte";
 
-  let scrolled = $state(false);
+  /**
+   * The Layers button and the one floating panel it shares with the filter
+   * row's More: a bottom sheet on phones, a card beside what opened it on
+   * wider screens. The map stays in use behind it, so it is not modal.
+   */
+  const phone = new MediaQuery("max-width: 47.99rem");
+  const mouse = new MediaQuery("(hover: hover)");
 
-  function closeSheet() {
-    mapToolsStore.close();
-  }
+  // Saved plans decide whether "My classes" has anything to highlight.
+  onMount(() => plannerStore.init());
+  onDestroy(() => mapToolsStore.close());
 
-  // Each closed sheet starts again at the top without a divider.
-  $effect(() => {
-    if (!mapToolsStore.open) scrolled = false;
-  });
-
-  // Back closes the sheet (overlay history), like Escape and the X.
-  trackOverlay("layers", () => mapToolsStore.open, closeSheet);
-
-  // 3D is a camera tilt, independent of the map type underneath.
   let pitch = $state(0);
-  const tilted = $derived(!isMap2DPitch(pitch));
-
   $effect(() => {
     const map = mapStore.mapInstance;
     if (!map) return;
@@ -71,441 +46,213 @@
     map.on("pitch", sync);
     return () => map.off("pitch", sync);
   });
+  const tilted = $derived(!isMap2DPitch(pitch));
 
-  function toggle3D() {
-    const map = mapStore.mapInstance;
-    if (!map) return;
-    if (isMap2DPitch(map.getPitch())) {
-      map.easeTo({ pitch: THREE_D_PITCH, duration: 400 });
-      map.once("moveend", () =>
-        enterTiltedMapDimension(map, terrainStore.enabled),
-      );
-      return;
-    }
-    enterFlatMapDimension(map, terrainStore.enabled);
-    // Pitch only: snapping north here would throw away a rotation the user
-    // set on purpose. The compass is the control that resets rotation.
-    map.easeTo({ pitch: 0, duration: 400 });
-  }
-
-  // Saved plans decide whether "My classes" has anything to highlight.
-  onMount(() => plannerStore.init());
-  const hasPlannerClasses = $derived(
-    (plannerStore.activePlan?.sections.length ?? 0) > 0,
+  const anyLayerOn = $derived(
+    tilted ||
+      mapViewStore.satellite ||
+      mapViewStore.highlightMyBuildings ||
+      jeepneyStore.layerActive ||
+      trailStore.enabled,
   );
 
-  function poiSupporting(on: boolean): string | undefined {
-    // Org/place pins also answer to a zoom gate, so "on" alone would lie
-    // while the user is zoomed out past it.
-    return on && !mapViewStore.poiPinsZoomVisible
-      ? "Shown when you zoom in"
-      : undefined;
-  }
+  const titles: Record<MapPanelPage, string> = {
+    layers: "Layers",
+    pins: "What pins mean",
+    tools: "Map tools",
+    camera: "Turn and tilt",
+    classes: "My classes",
+    more: "Show on the map",
+  };
+  const detail = $derived(
+    mapToolsStore.page === "camera"
+      ? mouse.current
+        ? "Or hold the right mouse button and drag"
+        : "Or use two fingers on the map"
+      : undefined,
+  );
+  /** Tools sit where the next class does, unless a place is open there. */
+  const onLeft = $derived(
+    (mapToolsStore.page === "tools" || mapToolsStore.page === "camera") &&
+      !sidePanelStore.active,
+  );
 
-  const pinOptions = [
-    { value: "all", label: "All" },
-    { value: "events", label: "Events only" },
-  ] as const;
+  let panel = $state<HTMLElement | null>(null);
+  let opener: HTMLElement | null = null;
+  let moreAt = $state({ top: 0, left: 0 });
 
-  function setPins(value: "all" | "events") {
-    if ((value === "events") !== mapViewStore.eventsOnly) {
-      mapViewStore.toggleEventsOnly();
+  $effect(() => {
+    if (!mapToolsStore.open || !panel) return;
+    const page = mapToolsStore.page;
+    if (!panel.contains(document.activeElement)) {
+      opener = document.activeElement as HTMLElement | null;
     }
-  }
-
-  function toggleTravelTime() {
-    travelTimeStore.toggle();
-    // Hand the map back so the user can tap an origin right away.
-    if (travelTimeStore.active) closeSheet();
-  }
-
-  function toggleMeasureRoute() {
-    // Walking time beside measuring is fine once its start point is set. One
-    // still waiting for that tap would swallow the first waypoint, so that is
-    // the one case that turns it off.
-    const pickingStart = travelTimeStore.active && !travelTimeStore.origin;
-    measureRouteStore.toggle();
-    if (!measureRouteStore.active) return;
-    if (pickingStart) {
-      travelTimeStore.disable();
-      toastStore.show("Walking time turned off while measuring");
+    if (page === "more") {
+      const rect = document
+        .querySelector("[data-more-filters]")
+        ?.getBoundingClientRect();
+      if (rect) {
+        moreAt = {
+          top: rect.bottom + 8,
+          left: Math.max(16, Math.min(rect.left, window.innerWidth - 296)),
+        };
+      }
     }
-    closeSheet();
+    panel.focus({ preventScroll: true });
+  });
+
+  function close() {
+    mapToolsStore.close();
+    opener?.focus({ preventScroll: true });
   }
 
-  // Drag the handle down to dismiss the phone sheet, the way a Material
-  // bottom sheet does; a short drag springs back.
-  let dragStartY: number | null = null;
-  let dragOffset = $state(0);
-
-  function handleDragStart(event: PointerEvent) {
-    dragStartY = event.clientY;
-    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
-  }
-
-  function handleDragMove(event: PointerEvent) {
-    if (dragStartY === null) return;
-    dragOffset = Math.max(0, event.clientY - dragStartY);
-  }
-
-  function handleDragEnd() {
-    if (dragStartY === null) return;
-    dragStartY = null;
-    if (dragOffset > 96) closeSheet();
-    dragOffset = 0;
+  function onPointerDown(event: PointerEvent) {
+    // A menu goes away on the next tap elsewhere; Layers stays for the map.
+    if (!mapToolsStore.open || mapToolsStore.page !== "more") return;
+    const target = event.target as Element;
+    if (panel?.contains(target) || target.closest("[data-more-filters]")) return;
+    mapToolsStore.close();
   }
 </script>
 
-<div class="map-tools-flyout">
-  <MapChromeFabTrigger
-    ariaExpanded={mapToolsStore.open}
-    ariaControls="map-tools-panel"
-    ariaLabel="Layers"
-    onclick={() => mapToolsStore.toggle()}
+<svelte:window onpointerdown={onPointerDown} />
+
+<MapChromeFabTrigger
+  ariaExpanded={mapToolsStore.open && mapToolsStore.page !== "more"}
+  ariaControls="map-tools-panel"
+  ariaLabel="Layers"
+  on={anyLayerOn}
+  onclick={() => mapToolsStore.toggle("layers")}
+>
+  <DesignIcon name="layers" size={22} />
+</MapChromeFabTrigger>
+
+{#if mapToolsStore.open}
+  {@const page = mapToolsStore.page}
+  <div
+    bind:this={panel}
+    id="map-tools-panel"
+    class="map-panel {page}"
+    class:left={onLeft}
+    role="dialog"
+    tabindex="-1"
+    aria-label={titles[page]}
+    style:--more-top={`${moreAt.top}px`}
+    style:--more-left={`${moreAt.left}px`}
+    use:portal={".app-layout"}
+    onkeydown={(event) => {
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      close();
+    }}
   >
-    <DesignIcon name="layers" size={22} />
-  </MapChromeFabTrigger>
-
-  <!-- Portaled to the layout root: the trigger lives in the mobile controls
-       stack, whose z-index (map tools, 15) would otherwise trap this dialog
-       under the search bar and filter chips (18). -->
-  <div class="map-tools-dialog-host" use:portal={".app-layout"}>
-  <Dialog
-    open={mapToolsStore.open}
-    onclose={closeSheet}
-    ariaLabel="Layers"
-    showClose={false}
-  >
-    <div
-      class="layers-sheet"
-      id="map-tools-panel"
-      style:translate={dragOffset ? `0 ${dragOffset}px` : undefined}
-    >
-      <div
-        class="layers-sheet__handle"
-        aria-hidden="true"
-        onpointerdown={handleDragStart}
-        onpointermove={handleDragMove}
-        onpointerup={handleDragEnd}
-        onpointercancel={handleDragEnd}
-      >
-        <span class="layers-sheet__handle-bar"></span>
-      </div>
-      <header class="layers-bar" class:layers-bar--scrolled={scrolled}>
-        <button
-          type="button"
-          class="layers-bar__nav"
-          aria-label="Close layers"
-          onclick={closeSheet}
-        >
-          <X size={24} aria-hidden="true" />
-        </button>
-        <h2 class="layers-bar__title">Layers</h2>
-      </header>
-
-      <div
-        class="layers-sheet__body"
-        onscroll={(event) =>
-          (scrolled = (event.currentTarget as HTMLElement).scrollTop > 0)}
-      >
-        <section class="layers-section" aria-labelledby="layers-map-type">
-          <h3 id="layers-map-type" class="layers-section__label">Map type</h3>
-          <MapTypePicker labelledBy="layers-map-type" />
-          <div class="layers-section__pad">
-            <WaybackImageryControl />
-          </div>
-        </section>
-
-        <section class="layers-section" aria-labelledby="layers-details">
-          <h3 id="layers-details" class="layers-section__label">
-            Map details
-          </h3>
-          <div class="layers-list">
-            <SettingsRow
-              label="3D"
-              supporting="Tilt the map to show buildings in 3D"
-              icon={Box}
-              checked={tilted}
-              onclick={toggle3D}
-            />
-            {#if TERRAIN_ENABLED}
-              <TerrainControl variant="row" />
-            {/if}
-            <TrailControl />
-            <SettingsRow
-              label="Orgs, units and offices"
-              supporting={poiSupporting(mapViewStore.showOrgs)}
-              icon={Users}
-              checked={mapViewStore.showOrgs}
-              onclick={mapViewStore.toggleOrgs}
-            />
-            <SettingsRow
-              label="Landmarks and establishments"
-              supporting={poiSupporting(mapViewStore.showPlaces)}
-              icon={Landmark}
-              checked={mapViewStore.showPlaces}
-              onclick={mapViewStore.togglePlaces}
-            />
-            {#if campusTransit.enabled}
-              <SettingsRow
-                label={campusTransit.label}
-                icon={Bus}
-                checked={jeepneyStore.layerActive}
-                onclick={jeepneyStore.toggleLayer}
-              />
-            {/if}
-            <SettingsRow
-              label="My classes"
-              supporting={hasPlannerClasses
-                ? "Highlight the buildings your classes are in"
-                : "Add classes in the Planner first"}
-              icon={GraduationCap}
-              checked={hasPlannerClasses && mapViewStore.highlightMyBuildings}
-              disabled={!hasPlannerClasses}
-              onclick={mapViewStore.toggleHighlightMyBuildings}
-            />
-          </div>
-        </section>
-
-        <section class="layers-section" aria-labelledby="layers-pins">
-          <h3 id="layers-pins" class="layers-section__label">Pins</h3>
-          <div class="layers-section__pad">
-            <SegmentedControl
-              options={pinOptions}
-              value={mapViewStore.eventsOnly ? "events" : "all"}
-              labelledBy="layers-pins"
-              onchange={setPins}
-            />
-          </div>
-        </section>
-
-        <section class="layers-section" aria-labelledby="layers-tools">
-          <h3 id="layers-tools" class="layers-section__label">Map tools</h3>
-          <div class="layers-list">
-            <SettingsRow
-              label="Walking time"
-              supporting={travelTimeStore.active
-                ? "Tap the map to choose where you start"
-                : "Shows how many minutes it takes to walk from a point you tap"}
-              icon={Timer}
-              checked={travelTimeStore.active}
-              onclick={toggleTravelTime}
-            />
-            <SettingsRow
-              label="Measure route"
-              supporting={measureRouteStore.active
-                ? "Tap the map or a pin to drop waypoints"
-                : "Tap the map to add stops and see walking, cycling and driving times"}
-              icon={Ruler}
-              checked={measureRouteStore.active}
-              onclick={toggleMeasureRoute}
-            />
-          </div>
-        </section>
-
-        {#if debugMode}
-          <section class="layers-section" aria-labelledby="layers-developer">
-            <h3 id="layers-developer" class="layers-section__label">
-              Developer
-            </h3>
-            <div class="layers-list">
-              <SettingsRow
-                label="Camera details"
-                supporting="Live zoom, pitch, bearing and center readout"
-                icon={Gauge}
-                checked={mapViewStore.cameraDebug}
-                onclick={mapViewStore.toggleCameraDebug}
-              />
-            </div>
-          </section>
-        {/if}
-
-        <section class="layers-section" aria-labelledby="layers-legend">
-          <h3 id="layers-legend" class="layers-section__label">Legend</h3>
-          <div class="layers-section__pad">
-            <MapLegend embedded />
-          </div>
-        </section>
-      </div>
-    </div>
-  </Dialog>
+    <Card>
+      {#if page !== "more" || phone.current}
+        <PanelHeader title={titles[page]} {detail} onclose={close} />
+      {/if}
+      {#if page === "layers"}
+        <LayersPage {tilted} />
+      {:else if page === "pins"}
+        <PinKeyPage />
+      {:else if page === "tools"}
+        <ToolsPage />
+      {:else if page === "camera"}
+        <CameraPage {tilted} />
+      {:else if page === "more"}
+        <MorePage all={phone.current} />
+      {:else}
+        <p>
+          Add your classes in the Planner and we’ll highlight their buildings
+          here.
+        </p>
+        <Button onclick={() => sidebarStore.changeOpened("planner")}>
+          {#snippet icon()}<DesignIcon name="planner" />{/snippet}
+          Open the Planner
+        </Button>
+      {/if}
+    </Card>
   </div>
-</div>
+{/if}
 
 <style>
-  /* Phone portrait (< 600px): a partial-height bottom sheet with a drag
-     handle. Wider screens and phones on their side: a right side sheet,
-     360 to 400px, so the map stays visible beside it (Google Maps layers). */
-  .map-tools-dialog-host :global(.overlay) {
-    background-color: hsla(0, 0%, 0%, 0.32);
+  .map-panel {
+    position: fixed;
+    right: 5rem;
+    bottom: calc(var(--mobile-bottom-nav-height, 0px) + 2rem);
+    z-index: var(--z-chrome-popover, 17);
+    width: 21.25rem;
+    max-width: calc(100vw - 2rem);
+    outline: none;
+    pointer-events: auto;
   }
 
-  .map-tools-dialog-host :global(.modal-set) {
-    justify-content: flex-end;
-    align-items: stretch;
-    padding: 0;
-  }
-
-  .map-tools-dialog-host :global(.modal-content) {
-    flex: 0 0 auto;
-    width: min(25rem, calc(100vw - 3.5rem));
-    height: 100dvh;
-    max-height: 100dvh;
-    padding: 0 env(safe-area-inset-right, 0px) 0 0;
-    border-radius: 1rem 0 0 1rem;
-  }
-
-  @media (max-width: 37.4375rem) {
-    .map-tools-dialog-host :global(.modal-set) {
-      justify-content: center;
-      align-items: flex-end;
-    }
-
-    .map-tools-dialog-host :global(.modal-content) {
-      width: 100%;
-      height: auto;
-      /* Starts 64px down, under the search bar and over the chip row, so
-         no chip is ever sliced by the sheet edge. */
-      max-height: calc(100dvh - 4rem - env(safe-area-inset-top, 0px));
-      border-radius: 1.75rem 1.75rem 0 0;
-    }
-  }
-
-  .layers-sheet {
-    display: flex;
-    flex-direction: column;
-    flex: 1 1 auto;
-    min-height: 0;
-    min-width: 0;
-    background: var(--theme-surface, #fff);
-  }
-
-  .layers-sheet__handle {
-    display: none;
-  }
-
-  @media (max-width: 37.4375rem) {
-    .layers-sheet__handle {
-      display: flex;
-      flex-shrink: 0;
-      justify-content: center;
-      align-items: center;
-      height: 1.5rem;
-      cursor: grab;
-      touch-action: none;
-    }
-  }
-
-  .layers-sheet__handle-bar {
-    width: 2rem;
-    height: 0.25rem;
-    border-radius: 999px;
-    background: var(--theme-border-strong, hsl(0, 0%, 60%));
-  }
-
-  .layers-bar {
-    display: flex;
-    flex-shrink: 0;
-    align-items: center;
-    gap: 0.25rem;
-    min-height: 3.5rem;
-    padding: 0 1rem 0 0.25rem;
-    border-bottom: 1px solid transparent;
-  }
-
-  .layers-bar--scrolled {
-    border-bottom-color: var(--theme-border, hsl(0, 0%, 88%));
-  }
-
-  .layers-bar__nav {
-    all: unset;
-    box-sizing: border-box;
-    display: grid;
-    place-items: center;
-    flex: 0 0 3rem;
-    width: 3rem;
-    height: 3rem;
-    border-radius: 50%;
-    color: var(--theme-text, hsl(0, 0%, 12%));
-    cursor: pointer;
-  }
-
-  .layers-bar__nav:hover {
-    background-color: var(--theme-accent-soft, hsl(5, 30%, 95%));
-  }
-
-  .layers-bar__nav:focus-visible {
-    outline: 2px solid var(--theme-accent-text, hsl(5, 53%, 32%));
-    outline-offset: -2px;
-  }
-
-  .layers-bar__title {
-    flex: 1 1 auto;
-    min-width: 0;
-    margin: 0;
-    overflow: hidden;
-    font-size: 1.25rem;
-    font-weight: 600;
-    line-height: 1.75rem;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    color: var(--theme-text, hsl(0, 0%, 12%));
-  }
-
-  .layers-sheet__body {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow-x: hidden;
+  .map-panel > :global(.card) {
+    gap: 0.75rem;
+    max-height: calc(
+      100dvh - var(--staging-banner-height, 0px) -
+        var(--mobile-bottom-nav-height, 0px) - 7rem
+    );
+    padding: 1rem;
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
   }
 
-  .layers-section {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-  }
-
-  .layers-section__label {
-    margin: 0;
-    padding: 1rem 1rem 0.5rem;
+  p {
+    color: var(--theme-text-muted);
     font-size: 0.875rem;
-    font-weight: 500;
-    line-height: 1.25rem;
-    color: var(--theme-accent-text, hsl(5, 53%, 32%));
+    line-height: 1.4;
   }
 
-  .layers-section__pad {
-    min-width: 0;
-    padding: 0 1rem;
+  .left {
+    top: calc(
+      var(--staging-banner-height, 0px) + var(--desktop-top-bar-height, 0px) +
+        var(--map-edge, 1rem) + var(--search-block-height, 0px) +
+        min(0.75rem, var(--search-block-height, 0px))
+    );
+    right: auto;
+    bottom: auto;
+    left: var(--map-edge, 1rem);
+    width: var(--map-search-width, 21.25rem);
   }
 
-  .layers-section__pad:empty {
-    display: none;
+  .more {
+    top: var(--more-top);
+    right: auto;
+    bottom: auto;
+    left: var(--more-left);
+    width: 17.5rem;
   }
 
-  .layers-list {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-  }
-
-  .map-tools-flyout {
-    position: relative;
-    pointer-events: auto;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
+  .more > :global(.card) {
     gap: 0.5rem;
-    overflow: visible;
+    padding: 0.5rem 0.75rem;
   }
 
-  /* #716: was @media (min-width: 48rem), now gated by .desktop class */
-  :global(.desktop) .map-tools-flyout {
-    z-index: 1;
+  @media (min-width: 64rem) {
+    .map-panel {
+      bottom: 3rem;
+    }
+
+    .left > :global(.card) {
+      gap: 0.875rem;
+      padding: 1.25rem;
+    }
+  }
+
+  @media (max-width: 47.99rem) {
+    .map-panel {
+      top: auto;
+      right: 0;
+      bottom: var(--mobile-bottom-nav-height, 4.5rem);
+      left: 0;
+      width: auto;
+      max-width: none;
+    }
+
+    .map-panel > :global(.card) {
+      gap: 0.75rem;
+      padding: 1rem;
+      border-radius: 1rem 1rem 0 0;
+    }
   }
 </style>

@@ -5,7 +5,7 @@
   import X from "@lucide/svelte/icons/x";
   import IconButton from "@ui/IconButton.svelte";
   import SegmentedControl from "@ui/modal/SegmentedControl.svelte";
-  import SettingsRow from "@ui/modal/SettingsRow.svelte";
+  import Switch from "@ui/ui/Switch.svelte";
   import {
     TERRAIN_EXAGGERATION_OPTIONS,
     TERRAIN_UNAVAILABLE_OFFLINE_MESSAGE,
@@ -104,13 +104,11 @@
 
 
 {#if variant === "row"}
-  <SettingsRow
-    label="Terrain"
-    supporting={statusText || "Mt. Makiling relief from online elevation tiles"}
-    icon={Mountain}
+  <Switch
+    title="Terrain"
+    detail={statusText || "Shows how high Mt. Makiling is"}
     checked={terrainStore.enabled}
     onclick={handleToggle}
-    expanded={terrainStore.enabled}
   >
     <div class="terrain-row__option">
       <span class="terrain-row__option-label" id="terrain-row-exaggeration">
@@ -139,7 +137,7 @@
         rel="noreferrer">MapTiler</a
       >.
     </p>
-  </SettingsRow>
+  </Switch>
 {:else}
 <div class="terrain-control" class:embedded>
   {#if showPanel}

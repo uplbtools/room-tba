@@ -3,14 +3,14 @@
  * layer that something drew on the map for one task. Each belongs to the panel
  * that created it, and leaving that panel clears it at the source. When one is
  * still drawn without its panel (a route kept on the map, a tool covered by a
- * sheet, a filter set in Layers), the active-overlays chip bar lists it with an
- * X, and Back / Escape clears the most recent one first.
+ * sheet, a layer), the filter row names it with a Clear chip, and Back / Escape
+ * clears the most recent one first.
  *
  * Persistent preferences (map type, terrain, Makiling trail, camera HUD) are
  * not overlays and never register here.
  */
 
-export type MapOverlayKind = "route" | "filter" | "tool";
+export type MapOverlayKind = "route" | "layer" | "tool";
 
 export type MapOverlay = {
   id: string;

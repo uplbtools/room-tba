@@ -1,40 +1,29 @@
 <script lang="ts">
-  import MapIcon from "@lucide/svelte/icons/map";
-  import Satellite from "@lucide/svelte/icons/satellite";
   import { onMount } from "svelte";
   import {
     getBasemapProvider,
     onBasemapProviderChange,
   } from "@lib/basemap-provider";
   import { mapViewStore } from "@lib/store.svelte";
+  import { onlineStatus } from "@lib/stores/online-status.svelte";
+  import Notice from "@ui/ui/Notice.svelte";
 
-  /**
-   * Map type tiles at the top of the Layers sheet, Google Maps style: one
-   * exclusive choice between the Default basemap and Satellite. 3D is a
-   * camera tilt that works on either, so it lives in Map details as a
-   * switch instead of posing as a third map type.
-   */
-
-  type Props = {
-    /** Id of the section label that names this group. */
-    labelledBy?: string;
-  };
-
-  let { labelledBy }: Props = $props();
+  /** One choice between the drawn map and satellite photos. */
 
   // Satellite tiles need a working MapTiler key. Gate on the provider that
   // actually served the basemap: a rejected key (#863) falls back to a
   // keyless basemap, and satellite would 403 the same way.
   let basemapProvider = $state(getBasemapProvider());
   onMount(() => onBasemapProviderChange((next) => (basemapProvider = next)));
-  const satelliteAvailable = $derived(basemapProvider === "maptiler");
+  const satelliteAvailable = $derived(
+    basemapProvider === "maptiler" && onlineStatus.online,
+  );
 
   const options = $derived([
-    { id: "default", label: "Default", icon: MapIcon, disabled: false },
+    { id: "default", label: "Default", disabled: false },
     {
       id: "satellite",
       label: "Satellite",
-      icon: Satellite,
       disabled: !satelliteAvailable,
     },
   ] as const);
@@ -68,13 +57,12 @@
   }
 </script>
 
-<div class="map-type-picker">
+<div class="picker">
   <div
     bind:this={groupEl}
-    class="map-type-picker__tiles"
+    class="choices"
     role="radiogroup"
-    aria-labelledby={labelledBy}
-    aria-label={labelledBy ? undefined : "Map type"}
+    aria-label="Map style"
     tabindex="-1"
     onkeydown={handleKeydown}
   >
@@ -83,133 +71,134 @@
       <button
         type="button"
         role="radio"
-        class="map-type-tile"
         aria-checked={checked}
-        aria-describedby={option.disabled ? "map-type-satellite-reason" : undefined}
+        aria-describedby={option.disabled ? "map-style-note" : undefined}
         tabindex={checked ? 0 : -1}
         disabled={option.disabled}
         onclick={() => choose(option.id)}
       >
-        <span class="map-type-tile__swatch map-type-tile__swatch--{option.id}">
-          <option.icon size={24} aria-hidden="true" />
-        </span>
-        <span class="map-type-tile__label">{option.label}</span>
+        <!-- A few blocks, a lawn and a path, in the map's own colors. -->
+        <svg
+          class={option.id}
+          viewBox="0 0 164 56"
+          preserveAspectRatio="xMinYMin slice"
+          aria-hidden="true"
+        >
+          <path class="lawn" d="M102 28 131 13 117 0h47v56h-47z" />
+          <path
+            class="block"
+            d="m0-2 27-2 7 15L65 4l33 62-9-1-24-60-31 14 12 25-31 14L0 25zM74-2h40l6 18-30 14z"
+          />
+          <path class="path" d="m130 0-7 32 2 18 39-20M125 50l-8 6" />
+        </svg>
+        {option.label}{checked ? ", on" : ""}
       </button>
     {/each}
   </div>
   {#if !satelliteAvailable}
-    <p id="map-type-satellite-reason" class="map-type-picker__reason">
-      Satellite isn't available right now.
-    </p>
+    <div id="map-style-note">
+      <Notice
+        icon="offline"
+        title={onlineStatus.online
+          ? "Satellite isn’t available right now."
+          : "You’re offline. Satellite needs internet."}
+      />
+    </div>
   {/if}
 </div>
 
 <style>
-  .map-type-picker {
+  .picker {
     display: grid;
+    gap: 0.75rem;
+  }
+
+  .choices {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
     gap: 0.5rem;
-    padding: 0 1rem;
   }
 
-  .map-type-picker__tiles {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 5.5rem));
-    gap: 1rem;
-  }
-
-  .map-type-picker__tiles:focus {
+  .choices:focus {
     outline: none;
   }
 
-  .map-type-tile {
+  button {
     display: grid;
-    justify-items: center;
     gap: 0.375rem;
     min-width: 0;
-    padding: 0;
-    border: none;
-    background: none;
-    color: var(--theme-text, hsl(0, 0%, 20%));
-    font: inherit;
+    padding: 0.25rem 0.25rem 0.75rem;
+    border: 1px solid var(--theme-line);
+    border-radius: var(--radius-xl);
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.3;
+    text-align: center;
     cursor: pointer;
   }
 
-  .map-type-tile:disabled {
+  button[aria-checked="true"] {
+    border: 2px solid var(--theme-accent-text);
+    color: var(--theme-accent-text);
+  }
+
+  button:disabled {
+    color: var(--theme-text-muted);
     cursor: default;
-    opacity: 0.38;
   }
 
-  /* The selection ring is drawn inside the swatch box (inset shadow plus a
-     border the same size in both states), so selecting a tile never grows
-     it past the sheet's padding and no edge gets clipped. */
-  .map-type-tile__swatch {
-    box-sizing: border-box;
-    display: grid;
-    place-items: center;
-    width: 100%;
-    aspect-ratio: 1;
-    border: 3px solid transparent;
-    /* Paint the preview under the border too, or it tiles into it. */
-    background-origin: border-box;
-    border-radius: 0.75rem;
-    box-shadow: inset 0 0 0 1px var(--theme-border, hsl(0, 0%, 85%));
+  button:disabled svg {
+    opacity: 0.55;
   }
 
-  .map-type-tile__swatch--default {
-    background: linear-gradient(135deg, #eef4ec 0 55%, #c5c5c0 55% 62%, #8fbf8a 62%);
-    color: #7b1113;
-  }
-
-  .map-type-tile__swatch--satellite {
-    background: linear-gradient(135deg, #3f5a36 0 45%, #8a8476 45% 52%, #24401f 52%);
-    color: #fff;
-  }
-
-  /* Dark basemap preview: dark land, muted road, deep green, with a light
-     icon so it keeps contrast on the darker swatch. */
-  :global(:root[data-theme="dark"]) .map-type-tile__swatch--default {
-    background: linear-gradient(135deg, #2b2a2c 0 55%, #4c4a4d 55% 62%, #2f4a32 62%);
-    color: #f2a69c;
-  }
-
-  :global(:root[data-theme="dark"]) .map-type-tile__swatch--satellite {
-    background: linear-gradient(135deg, #22321d 0 45%, #55514a 45% 52%, #121f10 52%);
-  }
-
-  .map-type-tile[aria-checked="true"] .map-type-tile__swatch {
-    border-color: var(--theme-accent-fill, #7b1113);
-    box-shadow: none;
-  }
-
-  :global(:root[data-theme="dark"])
-    .map-type-tile[aria-checked="true"]
-    .map-type-tile__swatch {
-    border-color: var(--theme-accent-text, #f2a69c);
-  }
-
-  .map-type-tile[aria-checked="true"] .map-type-tile__label {
-    color: var(--theme-accent-text, #7b1113);
-    font-weight: 600;
-  }
-
-  .map-type-tile:focus-visible {
-    outline: none;
-  }
-
-  .map-type-tile:focus-visible .map-type-tile__swatch {
-    outline: 2px solid var(--theme-accent-text, hsl(5, 53%, 32%));
+  button:focus-visible {
+    outline: 3px solid var(--theme-focus);
     outline-offset: 2px;
   }
 
-  .map-type-tile__label {
-    font-size: 0.875rem;
-    font-weight: 500;
+  svg {
+    --ground: #f3f6f1;
+    --block: #e4deda;
+    --edge: #bcb3ad;
+    --lawn: #d3e9ce;
+    --path: #fff;
+    display: block;
+    width: 100%;
+    height: 3.5rem;
+    border-radius: 0.5rem;
+    background: var(--ground);
   }
 
-  .map-type-picker__reason {
-    margin: 0;
-    font-size: 0.875rem;
-    line-height: 1.25rem;
-    color: var(--theme-text-2, hsl(0, 0%, 32%));
+  :global([data-theme="dark"]) svg {
+    --ground: #1a1917;
+    --block: #3a3432;
+    --edge: #5e5552;
+    --lawn: #2a362a;
+    --path: #4d4643;
+  }
+
+  svg.satellite {
+    --ground: #9b928f;
+    --block: #928882;
+    --edge: #7e736d;
+    --lawn: #8b8f80;
+    --path: #b0a8a4;
+  }
+
+  .lawn {
+    fill: var(--lawn);
+  }
+
+  .block {
+    fill: var(--block);
+    stroke: var(--edge);
+  }
+
+  .path {
+    fill: none;
+    stroke: var(--path);
+    stroke-dasharray: 5 4;
+    stroke-width: 4;
   }
 </style>

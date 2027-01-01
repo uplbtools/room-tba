@@ -6,31 +6,17 @@ import {
 } from "@constants/map-terrain";
 import { dismissEphemeralOverlays } from "../overlay-stack.js";
 import { deactivateMapModesExcept } from "./map-modes.js";
-import type { MapToolsSection, TerrainStatus } from "./store-types.js";
+import type { TerrainStatus } from "./store-types.js";
 import type { WaybackSnapshot } from "../wayback-imagery.js";
-
-const HIGHLIGHT_MY_BUILDINGS_KEY = "highlight-my-buildings";
 
 export class MapStore {
   mapInstance: maplibre.MapLibreMap | undefined = $state.raw();
 }
 
 export class MapViewStore {
-  eventsOnly: boolean = $state(false);
-  // Org/office and place (POI) pin layers — on by default, toggled from the
-  // map legend so users can declutter the map (#18b).
-  showOrgs: boolean = $state(true);
-  showPlaces: boolean = $state(true);
-  // Mark the buildings hosting the user's planner classes. On by default so a
-  // planned class shows up on the map without a trip to settings; turning it
-  // off is remembered.
-  highlightMyBuildings: boolean = $state(
-    typeof localStorage === "undefined" ||
-      localStorage.getItem(HIGHLIGHT_MY_BUILDINGS_KEY) !== "false",
-  );
-  /** Org/place pins are also zoom-gated in Map.svelte. The legend reads this
-   * so its toggles cannot claim "Shown" while the gate is hiding them. */
-  poiPinsZoomVisible: boolean = $state(true);
+  /** "My classes" in Layers: the planner's buildings stand out, the rest turn
+   * into dots. */
+  highlightMyBuildings: boolean = $state(false);
   /** Satellite imagery under the basemap labels (MapTiler raster). */
   satellite: boolean = $state(false);
   /** A locally changed Esri World Imagery Wayback release, when selected. */
@@ -40,10 +26,6 @@ export class MapViewStore {
     typeof localStorage !== "undefined" &&
       localStorage.getItem("camera-debug") === "true",
   );
-
-  toggleEventsOnly = () => {
-    this.eventsOnly = !this.eventsOnly;
-  };
 
   toggleCameraDebug = () => {
     this.cameraDebug = !this.cameraDebug;
@@ -64,71 +46,37 @@ export class MapViewStore {
     this.satellite = true;
   };
 
-  toggleOrgs = () => {
-    this.showOrgs = !this.showOrgs;
-  };
-
-  togglePlaces = () => {
-    this.showPlaces = !this.showPlaces;
-  };
-
   toggleHighlightMyBuildings = () => {
     this.highlightMyBuildings = !this.highlightMyBuildings;
-    try {
-      localStorage.setItem(
-        HIGHLIGHT_MY_BUILDINGS_KEY,
-        String(this.highlightMyBuildings),
-      );
-    } catch {
-      // Private mode: the toggle still works for this session.
-    }
-    // Events-only hides building pins entirely — pointless combined with a
-    // building highlight, so leave that mode when highlighting.
-    if (this.highlightMyBuildings) this.eventsOnly = false;
-  };
-
-  showAll = () => {
-    this.eventsOnly = false;
-    this.showOrgs = true;
-    this.showPlaces = true;
-    this.highlightMyBuildings = false;
   };
 }
 
+/** What the one floating map panel shows. */
+export type MapPanelPage =
+  | "layers"
+  | "pins"
+  | "tools"
+  | "camera"
+  | "classes"
+  | "more";
+
 export class MapToolsStore {
   open = $state(false);
-  activeSection: MapToolsSection | null = $state("view");
-  expandedSections = $state<Set<MapToolsSection>>(new Set(["view"]));
+  page: MapPanelPage = $state("layers");
 
-  toggle = () => {
-    const next = !this.open;
-    if (next) dismissEphemeralOverlays();
-    this.open = next;
-    if (this.open && this.activeSection === null) {
-      this.activeSection = "view";
-    }
+  show = (page: MapPanelPage) => {
+    dismissEphemeralOverlays();
+    this.page = page;
+    this.open = true;
+  };
+
+  toggle = (page: MapPanelPage = "layers") => {
+    if (this.open && this.page === page) this.open = false;
+    else this.show(page);
   };
 
   close = () => {
     this.open = false;
-  };
-
-  openSection = (section: MapToolsSection) => {
-    dismissEphemeralOverlays();
-    this.activeSection = section;
-    this.expandedSections = new Set(this.expandedSections).add(section);
-    this.open = true;
-  };
-
-  toggleSection = (section: MapToolsSection) => {
-    const next = new Set(this.expandedSections);
-    if (next.has(section)) {
-      next.delete(section);
-    } else {
-      next.add(section);
-    }
-    this.expandedSections = next;
-    this.activeSection = section;
   };
 }
 

@@ -24,9 +24,3 @@ export function getMapChromeVisibility() {
       eventPlacementStore.active || eventPlacementStore.creating,
   };
 }
-
-export function openMapToolsSection(
-  section: import("./store.svelte").MapToolsSection,
-) {
-  mapToolsStore.openSection(section);
-}

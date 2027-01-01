@@ -22,7 +22,6 @@
   import DirectionsRouteChips from "@ui/directions/DirectionsRouteChips.svelte";
   import NavigationBanner from "@ui/directions/NavigationBanner.svelte";
   import MapFilterChips from "@ui/map-chrome/MapFilterChips.svelte";
-  import ActiveOverlayChips from "@ui/map-chrome/ActiveOverlayChips.svelte";
   import { observeBlockHeight } from "@lib/layout-css-vars";
   import { registerSearchFocus } from "@lib/search-focus";
   import { registerEphemeralOverlayDismisser } from "@lib/overlay-stack";
@@ -171,11 +170,19 @@
   const sheetOwnsClose = $derived(
     queryStore.ownsSheetHeader && !directionsStore.active,
   );
+  /** A filter's results card leaves the search and its chip in place. */
+  const filterOn = $derived(
+    queryStore.category === "browse" && sidePanelStore.summary,
+  );
   const web = new MediaQuery("min-width: 64rem");
   const landscape = new MediaQuery(LANDSCAPE_COMPACT_MEDIA);
   /** Phones give the map the strip above an open sheet. */
   const hiddenBySheet = $derived(
-    mobile.current && !landscape.current && sheetOwnsClose && !searchFocused,
+    mobile.current &&
+      !landscape.current &&
+      sheetOwnsClose &&
+      !filterOn &&
+      !searchFocused,
   );
 
   const clearSelectionLabel = $derived(
@@ -384,14 +391,10 @@
         {/if}
       </div>
 
-      {#if mobile.current && !searchFocused && !directionsSearchActive && !sheetOwnsClose}
+      {#if mobile.current && !searchFocused && !directionsSearchActive && (!sheetOwnsClose || filterOn)}
         <div class="map-search-chrome__mobile-chips">
           <MapFilterChips />
         </div>
-      {/if}
-
-      {#if !searchFocused && !directionsSearchActive}
-        <ActiveOverlayChips />
       {/if}
 
       {#if showSearchDropdown}
