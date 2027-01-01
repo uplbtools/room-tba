@@ -131,6 +131,9 @@ export function translateApplySection(
   if (!raw) return raw;
   const override = SECTION_ALIAS_OVERRIDES[code]?.[raw];
   if (override) return override;
+  // ECON 11 uses the hyphen in AMIS itself, including in the Section
+  // filter. Stripping it can hide the entire lecture/recitation pair.
+  if (code === "ECON 11" && /^[A-Z0-9]+-\d+R$/.test(raw)) return raw;
   // Numeric-only lab sections (CHEM 18.1 1L, 9L, 10L, 13L, 16L) are never
   // conjoined parent aliases and always pass through unchanged.
   if (/^\d/.test(raw)) return raw;
@@ -335,6 +338,7 @@ export function requestApplyToAmis(
 }
 
 export type BridgeOptions = {
+  openLogin?: boolean;
   requestId?: string;
   timeoutMs?: number;
   stepTimeoutMs?: number;
@@ -505,6 +509,7 @@ export function requestAmisAuthStatus(
       target.postMessage(
         {
           type: ROOM_TBA_AMIS_AUTH_CHECK_TYPE,
+          ...(options.openLogin ? { openLogin: true } : {}),
           requestId,
           runId: requestId,
         },
@@ -633,14 +638,23 @@ export function requestAmisApply(
       if (!data || !correlation || correlation !== requestId) return;
       const failedItems = Array.isArray(data.failedItems)
         ? data.failedItems
-            .filter((item): item is Record<string, unknown> =>
-              Boolean(item && typeof item === "object"),
+            .filter(
+              (
+                item,
+              ): item is {
+                courseCode: string;
+                section?: unknown;
+                reason?: unknown;
+              } =>
+                item != null &&
+                typeof item === "object" &&
+                typeof item.courseCode === "string" &&
+                item.courseCode.trim().length > 0,
             )
-            .map((item) => ({
-              courseCode: String(item.courseCode ?? ""),
-              section:
-                typeof item.section === "string" ? item.section : undefined,
-              reason: typeof item.reason === "string" ? item.reason : undefined,
+            .map(({ courseCode, section, reason }) => ({
+              courseCode,
+              section: typeof section === "string" ? section : undefined,
+              reason: typeof reason === "string" ? reason : undefined,
             }))
         : undefined;
       if (data.type === ROOM_TBA_APPLY_STATUS_TYPE) {
@@ -678,15 +692,22 @@ export function requestAmisApply(
           : typeof data.message === "string" && data.ok !== true
             ? data.message
             : undefined;
+      // A content script injected before a GradeSim update cannot use
+      // chrome.runtime anymore. Older builds returned only this literal.
+      const legacyDisconnect =
+        data.ok !== true && error === "Reload the planner and check GradeSim.";
       finish({
         ok: data.ok === true,
         status: typeof data.status === "string" ? data.status : undefined,
         code:
           typeof data.code === "string"
             ? data.code
-            : data.ok === true
-              ? "SUCCESS"
-              : "APPLY_FAILED",
+            : legacyDisconnect
+              ? "BRIDGE_UNREACHABLE"
+              : data.ok === true
+                ? "SUCCESS"
+                : "APPLY_FAILED",
+        timedOut: data.code === "APPLY_TIMEOUT",
         message: typeof data.message === "string" ? data.message : undefined,
         error:
           data.ok === true

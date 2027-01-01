@@ -121,7 +121,7 @@ function loadScriptOnce(src: string): Promise<void> {
     const script = document.createElement("script");
     script.src = src;
     script.async = false;
-    script.dataset.gradesimPlannerScript = src;
+    script.dataset["gradesimPlannerScript"] = src;
     script.onload = () => resolve();
     script.onerror = () => {
       script.remove();
@@ -559,7 +559,11 @@ export async function generateRandomizedSchedule({
     return { ok: false, message: "Choose a program and year/semester first." };
   const classes = toSchedulerRows(rows, termId);
   if (!classes.length)
-    return { ok: false, message: "No classes are available for this term." };
+    return {
+      ok: false,
+      message:
+        "No classes loaded for this term. Refresh classes from AMIS or choose another term.",
+    };
   const blocked = normalizeBlockedSlots(blockedSlots);
   const excludeCodes = new Set(
     groups.flatMap((group) =>

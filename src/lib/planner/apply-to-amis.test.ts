@@ -126,6 +126,8 @@ describe("apply-to-amis helpers", () => {
 
   test("maps Room TBA section aliases back to AMIS names and keeps real labs", () => {
     const cases: [string, string, string, string][] = [
+      ["ECON 11", "W-3R", "RCT", "W-3R"],
+      ["ECON 11", "B-1R", "RECIT", "B-1R"],
       ["ABE 52", "B-1C", "CPT", "B1C"],
       ["ABE 52", "B-2C", "CPT", "B2C"],
       ["FBS 240", "TBA-1L", "LAB", "TBA1"],
@@ -305,6 +307,27 @@ describe("apply-to-amis helpers", () => {
       missingBridge: true,
     });
     expect(timedOut.listenerCount()).toBe(0);
+  });
+
+  test("identifies a disconnected older GradeSim bridge without replaying Apply", async () => {
+    const target = fakeWindow();
+    const pending = requestAmisApply(buildApplyPayload(plan([section()]))!, {
+      target: target as unknown as Window,
+      requestId: "stale-extension",
+    });
+    target.receive({
+      type: "ROOM_TBA_APPLY_AMIS_RESULT",
+      requestId: "stale-extension",
+      ok: false,
+      status: "failed",
+      error: "Reload the planner and check GradeSim.",
+    });
+    await expect(pending).resolves.toMatchObject({
+      ok: false,
+      code: "BRIDGE_UNREACHABLE",
+    });
+    expect(target.posted).toHaveLength(1);
+    expect(target.listenerCount()).toBe(0);
   });
 
   test("apply request resolves on result and cleans up on timeout", async () => {
@@ -532,6 +555,10 @@ describe("apply-to-amis helpers", () => {
       message: "New schedule application done.",
       error: "1 quarantined",
       failedItems: [
+        null,
+        {},
+        { courseCode: "  " },
+        { courseCode: 1234 },
         {
           courseCode: "CHEM 192",
           section: "EF1L",

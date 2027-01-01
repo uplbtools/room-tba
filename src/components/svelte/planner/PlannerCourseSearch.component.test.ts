@@ -7,11 +7,12 @@ import {
 } from "@testing-library/svelte";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import PlannerCourseSearch from "./PlannerCourseSearch.svelte";
-import { fetchAllClasses } from "@lib/classes-api";
+import { fetchAllClasses, fetchClassPage } from "@lib/classes-api";
 import { plannerStore, termStore } from "@lib/store.svelte";
 import type { ClassMapValue } from "@lib/types";
 
 vi.mock("@lib/classes-api", () => ({
+  fetchClassPage: vi.fn(),
   fetchAllClasses: vi.fn(async () => ({
     rows: [],
     nextCursor: null,
@@ -131,6 +132,11 @@ beforeEach(() => {
   plannerStore.plans = [];
   plannerStore.activePlanIdByTerm = {};
   vi.clearAllMocks();
+  vi.mocked(fetchClassPage).mockReset().mockResolvedValue({
+    rows,
+    nextCursor: null,
+    hasMore: false,
+  });
   vi.mocked(fetchAllClasses).mockResolvedValue({
     rows,
     nextCursor: null,
@@ -240,6 +246,73 @@ describe("PlannerCourseSearch", () => {
     });
   });
 
+  test("explains a missing exact match and offers the term picker", async () => {
+    const program = await renderSearch();
+    await fireEvent.change(program, { target: { value: "BSCS" } });
+    vi.mocked(fetchAllClasses).mockResolvedValueOnce({
+      rows: [
+        { ...rows[0], courseCode: "CMSC 128" },
+        { ...rows[0], termId: 1262 },
+      ],
+      nextCursor: null,
+      hasMore: false,
+    });
+    await fireEvent.click(screen.getByRole("button", { name: "CMSC 12" }));
+    expect(
+      await screen.findByText(/lists no CMSC 12 sections for term 1253/),
+    ).toBeVisible();
+    const showPicker = vi.fn();
+    window.addEventListener("room-tba:open-term-picker", showPicker, {
+      once: true,
+    });
+    await fireEvent.click(
+      screen.getByRole("button", { name: "Choose another term" }),
+    );
+    expect(showPicker).toHaveBeenCalledOnce();
+    expect(plannerStore.plans).toHaveLength(0);
+    termStore.activeTermId = 1252;
+    await waitFor(() => expect(screen.queryByText(/lists no CMSC/)).toBeNull());
+  });
+
+  test("discards an in-flight section lookup after a term change", async () => {
+    const program = await renderSearch();
+    await fireEvent.change(program, { target: { value: "BSCS" } });
+    const pending =
+      Promise.withResolvers<Awaited<ReturnType<typeof fetchAllClasses>>>();
+    vi.mocked(fetchAllClasses).mockReturnValueOnce(pending.promise);
+    await fireEvent.click(screen.getByRole("button", { name: "CMSC 12" }));
+    termStore.activeTermId = 1252;
+    pending.resolve({ rows, nextCursor: null, hasMore: false });
+    await pending.promise;
+    await vi.waitFor(() =>
+      expect(screen.queryByText(/Curriculum changed/)).toBeNull(),
+    );
+    expect(plannerStore.plans).toHaveLength(0);
+    expect(screen.queryByText(/Added CMSC/)).toBeNull();
+  });
+
+  test("custom POSC 10 never silently adds POSC 100", async () => {
+    const program = await renderSearch();
+    await fireEvent.change(program, { target: { value: "BSCS" } });
+    await fireEvent.change(
+      screen.getByLabelText("Curriculum year and semester"),
+      {
+        target: { value: "__custom__" },
+      },
+    );
+    vi.mocked(fetchAllClasses).mockResolvedValueOnce({
+      rows: [{ ...rows[0], courseCode: "POSC 100" }],
+      nextCursor: null,
+      hasMore: false,
+    });
+    await fireEvent.input(screen.getByPlaceholderText(/Add subject 1/), {
+      target: { value: "posc10" },
+    });
+    await fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    expect(await screen.findByText(/lists no POSC 10 sections/)).toBeVisible();
+    expect(screen.getByText(/No subjects yet/)).toBeVisible();
+  });
+
   test("typing in the custom subject input shows nearby catalog suggestions and picks one", async () => {
     const program = await renderSearch();
     await fireEvent.change(program, { target: { value: "BSCS" } });
@@ -337,6 +410,76 @@ describe("PlannerCourseSearch", () => {
     expect(
       screen.getByText(/BS Computer Science — 1st Year — 1st Sem/),
     ).toBeVisible();
+  });
+
+  test("browsing loads the selected term in pages and preserves results on retry", async () => {
+    vi.mocked(fetchClassPage)
+      .mockResolvedValueOnce({ rows, nextCursor: "page-2", hasMore: true })
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce({
+        rows: [{ ...rows[0], id: 4, courseCode: "MATH 27" }],
+        nextCursor: null,
+        hasMore: false,
+      });
+    await renderSearch();
+    expect(fetchClassPage).not.toHaveBeenCalled();
+    await fireEvent.click(
+      screen.getByRole("button", { name: "Browse all courses" }),
+    );
+    const list = within(document.getElementById("planner-course-results")!);
+    expect(await list.findByText("CMSC 12")).toBeVisible();
+    await fireEvent.click(screen.getByRole("button", { name: "Show more" }));
+    expect(list.getByText("CMSC 12")).toBeVisible();
+    await fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+    expect(await list.findByText("MATH 27")).toBeVisible();
+    expect(fetchClassPage).toHaveBeenLastCalledWith({
+      termId: 1253,
+      limit: 100,
+      cursor: "page-2",
+    });
+    expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
+    await fireEvent.click(
+      screen.getByRole("button", { name: "Back to search" }),
+    );
+    expect(document.getElementById("planner-course-results")).toBeNull();
+  });
+
+  test("ignores a late browse page after switching terms", async () => {
+    const pending =
+      Promise.withResolvers<Awaited<ReturnType<typeof fetchClassPage>>>();
+    vi.mocked(fetchClassPage)
+      .mockReturnValueOnce(pending.promise)
+      .mockResolvedValueOnce({
+        rows: [{ ...rows[0], termId: 1252, courseCode: "MATH 27" }],
+        nextCursor: null,
+        hasMore: false,
+      });
+    await renderSearch();
+    await fireEvent.click(
+      screen.getByRole("button", { name: "Browse all courses" }),
+    );
+    termStore.activeTermId = 1252;
+    expect(await screen.findByText("MATH 27")).toBeVisible();
+    pending.resolve({ rows, nextCursor: null, hasMore: false });
+    await pending.promise;
+    expect(screen.queryByText("CMSC 12")).toBeNull();
+    expect(screen.getByText("MATH 27")).toBeVisible();
+  });
+
+  test("program-wide course chips search without changing the plan", async () => {
+    const program = await renderSearch();
+    await fireEvent.change(program, { target: { value: "BSCS" } });
+    await fireEvent.click(
+      screen.getByRole("button", { name: "Display All Subjects" }),
+    );
+    await fireEvent.click(screen.getByRole("button", { name: "CMSC 12" }));
+    expect(screen.getByPlaceholderText(/Search courses/)).toHaveValue(
+      "CMSC 12",
+    );
+    expect(
+      await screen.findByRole("button", { name: /CMSC 12.*Foundations/ }),
+    ).toBeVisible();
+    expect(plannerStore.plans).toHaveLength(0);
   });
 
   test("Browse all courses clears and focuses the search box", async () => {

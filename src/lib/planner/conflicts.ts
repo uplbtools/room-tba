@@ -57,11 +57,10 @@ export function findConflicts(sections: PlannedSection[]): Conflict[] {
     sectionBlocks(s).map((block) => ({ block, key: sectionNaturalKey(s) })),
   );
   const conflicts: Conflict[] = [];
-  for (let i = 0; i < blocks.length; i++) {
+  for (const [i, a] of blocks.entries()) {
     for (let j = i + 1; j < blocks.length; j++) {
-      const a = blocks[i];
       const b = blocks[j];
-      if (a.key === b.key) continue;
+      if (!b || a.key === b.key) continue;
       if (overlaps(a.block, b.block)) {
         conflicts.push({ a: a.block, b: b.block });
       }

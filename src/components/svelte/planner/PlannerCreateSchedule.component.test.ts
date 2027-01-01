@@ -88,6 +88,20 @@ async function openCreateModal(overrides: Record<string, unknown> = {}) {
 }
 
 describe("PlannerCreateSchedule", () => {
+  test("cancels a pending schedule when the selected term changes", async () => {
+    const ongenerated = await openCreateModal();
+    const pending = Promise.withResolvers<ClassMapValue[]>();
+    vi.mocked(getSchedulerClasses).mockReturnValueOnce(pending.promise);
+    await fireEvent.click(screen.getByRole("button", { name: "New plan tab" }));
+    termStore.activeTermId = 1252;
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    pending.resolve([row({})]);
+    await pending.promise;
+    expect(generateRandomizedSchedule).not.toHaveBeenCalled();
+    expect(ongenerated).not.toHaveBeenCalled();
+    expect(plannerStore.plans).toHaveLength(0);
+  });
+
   test("opens with the 1-hour grid default and switches between 1 hour, 30 mins and 15 mins", async () => {
     await openCreateModal();
     const mode = query<HTMLSelectElement>(".grid-mode select");

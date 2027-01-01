@@ -342,7 +342,7 @@ export class PlannerStore {
       .map(rowToPlannedSection)
       .filter((s): s is PlannedSection => s !== null);
     if (sections.length === 0) return false;
-    const termId = rows[0].termId ?? this.activeTermId;
+    const termId = rows[0]?.termId ?? this.activeTermId;
     if (termId == null) return false;
 
     const plan = this.ensurePlanForTerm(termId);

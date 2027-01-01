@@ -613,7 +613,7 @@
     {:else if sidebarStore.panelOpen === "today"}
       <TodayScreen />
     {:else if sidebarStore.panelOpen === "planner"}
-      {#key liveLoads}<PlannerScreen />{/key}
+      <PlannerScreen {liveLoads} />
     {:else if sidebarStore.panelOpen === "friends"}
       <FriendsScreen />
     {:else if sidebarStore.panelOpen === "finals"}

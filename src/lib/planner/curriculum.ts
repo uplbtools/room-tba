@@ -33,7 +33,8 @@ export function expandCurriculumToken(token: string): string[] {
     .map((part) => part.trim())
     .filter(Boolean);
   if (parts.length <= 1) return [text];
-  const prefix = parts[0].split(/\s+/)[0];
+  const prefix = parts[0]?.split(/\s+/)[0];
+  if (!prefix) return [text];
   return parts
     .map((part) =>
       /^\d/.test(part) ? baseTextCode(`${prefix} ${part}`) : baseTextCode(part),

@@ -375,6 +375,11 @@
 
 	let wasOpen = false;
 	$effect(() => {
+		if (open && wasOpen && activeTerm !== activeTermId) {
+			cancelGeneration();
+			wasOpen = false;
+			return;
+		}
 		if (open && !wasOpen) {
 			gridStepMinutes = 60;
 			statusMessage = '';
@@ -491,6 +496,10 @@
 				statusMessage = result.message;
 				return;
 			}
+			if (activeTermId !== termId) {
+				cancelGeneration();
+				return;
+			}
 			const applied = plannerStore.applyGeneratedSchedule(result.sections, {
 				newPlan,
 				label: result.entry.label
@@ -502,7 +511,7 @@
 				return;
 			}
 			const notes: string[] = [];
-			if (result.missing.length) notes.push(`No live sections: ${result.missing.join(', ')}`);
+			if (result.missing.length) notes.push(`Could not schedule ${result.missing.join(', ')}`);
 			if (result.overlaps > 0) {
 				notes.push(`${result.overlaps} unavoidable overlap${result.overlaps === 1 ? '' : 's'}`);
 			}

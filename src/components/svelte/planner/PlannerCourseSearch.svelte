@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Search from '@lucide/svelte/icons/search';
-	import { fetchAllClasses } from '@lib/classes-api';
+	import { fetchAllClasses, fetchClassPage } from '@lib/classes-api';
+	import { hasLiveClasses } from '@lib/amis/live-classes';
 	import { debounce } from 'es-toolkit';
 	import { onMount } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
@@ -38,7 +39,6 @@
 		type SchedulerGroup
 	} from '@lib/planner/gradesim-engine';
 	import {
-		courseMatchesQuery,
 		normalizeCoursePrefix,
 		resolveCourseCodes
 	} from '@lib/search-suggestions';
@@ -47,7 +47,7 @@
 	import PlannerCreateSchedule from './PlannerCreateSchedule.svelte';
 	import AmisInstructor from './AmisInstructor.svelte';
 
-	const { externalProgram = '' }: { externalProgram?: string } = $props();
+	const { externalProgram = '', liveLoads = 0 }: { externalProgram?: string; liveLoads?: number } = $props();
 
 	const termId = $derived(plannerStore.activePlan?.termId ?? termStore.activeTermId ?? null);
 
@@ -61,6 +61,11 @@
 	let courseCode = $state('');
 	let courseRows = $state<ClassMapValue[]>([]);
 	let courseLoading = $state(false);
+	let browsing = $state(false);
+	let nextCursor = $state<string | null>(null);
+	let loadingMore = $state(false);
+	let browseError = $state(false);
+	let sentinelEl = $state<HTMLDivElement | null>(null);
 	let activeIndex = $state(-1);
 	let pendingEnter = $state(false);
 	let pendingMove = $state(0);
@@ -73,6 +78,7 @@
 	}, 250);
 
 	function onSearchInput(value: string) {
+		browsing = false;
 		query = value;
 		const trimmed = value.trim();
 		setCourseCode.cancel();
@@ -107,13 +113,23 @@
 		const wanted = normalizeCoursePrefix(rawCode) ?? rawCode.trim().toUpperCase();
 		if (!wanted) return [];
 		const page = await fetchAllClasses({ termId: id, courseCodePrefix: wanted });
-		return rowsForQuery(wanted, page.rows);
+		return rowsForQuery(wanted, page.rows.filter((row) => row.termId == null || row.termId === id));
 	}
 
 	$effect(() => {
 		const code = courseCode;
 		const t = termId;
 		void searchNonce;
+		void liveLoads;
+		nextCursor = null;
+		loadingMore = false;
+		browseError = false;
+		if (browsing && t != null) {
+			courseRows = [];
+			courseLoading = true;
+			void loadBrowsePage(t, ++requestSeq, null);
+			return () => { requestSeq += 1; };
+		}
 		if (!code || t == null) {
 			courseRows = [];
 			courseLoading = false;
@@ -148,7 +164,31 @@
 	let groups = $state<SchedulerGroup[]>([]);
 	let curriculumYear = $state('');
 	let showAllSubjects = $state(false);
-	let curriculumStatus = $state('');
+	let curriculumStatus = $state<string | { error: string; offerTermPicker?: boolean }>('');
+
+	function missingSubject(code: string, id: number) {
+		const term = termStore.terms.find((item) => item.id === id);
+		const label = term?.label ?? `term ${id}`;
+		const live = hasLiveClasses(id);
+		const error = !live && term?.classCount === 0
+			? `No classes have been imported for ${label}. Refresh classes from AMIS.`
+			: `${live ? 'AMIS' : 'The class catalog'} lists no ${code} sections for ${label}.`;
+		curriculumStatus = { error, offerTermPicker: true };
+	}
+
+	// A request for the previous term or AMIS snapshot must not edit the new plan.
+	function trackLookup() {
+		const id = termId;
+		const plan = plannerStore.activePlan?.id;
+		const version = liveLoads;
+		return () => termId === id && plannerStore.activePlan?.id === plan && liveLoads === version;
+	}
+
+	$effect(() => {
+		void termId;
+		void liveLoads;
+		curriculumStatus = '';
+	});
 	let customSubjects = $state<string[]>([]);
 	let customInput = $state('');
 	let customAdding = $state(false);
@@ -463,17 +503,47 @@
 	}
 
 	function browseAllCourses() {
-		setCourseCode.cancel();
-		query = '';
-		courseCode = '';
-		courseRows = [];
-		courseLoading = false;
-		expanded.clear();
-		activeIndex = -1;
-		pendingEnter = false;
-		pendingMove = 0;
+		const open = !browsing;
+		onSearchInput('');
+		browsing = open;
 		searchInput?.focus();
 	}
+
+	// Browse the selected term in pages. Typing a code still loads all of
+	// its sections, even when one course spans multiple pages.
+	async function loadBrowsePage(id: number, seq: number, cursor: string | null) {
+		loadingMore = true;
+		browseError = false;
+		try {
+			const page = await fetchClassPage({ termId: id, limit: 100, cursor });
+			if (seq !== requestSeq) return;
+			const rows = page.rows.filter((row) => row.termId == null || row.termId === id);
+			courseRows = cursor ? [...courseRows, ...rows] : rows;
+			nextCursor = page.hasMore && page.nextCursor !== cursor ? page.nextCursor : null;
+		} catch {
+			if (seq === requestSeq) browseError = true;
+		} finally {
+			if (seq === requestSeq) {
+				courseLoading = false;
+				loadingMore = false;
+			}
+		}
+	}
+
+	function loadMore() {
+		if (!browsing || termId == null || loadingMore || (!nextCursor && !browseError)) return;
+		void loadBrowsePage(termId, requestSeq, nextCursor);
+	}
+
+	$effect(() => {
+		const el = sentinelEl;
+		if (!el || !nextCursor || browseError || typeof IntersectionObserver === 'undefined') return;
+		const observer = new IntersectionObserver((entries) => {
+			if (entries.some((entry) => entry.isIntersecting)) loadMore();
+		}, { rootMargin: '300px' });
+		observer.observe(el);
+		return () => observer.disconnect();
+	});
 
 	function enterCustomFromGeneration(nextSubjects: string[], status: string) {
 		customSubjects = [...new Set(nextSubjects.map(baseTextCode).filter(Boolean))].slice(0, 24);
@@ -503,12 +573,14 @@
 			return;
 		}
 		customAdding = true;
+		const currentLookup = trackLookup();
 		try {
 			const rows = await classesByCourseCode(termId, typed);
-			const match = rows.find((row) => courseMatchesQuery(typed, row.courseCode ?? '')) ?? rows[0];
-			const code = match ? baseTextCode(match.courseCode ?? typed) : '';
-			if (!match || !code) {
-				curriculumStatus = `No live section for ${initial} this term.`;
+			if (!currentLookup()) return;
+			// Prefixes and typos are useful suggestions, never a substitute for the requested course.
+			const code = initial;
+			if (!rows.some((row) => baseTextCode(row.courseCode) === code)) {
+				missingSubject(code, termId);
 				return;
 			}
 			const latest = editorVisible ? editorSubjects : customSubjects;
@@ -531,7 +603,7 @@
 			customSuggestOpen = false;
 			customSuggestionIndex = -1;
 		} catch {
-			curriculumStatus = `Could not add ${initial}.`;
+			if (currentLookup()) curriculumStatus = { error: `Could not load ${initial}. Try again.` };
 		} finally {
 			customAdding = false;
 		}
@@ -591,11 +663,13 @@
 			curriculumStatus = 'Choose a term first.';
 			return;
 		}
+		const currentLookup = trackLookup();
 		try {
 			const rows = await classesByCourseCode(termId, courseCode);
+			if (!currentLookup()) return;
 			const exact = rows.filter((row) => baseTextCode(row.courseCode ?? '') === courseCode);
 			if (!exact.length) {
-				curriculumStatus = `No live section for ${courseCode} this term.`;
+				missingSubject(courseCode, termId);
 				return;
 			}
 			const offerings = groupClassesByOffering(exact);
@@ -612,7 +686,7 @@
 			const pool = fitting.length ? fitting : offerings;
 			const chosen = pool[Math.floor(Math.random() * pool.length)];
 			if (!chosen) {
-				curriculumStatus = `No live section for ${courseCode} this term.`;
+				curriculumStatus = { error: `The ${courseCode} section details are incomplete. Refresh classes from AMIS.` };
 				return;
 			}
 			const applied = plannerStore.replaceCourse(courseCode, chosen.sections);
@@ -623,7 +697,7 @@
 			curriculumStatus = `Added ${courseCode} ${chosen.section}.`;
 			toastStore.show(`Added ${courseCode}`, 'success');
 		} catch {
-			curriculumStatus = `Could not add ${courseCode}.`;
+			if (currentLookup()) curriculumStatus = { error: `Could not load ${courseCode}. Try again.` };
 		}
 	}
 
@@ -635,6 +709,7 @@
 	}
 
 	function searchCourse(code: string) {
+		browsing = false;
 		setCourseCode.cancel();
 		query = code;
 		courseCode = normalizeCoursePrefix(code) ?? code.trim();
@@ -693,7 +768,7 @@
 		).length;
 	}
 
-	const courseGroups = $derived(groupCourses(rowsForQuery(courseCode, courseRows)));
+	const courseGroups = $derived(groupCourses(browsing ? courseRows : rowsForQuery(courseCode, courseRows)));
 
 	function moveActive(delta: number) {
 		const count = courseGroups.length;
@@ -924,7 +999,7 @@
 		</button>
 
 		<button type="button" class="curriculum-btn curriculum-btn--browse" onclick={browseAllCourses}>
-			Browse all courses
+			{browsing ? 'Back to search' : 'Browse all courses'}
 		</button>
 
 		{#if assetsError}
@@ -1047,8 +1122,10 @@
 						<button
 							type="button"
 							class="curriculum-chip"
-							title={`Add a ${curriculumChipLabel(chip.code)} section that fits the current schedule`}
-							onclick={() => void addSubjectToPlan(chip.code)}
+							title={showAllSubjects
+								? `View sections for ${curriculumChipLabel(chip.code)}`
+								: `Add a ${curriculumChipLabel(chip.code)} section that fits the current schedule`}
+							onclick={() => showAllSubjects ? searchCourse(chip.code) : void addSubjectToPlan(chip.code)}
 						>
 							{curriculumChipLabel(chip.code)}
 						</button>
@@ -1058,7 +1135,18 @@
 		{/if}
 
 		{#if curriculumStatus}
-			<p class="curriculum-status" role="status">{curriculumStatus}</p>
+			<p class="curriculum-status" class:curriculum-status--error={typeof curriculumStatus !== 'string'} role="status">
+				{#if typeof curriculumStatus === 'string'}
+					{curriculumStatus}
+				{:else}
+					{curriculumStatus.error}
+					{#if curriculumStatus.offerTermPicker}
+						<button type="button" onclick={() => window.dispatchEvent(new Event('room-tba:open-term-picker'))}>
+							Choose another term
+						</button>
+					{/if}
+				{/if}
+			</p>
 		{/if}
 	</div>
 
@@ -1071,7 +1159,7 @@
 		ongenerated={handleGenerated}
 	/>
 
-	{#if !query.trim()}
+	{#if !query.trim() && !browsing}
 		<div class="course-search__empty">
 			<p class="course-search__hint">
 				Type a course code to see its sections, e.g. <strong>CMSC 12</strong> or
@@ -1087,7 +1175,7 @@
 				</div>
 			{/if}
 		</div>
-	{:else if courseLoading || !courseCode || termId == null}
+	{:else if courseLoading || (!courseCode && !browsing) || termId == null}
 		<p class="course-search__note">Searching…</p>
 	{:else}
 		<div class="course-search__list" id="planner-course-results">
@@ -1172,10 +1260,23 @@
 						{/if}
 					</div>
 				{:else}
-					<p class="course-search__note">No courses found this term.</p>
+					{#if !browseError}
+						<p class="course-search__note">No courses found this term.</p>
+					{/if}
 				{/each}
+				{#if browsing && nextCursor}
+					<div bind:this={sentinelEl} aria-hidden="true"></div>
+				{/if}
 			</div>
 		</div>
+		{#if browsing && (nextCursor || browseError)}
+			<p class="course-search__note">
+				{browseError ? 'Could not load courses.' : `${courseGroups.length} courses shown.`}
+				<button type="button" class="course-search__chip" onclick={loadMore} disabled={loadingMore}>
+					{loadingMore ? 'Loading…' : browseError ? 'Retry' : 'Show more'}
+				</button>
+			</p>
+		{/if}
 	{/if}
 </aside>
 
@@ -1408,12 +1509,18 @@
 			-apple-system,
 			'Segoe UI',
 			sans-serif;
-		color: #166534;
+		color: var(--theme-text-2, #166534);
 		overflow-wrap: anywhere;
 	}
 
 	.curriculum-status--error {
-		color: #991b1b;
+		color: var(--theme-danger-text, #991b1b);
+	}
+
+	.curriculum-status button {
+		color: var(--theme-accent-text, currentColor);
+		text-decoration: underline;
+		cursor: pointer;
 	}
 
 	.curriculum-custom {

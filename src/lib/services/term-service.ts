@@ -38,23 +38,8 @@ export async function getAllTerms(): Promise<TermWithCount[]> {
   }
 }
 
-/**
- * Resolve the term visitors should see by default:
- * 1) instructional window containing today (Asia/Manila date)
- * 2) legacy `is_default` flag (between terms / missing dates)
- * 3) newest active term
- */
+/** Resolve with the same class counts the interactive term picker receives. */
 export async function getDefaultTerm(): Promise<Term | null> {
-  try {
-    const terms = await db
-      .select()
-      .from(termsTable)
-      .where(eq(termsTable.isActive, true))
-      .orderBy(desc(termsTable.sortOrder), desc(termsTable.id));
-
-    return resolveDefaultTermFromList(terms);
-  } catch (e) {
-    console.error("Failed to resolve default term:", e);
-    return null;
-  }
+  const terms = await getAllTerms();
+  return resolveDefaultTermFromList(terms.filter((term) => term.isActive));
 }

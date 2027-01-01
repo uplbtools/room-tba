@@ -2,7 +2,7 @@
 // a missing page, or a #fragment with no matching id on the target page.
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative, sep } from "node:path";
 
 export type BrokenLink = { from: string; href: string; reason: string };
 
@@ -64,7 +64,8 @@ export function checkWikiLinks(
 
   for (const file of listHtmlFiles(join(distDir, startPath))) {
     const html = readFileSync(file, "utf8");
-    const from = `/${file.slice(distDir.length + 1).replace(/index\.html$/, "")}`;
+    const path = relative(distDir, file).split(sep).join("/");
+    const from = `/${path.replace(/index\.html$/, "")}`;
     for (const href of new Set(extractHrefs(html))) {
       if (!href || /^(https?:|mailto:|tel:|data:|javascript:)/.test(href))
         continue;

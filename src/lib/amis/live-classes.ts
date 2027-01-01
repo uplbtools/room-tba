@@ -25,7 +25,7 @@ const sectionKey = (
 
 export const hasLiveClasses = (termId: number) => live?.termId === termId;
 
-/** AMIS decides which sections exist and when they meet; the DB adds rooms. */
+/** AMIS determines the offerings and meeting times. The catalog fills in metadata. */
 export function overlayLive(
   termId: number,
   prefix: string,
@@ -33,15 +33,14 @@ export function overlayLive(
 ): ClassMapValue[] | null {
   if (live?.termId !== termId) return null;
   const byKey = new Map(
-    dbRows.map((row) => [
-      sectionKey(row.courseCode, row.section, row.type),
-      row,
-    ]),
+    dbRows
+      .filter((row) => row.termId == null || row.termId === termId)
+      .map((row) => [sectionKey(row.courseCode, row.section, row.type), row]),
   );
   const upper = normalizeCoursePrefix(prefix) ?? prefix.trim().toUpperCase();
   const out: ClassMapValue[] = [];
   live.rows.forEach((row, index) => {
-    if (!courseMatchesQuery(upper, row.courseCode)) return;
+    if (upper && !courseMatchesQuery(upper, row.courseCode)) return;
     const db = byKey.get(sectionKey(row.courseCode, row.section, row.type));
     out.push({
       ...(db ?? {
@@ -53,7 +52,11 @@ export function overlayLive(
       courseCode: row.courseCode,
       section: row.section,
       type: row.type,
-      courseTitle: row.courseTitle,
+      // The AMIS normalizer uses the course code as a placeholder for missing titles.
+      courseTitle:
+        row.courseTitle === row.courseCode && db?.courseTitle
+          ? db.courseTitle
+          : row.courseTitle,
       schedule: row.schedule.length > 0 ? row.schedule : null,
       termId,
     });

@@ -22,6 +22,12 @@ _One campus map holds the schedules, buildings, jeepney routes and the answer to
 
 With the GradeSim extension, you can open the class planner inside AMIS and see the professor names available to your own AMIS session. Imported names stay in extension storage, separate from account-synced professor notes and shared plans. The dedicated `/amis-planner` page permits framing only by AMIS and doesn't load analytics. Other pages keep their framing ban.
 
+If the planner asks you to sign in, choose **Open AMIS**. GradeSim opens or focuses the AMIS tab and shows a reminder there. Sign in with UPmail, then return to the planner and choose **Apply to AMIS**. Signing in never submits a plan. After you confirm, GradeSim keeps matching bookmarks, removes the others and adds missing sections.
+
+After an extension update, the standalone planner may refresh once to reconnect if your plans are saved. It never resends a schedule automatically. If the connection drops after confirmation, check Active Enlistment in AMIS before applying again.
+
+In the planner, **Browse all courses** opens the selected term's catalog. Scroll or choose **Show more** to load the next page. Use **Display All Subjects** to look up sections across your program. In the selected year and semester, clicking a course adds a section to your plan.
+
 ## What this is
 
 **Room TBA** is a map-first web app for [UPLB](https://uplb.edu.ph) students. You search a room code, building nickname or course, and the app puts it on the campus map. It shows schedules when we have them and keeps working when the signal drops.

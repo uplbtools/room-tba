@@ -49,6 +49,11 @@
     validateApplySections,
     type ApplyFlowState,
   } from "@lib/planner/apply-to-amis";
+  import {
+    disconnected,
+    refreshForGradeSim,
+    takeGradeSimRefresh,
+  } from "@lib/planner/gradesim-reconnect";
   import { renderPlanToPng } from "@lib/planner/plan-image";
   import {
     encodeSharePlan,
@@ -65,16 +70,18 @@
   import type { ClassOfferingGroup } from "@lib/class-offering-groups";
   import AmisInstructor from "./AmisInstructor.svelte";
   import type { ClassMapValue, FinalExamRow } from "@lib/types";
-  import { onDestroy, tick } from "svelte";
+  import { onDestroy, onMount, tick, untrack } from "svelte";
   import { MediaQuery } from "svelte/reactivity";
 
   const reducedMotion = new MediaQuery("(prefers-reduced-motion: reduce)");
   let {
     embedded = false,
+    liveLoads = 0,
     externalProgram = "",
     onOpenGradeSim,
   } = $props<{
     embedded?: boolean;
+    liveLoads?: number;
     externalProgram?: string;
     onOpenGradeSim?: (payload: { term: number; codes: string[] }) => void;
   }>();
@@ -435,17 +442,8 @@
     amisAuthMarker = nextAuth;
     if (!nextSession) {
       appliedLoginRefresh = false;
-      if (nextBridge && applyFlowState === "checking_auth") {
-        try {
-          applyAttemptSeq += 1;
-          abortApplyRequest();
-          applyDialog = null;
-          applyInFlight = false;
-          transitionApply("idle", { reason: "auth_lost" });
-        } catch {
-          // Never leave the checking_auth lock stuck.
-        }
-      }
+      // The pending request owns its timeout and result. A stale marker
+      // must not cancel a retry before GradeSim responds.
       return;
     }
     if (!firstSync && nextSession && nextAuth !== previousMarker) {
@@ -467,16 +465,17 @@
     }
   }
 
-  // Apply to AMIS is always available (auth validation happens when the
-  // background redirects to AMIS). Keep the marker watcher for refresh/errors.
-  const applyLoginBlocked = $derived(false);
+  // A signed-out user can still edit a plan or click Apply to open AMIS.
+  const needsAmisLogin = $derived(
+    !embedded && bridgeConnected &&
+      (amisAuthMarker === "not_logged_in" || amisAuthMarker === "session_expired"),
+  );
 
   // --- Apply to AMIS -------------------------------------------------------
   type ApplyDialog = {
     kind:
       | "confirm"
       | "warning"
-      | "checking"
       | "login"
       | "error"
       | "success";
@@ -702,7 +701,7 @@
         reason: "authenticated",
       });
     }
-    if (applyNoticeMessage && isAuthErrorMessage(applyNoticeMessage)) {
+    if (applyNoticeMessage && (applyNoticeMessage === loginOpened || isAuthErrorMessage(applyNoticeMessage))) {
       applyNoticeMessage = "";
     }
   }
@@ -722,7 +721,7 @@
               `${item.courseCode ?? "Unknown"} ${item.section ?? ""} (${item.reason ?? "failed"})`,
           )
           .join("; ")}`
-      : `Run ${applyRunId || "none"} failed${typeof result?.code === "string" ? ` (${result.code})` : ""}.`;
+      : "";
     applyDialog = {
       kind: "error",
       title,
@@ -733,124 +732,178 @@
     return applyDialog;
   }
 
-  async function beginApplyAuthCheck() {
-    applyAttemptSeq += 1;
-    const attempt = applyAttemptSeq;
-    abortApplyRequest();
+  const reviewEnlistment = "Check Active Enlistment in AMIS before applying again.";
+  const reconnecting = "Reconnecting to GradeSim…";
+  const loginOpened = "Sign in to AMIS with UPmail. Then return here and choose Apply to AMIS again.";
+  type ConnectionCheck = "preflight" | "retry" | "review" | "login";
+  let checkingDelivery = false;
+
+  function connectionNotice(message: string) {
+    applyDialog = null;
+    applyNoticeMessage = message;
+    transitionApply("idle", { reason: "connection_notice" });
+  }
+
+  function connectionHelp(reviewOnly: boolean) {
+    const help = embedded
+      ? "To reconnect GradeSim, refresh the AMIS tab and reopen the planner."
+      : "Check that GradeSim is enabled, then reopen the planner.";
+    connectionNotice(`${help} ${reviewOnly ? reviewEnlistment : "No request was sent."}`);
+  }
+
+  function showApplyConfirmation() {
     applyNoticeMessage = "";
-    applyStartedAt = Date.now();
-    applyRunId = `rtba-auth-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-    const controller = new AbortController();
-    applyAbort = controller;
-    const bridgePresent = hasGradeSimBridge();
-    transitionApply("checking_auth", { runId: applyRunId, bridgePresent });
-    if (bridgePresent) {
-      applyDialog = {
-        kind: "checking",
-        title: "Checking AMIS login",
-        message: "Confirming your AMIS session through GradeSim.",
-      };
-    } else {
-      applyDialog = null;
-      applyNoticeMessage = MISSING_BRIDGE_MESSAGE;
-      logApplyError("auth", "GradeSim extension bridge is not connected.", {
-        runId: applyRunId,
-        reason: "missing_bridge",
-      });
-      transitionApply("error", { runId: applyRunId, reason: "missing_bridge" });
+    applyDialog = {
+      kind: "confirm",
+      title: "Apply Schedule to AMIS?",
+      message:
+        "GradeSim will remove bookmarks outside this plan, keep matching sections and add the missing ones. It won’t enlist you or cancel any enrollment. Continue?",
+    };
+    transitionApply("confirming", { reason: "confirm" });
+  }
+
+  // A connected marker can outlive the extension that set it. Only probe
+  // connectivity here. A user click remains the sole path to sending Apply.
+  async function beginApplyAuthCheck(mode: ConnectionCheck = "retry", resumed = false) {
+    const reviewOnly = mode === "review";
+    const attempt = ++applyAttemptSeq;
+    abortApplyRequest();
+    applyDialog = null;
+    if (!hasGradeSimBridge() || (embedded && reviewOnly)) {
+      connectionHelp(reviewOnly);
       return;
     }
+    const originalPlan = JSON.stringify(plan);
+    checkingDelivery = reviewOnly;
+    const controller = new AbortController();
+    applyAbort = controller;
+    applyStartedAt = Date.now();
+    applyRunId = `rtba-auth-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    transitionApply("checking_auth", { mode, resumed });
+    applyNoticeMessage = reviewOnly || resumed ? reconnecting : "Checking GradeSim…";
     try {
-      const result = await requestAmisAuthStatus({
-        requestId: applyRunId,
+      const check = (id: string, openLogin = false) => requestAmisAuthStatus({
+        requestId: id,
+        openLogin,
         timeoutMs: AMIS_AUTH_TIMEOUT_MS,
         signal: controller.signal,
-        missingBridge: !bridgePresent,
       });
+      let result = await check(applyRunId, !resumed && !reviewOnly && !embedded);
       if (attempt !== applyAttemptSeq || result.cancelled) return;
-      logApply("auth", {
-        runId: applyRunId,
-        elapsedMs: Date.now() - applyStartedAt,
-        status: result.status,
-        code: result.code,
-        reason: result.ok && result.loggedIn ? "authenticated" : result.status || "not_authenticated",
-        timedOut: Boolean(result.timedOut),
-        missingBridge: Boolean(result.missingBridge),
-      });
-      if (result.ok && result.loggedIn) {
-        applyNoticeMessage = "";
-        applyDialog = {
-          kind: "confirm",
-          title: "Apply Schedule to AMIS?",
-          message:
-            "Continuing will remove your current AMIS schedule/bookmarked courses and replace it with the applied planner schedule. Bookmarked AMIS schedule will be replaced. Do you want to continue?",
-        };
-        transitionApply("confirming", { runId: applyRunId, bridgePresent });
+      if (disconnected(result) && !resumed) {
+        applyNoticeMessage = reconnecting;
+        // Give a restarting worker a moment to wake. A fresh request ID
+        // prevents a late response from the first check settling this one.
+        await new Promise((resolve) => setTimeout(resolve, 350));
+        if (attempt !== applyAttemptSeq) return;
+        result = await check(`${applyRunId}-retry`);
+        if (attempt !== applyAttemptSeq || result.cancelled) return;
+      }
+      logApply("auth", { mode, status: result.status, code: result.code });
+      if (result.code === "LOGIN_OPENED") {
+        connectionNotice(loginOpened);
         return;
       }
-      if (
-        !result.timedOut &&
-        !result.missingBridge &&
-        (result.status === "wrong_route" || !result.loggedIn)
-      ) {
-        const status = result.status || "not_logged_in";
-        logApplyError("auth", result.error || AMIS_LOGIN_REQUIRED_MESSAGE, {
-          runId: applyRunId,
-          reason: status,
-          code: result.code,
-        });
-        applyNoticeMessage = "";
-        applyDialog = loginRequiredDialog(status);
-        transitionApply("error", { runId: applyRunId, reason: status });
+      // The reminder's Open AMIS button must never start a schedule change,
+      // even if the session became valid between rendering and clicking.
+      if (mode === "login") {
+        if (result.ok && result.loggedIn) connectionNotice("");
+        else if (result.status === "not_logged_in" || result.status === "session_expired") {
+          applyNoticeMessage = "";
+          applyDialog = loginRequiredDialog(result.status);
+          transitionApply("error", { reason: result.status });
+        } else connectionHelp(false);
         return;
       }
-      logApplyError("auth", result.error || "AMIS login check timed out", {
-        runId: applyRunId,
-        timedOut: Boolean(result.timedOut),
-        missingBridge: !bridgePresent || Boolean(result.missingBridge),
-        code: result.code,
-      });
-      if (!bridgePresent || result.missingBridge) {
-        applyDialog = null;
-        applyNoticeMessage = MISSING_BRIDGE_MESSAGE;
-        if (applyFlowState !== "error") {
-          transitionApply("error", { runId: applyRunId, reason: "missing_bridge" });
+      if (originalPlan !== JSON.stringify(plan) || !plan) {
+        connectionNotice(reviewOnly ? reviewEnlistment : "Review the updated plan before applying.");
+        return;
+      }
+      if (disconnected(result) || result.missingBridge || result.timedOut) {
+        if (
+          !embedded && !resumed && (disconnected(result) || reviewOnly) &&
+          refreshForGradeSim(plan, plannerStore, reviewOnly)
+        ) {
+          connectionNotice("Refreshing the planner to reconnect GradeSim…");
+          return;
         }
-      } else {
-        applyNoticeMessage = "";
-        applyErrorDialog(
-          "Could not check AMIS login",
-          result.error ||
-            "Timed out checking your AMIS login through GradeSim. Open AMIS to log in, then try again.",
-          result as unknown as Record<string, unknown>,
-        );
-        transitionApply("error", {
-          runId: applyRunId,
-          reason: result.timedOut ? "auth_timeout" : "auth_failed",
-        });
+        connectionHelp(reviewOnly);
+        return;
       }
+      if (reviewOnly) {
+        connectionNotice(`GradeSim is connected. ${reviewEnlistment}`);
+        return;
+      }
+      // A live worker rechecks AMIS at the user's confirmation. An old
+      // AMIS tab or a login marker shouldn't block the normal Apply flow.
+      if (mode === "preflight" || (result.ok && result.loggedIn)) {
+        const validation = validateApplySections(plan.sections, plan.termId);
+        if (!validation.ok) {
+          connectionNotice(validation.message);
+          return;
+        }
+        showApplyConfirmation();
+        return;
+      }
+      applyNoticeMessage = "";
+      if (result.status === "bridge_unavailable") {
+        connectionNotice("Open AMIS and check your login, then try again.");
+        return;
+      }
+      applyDialog = loginRequiredDialog(result.status || "not_logged_in");
+      transitionApply("error", { reason: result.status });
     } catch (error) {
       if (attempt !== applyAttemptSeq) return;
-      const message =
-        error instanceof Error ? error.message : "Could not check AMIS login.";
-      logApplyError("auth", error, { runId: applyRunId, reason: "exception" });
-      if (!bridgePresent) {
-        applyDialog = null;
-        applyNoticeMessage = MISSING_BRIDGE_MESSAGE;
-        if (applyFlowState !== "error") {
-          transitionApply("error", { runId: applyRunId, reason: "missing_bridge" });
-        }
-      } else {
-        applyErrorDialog("Could not check AMIS login", message);
-        transitionApply("error", { runId: applyRunId, reason: "auth_exception" });
-      }
+      logApplyError("auth", error);
+      connectionHelp(reviewOnly);
     } finally {
       if (applyAbort === controller) applyAbort = null;
     }
   }
 
+  onMount(() => {
+    if (embedded) return;
+    const resume = takeGradeSimRefresh();
+    if (!resume) return;
+    checkingDelivery = resume.reviewOnly;
+    const attempt = ++applyAttemptSeq;
+    transitionApply("checking_auth", { reason: "reconnecting" });
+    applyNoticeMessage = reconnecting;
+    // The saved plan and document_idle content script can arrive in either order.
+    const deadline = Date.now() + AMIS_AUTH_TIMEOUT_MS;
+    const timer = setInterval(() => {
+      if (attempt !== applyAttemptSeq) {
+        clearInterval(timer);
+      } else if (
+        plan?.id === resume.planId && plan.termId === resume.term &&
+        hasGradeSimBridge() && supportsNativeApply()
+      ) {
+        clearInterval(timer);
+        void beginApplyAuthCheck(resume.reviewOnly ? "review" : "preflight", true);
+      } else if (Date.now() >= deadline) {
+        clearInterval(timer);
+        connectionHelp(resume.reviewOnly);
+      }
+    }, 100);
+    return () => clearInterval(timer);
+  });
+
+  function supportsNativeApply() {
+    return document.documentElement.dataset["gradesimApplyVersion"] === "1";
+  }
+
+  function showBridgeUpdateNotice() {
+    applyNoticeMessage = "Update GradeSim and reload both Room TBA and AMIS to enable Apply. No request was sent.";
+    transitionApply("error", { reason: "outdated_bridge" });
+  }
+
   function openApplyToAmis() {
+    if (applyFlowState === "checking_auth") return;
     applyNoticeMessage = "";
+    if (hasGradeSimBridge() && !supportsNativeApply()) {
+      showBridgeUpdateNotice();
+      return;
+    }
     if (applyFlowState === "applying") {
       // A cleared in-flight flag means the previous run was abandoned (for
       // example the AMIS tab closed); never let that stale state eat clicks.
@@ -859,14 +912,6 @@
       abortApplyRequest();
       applyDialog = null;
       transitionApply("idle", { reason: "stale_applying_reset" });
-    }
-    if (applyFlowState === "checking_auth") {
-      // Never let a stale auth check keep Apply locked.
-      applyAttemptSeq += 1;
-      abortApplyRequest();
-      applyDialog = null;
-      applyInFlight = false;
-      transitionApply("idle", { reason: "stale_auth_reset" });
     }
     const sections = plan?.sections ?? [];
     const validation = validateApplySections(sections, plan?.termId ?? null);
@@ -880,23 +925,19 @@
       };
       return;
     }
-    applyDialog = {
-      kind: "confirm",
-      title: "Apply Schedule to AMIS?",
-      message:
-        "Continuing will remove your current AMIS schedule/bookmarked courses and replace it with the applied planner schedule. Bookmarked AMIS schedule will be replaced. Do you want to continue?",
-    };
-    transitionApply("confirming", { reason: "confirm" });
+    if (!embedded && hasGradeSimBridge()) {
+      void beginApplyAuthCheck("preflight");
+    } else {
+      showApplyConfirmation();
+    }
   }
 
   function closeApplyDialog() {
     if (applyFlowState === "applying" && applyInFlight) return;
-    const authPending =
-      applyAbort !== null &&
-      (applyDialog?.kind === "checking" || applyNoticeMessage !== "");
-    if (applyFlowState === "checking_auth" || authPending) {
+    if (applyFlowState === "checking_auth") {
       applyAttemptSeq += 1;
       abortApplyRequest();
+      applyNoticeMessage = checkingDelivery ? reviewEnlistment : "";
       transitionApply("cancelled", { reason: "closed-during-auth-check" });
     } else if (applyFlowState === "confirming") {
       transitionApply("cancelled", { reason: "overwrite-confirmation-cancelled" });
@@ -939,6 +980,11 @@
       transitionApply("error", { reason: "missing_bridge" });
       return;
     }
+    if (!supportsNativeApply()) {
+      applyInFlight = false;
+      showBridgeUpdateNotice();
+      return;
+    }
     const requestId = `rtba-apply-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     applyRunId = requestId;
     const controller = new AbortController();
@@ -949,19 +995,21 @@
       term: payload.term,
       courses: payload.courses.length,
     });
-    toastStore.show("Applying schedule to AMIS…", "info");
+    let receivedProgress = false;
     try {
       const result = await requestAmisApply(payload, {
         requestId,
         signal: controller.signal,
-        onProgress: (progress) =>
+        onProgress: (progress) => {
+          receivedProgress = true;
           logApply("progress", {
             runId: requestId,
             step: "progress",
             status: progress.status,
             reason: progress.status || "applying",
             message: progress.message,
-          }),
+          });
+        },
       });
       if (controller.signal.aborted) return;
       logApply("apply", {
@@ -988,7 +1036,6 @@
             result.message ||
             "Your planner schedule is now Bookmarked in AMIS Active Enlistment.",
         };
-        toastStore.show("Schedule applied to AMIS", "success");
         return;
       }
       if (result.cancelled) {
@@ -1009,27 +1056,22 @@
         });
         return;
       }
-      // An extension reload/update invalidates the content script in an
-      // already-open tab. The stale script reports BRIDGE_UNREACHABLE until the
-      // page is refreshed; reload once so the current extension re-injects its
-      // bridge instead of showing a repeating "could not reach background" error.
-      if (result.code === "BRIDGE_UNREACHABLE") {
-        try {
-          const reloadKey = "gradesimApplyBridgeReloadAt";
-          const lastReloadAt = Number(sessionStorage.getItem(reloadKey) || 0);
-          if (!lastReloadAt || Date.now() - lastReloadAt > 15000) {
-            sessionStorage.setItem(reloadKey, String(Date.now()));
-            logApply("apply", {
-              runId: requestId,
-              step: "recovery",
-              reason: "reload_for_bridge_unreachable",
-            });
-            window.location.reload();
-            return;
-          }
-        } catch {
-          /* fall through to the error dialog */
+      if (result.code === "LOGIN_OPENED") {
+        connectionNotice(loginOpened);
+        return;
+      }
+      if (
+        !result.failedItems?.length && result.status !== "partial" &&
+        (result.code === "BRIDGE_UNREACHABLE" || result.code === "APPLY_DELIVERY_UNKNOWN")
+      ) {
+        // The request may already have reached AMIS. Never resend it or
+        // refresh a tab that has reported progress on an active run.
+        if (receivedProgress || result.code === "APPLY_DELIVERY_UNKNOWN") {
+          connectionNotice(`AMIS hasn’t confirmed this update. ${reviewEnlistment}`);
+        } else {
+          void beginApplyAuthCheck("review");
         }
+        return;
       }
       logApplyError("apply", result.error || "Schedule application failed.", {
         runId: requestId,
@@ -1099,14 +1141,15 @@
     }
   }
 
-  // Lifecycle cleanup: cancel transient auth/confirmation overlays when the
-  // page is hidden/unloaded or loses focus. An in-flight AMIS apply keeps its
-  // lock until its own finally block resolves so AMIS automation is not
-  // interrupted mid-mutation.
+  // Switching focus between monitors leaves the page visible. Only hiding
+  // or leaving the page should cancel the read-only check or confirmation.
+  // An in-flight AMIS apply keeps its lock until its own finally block.
   function cleanupApplyUiForLifecycle(reason: string) {
     if (applyFlowState === "checking_auth" || applyFlowState === "confirming") {
+      if (reason === "blur" && !document.hidden) return;
       applyAttemptSeq += 1;
       abortApplyRequest();
+      applyNoticeMessage = applyFlowState === "checking_auth" && checkingDelivery ? reviewEnlistment : "";
       applyDialog = null;
       applyInFlight = false;
       transitionApply("cancelled", { reason: `lifecycle_${reason}` });
@@ -1189,7 +1232,7 @@
   // Mirror the extension's AMIS login marker and react to login changes.
   $effect(() => {
     if (typeof document === "undefined") return;
-    syncAmisAuthMarker();
+    untrack(syncAmisAuthMarker);
     const observer = new MutationObserver(() => syncAmisAuthMarker());
     observer.observe(document.documentElement, {
       attributes: true,
@@ -1343,7 +1386,7 @@
     const courseCodes = [
       ...new Set(plan.sections.map((s) => s.courseCode)),
     ].sort();
-    const refreshKey = `${plan.id}::${plan.termId}::${courseCodes.join(",")}::${authRefreshNonce}`;
+    const refreshKey = `${plan.id}::${plan.termId}::${courseCodes.join(",")}::${authRefreshNonce}::${liveLoads}`;
     if (refreshKey === lastRefreshKey) return;
     lastRefreshKey = refreshKey;
     courseRows = [];
@@ -1514,9 +1557,24 @@
     {/if}
   </header>
 
-  {#if applyNoticeMessage}
-    <p class="apply-notice" role="status" data-apply-notice="true">
-      {applyNoticeMessage}
+  {#if applyNoticeMessage || (needsAmisLogin && !applyDialog && !applyInFlight)}
+    <p
+      class={["apply-notice", { "apply-notice--info": applyFlowState !== "error" }]}
+      role="status"
+      data-apply-notice="true"
+    >
+      {#if applyNoticeMessage}
+        {applyNoticeMessage}
+      {:else if amisAuthMarker === "session_expired"}
+        Your AMIS session expired. Sign in again before applying your schedule.
+      {:else}
+        Sign in to AMIS first to apply your schedule. You can keep planning here.
+      {/if}
+      {#if applyFlowState === "checking_auth"}
+        <button type="button" onclick={closeApplyDialog}>Cancel</button>
+      {:else if !embedded && (!applyNoticeMessage || applyNoticeMessage === loginOpened)}
+        <button type="button" onclick={() => void beginApplyAuthCheck("login")}>Open AMIS</button>
+      {/if}
     </p>
   {/if}
 
@@ -1548,13 +1606,17 @@
       <strong>Why a class may be missing from your day's stops.</strong>
       {ROOM_SCHEDULE_SCOPE_NOTE}
     </p>
-    <div class="planner-extension" data-amis-connect data-term={plan?.termId ?? termStore.activeTermId}>
-      <a href={GRADESIM_URL} target="_blank" rel="noopener">Install GradeSim to see professors from your AMIS session.</a>
-      <span>Imported names stay on this device.</span>
-    </div>
+    <p class="planner-save-note">
+      {#if !bridgeConnected}
+        <a href={GRADESIM_URL} target="_blank" rel="noopener">Install GradeSim to see professors from your AMIS session.</a>
+      {/if}
+      Imported names stay on this device.
+    </p>
   </details>
 
   <div class="planner-top-tools">
+    <!-- GradeSim attaches its refresh button here, even when the notice is collapsed. -->
+    <div class="planner-extension" hidden={!bridgeConnected} data-amis-connect data-term={plan?.termId ?? termStore.activeTermId}></div>
     <div class="planner-history" aria-label="Planner history">
       <button
         type="button"
@@ -1682,7 +1744,7 @@
           }}><Plus size={16} aria-hidden="true" /> Add a class</button>
       </div>
     {/if}
-    <PlannerCourseSearch {externalProgram} />
+    <PlannerCourseSearch {externalProgram} {liveLoads} />
 
     <PlannerGrid
       sections={plan?.sections ?? []}
@@ -1912,15 +1974,6 @@
             >
               Yes, Continue
             </button>
-          {:else if applyDialog.kind === "checking"}
-            <button
-              type="button"
-              class="apply-dialog__button apply-dialog__button--cancel"
-              onclick={closeApplyDialog}
-              bind:this={applyCancelButton}
-            >
-              Cancel
-            </button>
           {:else if applyDialog.kind === "login"}
             <a
               class="apply-dialog__button apply-dialog__button--cancel"
@@ -1998,7 +2051,8 @@
     font-size: 0.8125rem;
   }
 
-  .planner-extension a { color: inherit; text-underline-offset: 0.15em; }
+  .planner-extension[hidden] { display: none; }
+  .planner-save-note a { color: inherit; text-underline-offset: 0.15em; }
 
   .planner-history {
     display: flex;
@@ -2194,6 +2248,19 @@
     font-weight: 600;
     line-height: 1.4;
     overflow-wrap: anywhere;
+  }
+
+  .apply-notice--info {
+    color: var(--theme-text);
+    border-color: var(--theme-border);
+    background: var(--theme-surface);
+    font-weight: 400;
+  }
+
+  .apply-notice button {
+    margin-left: 0.5rem;
+    color: inherit;
+    text-decoration: underline;
   }
 
   .apply-dialog-layer {

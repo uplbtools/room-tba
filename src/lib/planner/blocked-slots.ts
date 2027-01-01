@@ -244,26 +244,28 @@ export function normalizeBlockedSlots(value: unknown): string[] {
       if (minute != null) addSlot(day, minute);
     } else if (item && typeof item === "object") {
       const record = item as Record<string, unknown>;
-      const day = normalizeBlockedDay(record.day ?? record.d ?? record.weekday);
+      const day = normalizeBlockedDay(
+        record["day"] ?? record["d"] ?? record["weekday"],
+      );
       if (!day) continue;
-      if (record.start != null && record.end != null) {
+      if (record["start"] != null && record["end"] != null) {
         for (const key of blockedRangeSlotKeys(
           day,
-          Number(record.start),
-          Number(record.end),
+          Number(record["start"]),
+          Number(record["end"]),
         )) {
           selected.add(key);
         }
         continue;
       }
-      const hour = Number(record.hour ?? record.h ?? record.startHour);
+      const hour = Number(record["hour"] ?? record["h"] ?? record["startHour"]);
       const minute = blockedTimeMinutes(
         hour,
-        record.minute ?? 0,
-        record.period,
+        record["minute"] ?? 0,
+        record["period"],
       );
       if (minute == null) continue;
-      if (!record.minute && !record.period && hour >= 7 && hour <= 18) {
+      if (!record["minute"] && !record["period"] && hour >= 7 && hour <= 18) {
         for (
           let slot = hour * 60;
           slot < hour * 60 + 60;

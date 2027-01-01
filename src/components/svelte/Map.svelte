@@ -1117,6 +1117,7 @@
         source: EXTERNAL_CAMPUSES_LABELS_SOURCE_ID,
         layout: {
           "text-field": ["get", "name"],
+          "text-font": ["Noto Sans Regular"],
           "text-size": 12,
           "text-offset": [0, 1.2],
           "text-anchor": "top",
