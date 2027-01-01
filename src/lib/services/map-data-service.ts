@@ -610,7 +610,7 @@ export async function listAliasesForCache(): Promise<AliasCacheRow[]> {
 }
 
 /** Resolve a search term against the alias/synonym map (#155). Matches exact
- * and prefix normalized aliases, returning the (deduped) building and place targets. */
+ * and prefix normalized aliases, returning the (deduped) building, place and room targets. */
 export async function searchAliases(
   searchString: string,
 ): Promise<AliasMatch[]> {
@@ -625,6 +625,7 @@ export async function searchAliases(
         targetId: aliasesTable.targetId,
         buildingName: buildingsTable.buildingName,
         placeName: placesTable.name,
+        roomCode: roomsTable.roomCode,
       })
       .from(aliasesTable)
       .leftJoin(
@@ -639,6 +640,13 @@ export async function searchAliases(
         and(
           eq(aliasesTable.targetType, "place"),
           eq(placesTable.id, aliasesTable.targetId),
+        ),
+      )
+      .leftJoin(
+        roomsTable,
+        and(
+          eq(aliasesTable.targetType, "room"),
+          eq(roomsTable.id, aliasesTable.targetId),
         ),
       )
       .where(
@@ -665,7 +673,7 @@ export async function searchAliases(
         alias: row.alias,
         targetType: row.targetType,
         targetId: row.targetId,
-        value: row.buildingName ?? row.placeName,
+        value: row.buildingName ?? row.placeName ?? row.roomCode,
       });
     }
     return matches;

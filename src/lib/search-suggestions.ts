@@ -297,7 +297,7 @@ export function scoreEntities(
   ];
 }
 
-/** Building and place aliases ("PS" → Physical Sciences Building): exact alias = exact. */
+/** Building, place and room aliases ("PS" → Physical Sciences Building): exact alias = exact. */
 export function scoreAliases(
   searchString: string,
   aliases: { alias: string; value: string; targetType?: string }[],
@@ -318,6 +318,9 @@ export function scoreAliases(
         secondary: alias,
         score,
       };
+    }
+    if (targetType === "room") {
+      return { value, category: "room", secondary: alias, score };
     }
     const building = buildings.find((b) => b.buildingName === value);
     return {
