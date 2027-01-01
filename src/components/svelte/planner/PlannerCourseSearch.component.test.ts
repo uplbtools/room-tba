@@ -81,6 +81,13 @@ describe("PlannerCourseSearch", () => {
     expect(
       await screen.findByRole("button", { name: /CMSC 12/ }),
     ).toBeVisible();
+    await fireEvent.click(
+      screen.getByRole("button", { name: /Back to program/ }),
+    );
+    expect(
+      screen.getByRole("button", { name: "Browse all courses" }),
+    ).toBeVisible();
+    expect(screen.queryByRole("button", { name: /CMSC 12/ })).toBeNull();
   });
 
   test("searches a course and adds an offering to the plan", async () => {

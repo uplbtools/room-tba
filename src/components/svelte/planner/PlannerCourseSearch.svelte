@@ -262,6 +262,18 @@
     />
   </label>
 
+  {#if browsing && !query.trim()}
+    <div class="course-search__browse-bar">
+      <button
+        type="button"
+        class="course-search__more"
+        onclick={() => (browsing = false)}
+      >
+        ← Back to program
+      </button>
+    </div>
+  {/if}
+
   {#if !query.trim() && !browsing}
     <div class="course-search__empty">
       {#if planCourses.length > 0}
@@ -521,6 +533,16 @@
   .course-search__chip:hover,
   .course-search__chip:focus-visible {
     background: var(--theme-accent-soft, hsl(5, 53%, 90%));
+  }
+
+  .course-search__browse-bar {
+    display: flex;
+    align-items: center;
+    flex: 0 0 auto;
+  }
+
+  .course-search__browse-bar .course-search__more {
+    margin-left: 0;
   }
 
   .course-search__more {

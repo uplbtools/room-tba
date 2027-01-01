@@ -671,6 +671,7 @@
   .today-body :global(.next-class) { max-width:52rem; border-radius:1.5rem; padding:1.25rem; }
   .today-entry__course, .today-day__title { font-size:1rem; color:var(--theme-text); }
   .today-route__button { min-height:2.75rem; border-radius:1rem; border:0; color:var(--theme-text); background:var(--theme-surface-3); }
+  .today-route__button:hover:not(:disabled) { color:#fff; }
 
   .no-classes-art { width:10rem; aspect-ratio:4/3; background:url("/ui/no-classes-light.svg") center/contain no-repeat; }
   :global([data-theme="dark"]) .no-classes-art { background-image:url("/ui/no-classes-dark.svg"); }

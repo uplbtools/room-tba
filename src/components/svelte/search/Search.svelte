@@ -1469,8 +1469,5 @@
       z-index:var(--z-side-panel);
       width:clamp(20rem,28vw,25rem);
     }
-    .search-root:not(.mobile-shell) .map-search-chrome--redesign .map-search-chrome__bar-row {
-      padding-left:calc(var(--map-search-width) + 2.25rem);
-    }
   }
 </style>

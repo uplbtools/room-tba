@@ -712,10 +712,12 @@
   }
 
   /* clip, not hidden: hidden makes a scroll container and breaks the sticky
-     day header and hour column. */
+     day header and hour column. min-width lets gridWidth exceed scrollWidth
+     when the tracks do not fit, activating horizontal scroll on the wrapper. */
   .planner-grid {
     display: grid;
     grid-template-columns: 3rem repeat(var(--days, 6), minmax(4.5rem, 1fr));
+    min-width: calc(3rem + var(--days, 6) * 4.5rem);
     border: 1px solid var(--theme-border, hsl(0, 0%, 88%));
     border-radius: 0.5rem;
     background: var(--theme-surface, white);
@@ -993,6 +995,7 @@
     /* Mon-Fri fit a 375-390px phone; Saturday or a 320px screen scrolls. */
     .planner-grid {
       grid-template-columns: 2.75rem repeat(var(--days, 6), minmax(3.75rem, 1fr));
+      min-width: calc(2.75rem + var(--days, 6) * 3.75rem);
     }
 
     /* Taller rows use the phone's vertical space and give a 1-hour block a

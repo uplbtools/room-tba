@@ -43,7 +43,7 @@
     <span>© Room TBA</span>
     <span aria-hidden="true">|</span>
     <a href={OSM_COPYRIGHT_URL} target="_blank" rel="noopener noreferrer">
-      <span class="desktop-credit">Map data </span>© OpenStreetMap<span class="desktop-credit"> contributors</span>
+      <span class="desktop-credit">Map data{" "}</span>© OpenStreetMap<span class="desktop-credit">{" "}contributors</span>
     </a>
     {#if servedByMaptiler}
       <span aria-hidden="true">/</span>

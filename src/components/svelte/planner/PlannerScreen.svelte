@@ -1045,6 +1045,7 @@
     border-bottom: 1px solid var(--theme-border, hsl(0, 0%, 86%));
     background: var(--theme-surface-2, hsl(0, 0%, 94%));
     overflow-x: auto;
+    overflow-y: hidden;
   }
 
   /* Prefer a fixed tab width; flex-shrink compresses when the row is tight. */
