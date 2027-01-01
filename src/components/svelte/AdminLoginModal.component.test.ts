@@ -32,13 +32,13 @@ describe("AdminLoginModal", () => {
     // Sign-in mode: no confirm-password field yet.
     expect(screen.queryByLabelText("Confirm password")).toBeNull();
 
-    await fireEvent.click(screen.getByRole("button", { name: /^Sign up$/i }));
+    await fireEvent.click(
+      screen.getByRole("button", { name: "Create account" }),
+    );
 
     expect(screen.getByLabelText("Username")).toBeVisible();
     expect(screen.getByLabelText("Confirm password")).toBeVisible();
-    expect(
-      screen.getByLabelText("Email (needed to reset your password)"),
-    ).toBeVisible();
+    expect(screen.getByLabelText("Email (optional)")).toBeVisible();
     expect(
       screen.getByRole("button", { name: /Create account/i }),
     ).toBeVisible();
@@ -67,7 +67,7 @@ describe("AdminLoginModal", () => {
   test("forgot password is titled Reset password and explains the dead ends", async () => {
     render(AdminLoginModal);
     await fireEvent.click(
-      screen.getByRole("button", { name: "Forgot password?" }),
+      screen.getByRole("button", { name: "Forgot password" }),
     );
     expect(
       screen.getByRole("dialog", { name: "Reset password" }),
@@ -78,7 +78,9 @@ describe("AdminLoginModal", () => {
 
   test("signup hints the username rule live and flags a bad one", async () => {
     render(AdminLoginModal);
-    await fireEvent.click(screen.getByRole("button", { name: /^Sign up$/i }));
+    await fireEvent.click(
+      screen.getByRole("button", { name: "Create account" }),
+    );
     const username = screen.getByLabelText("Username");
     expect(username).toHaveAttribute("pattern");
     expect(screen.getByText(/3 to 32 characters/)).toBeVisible();

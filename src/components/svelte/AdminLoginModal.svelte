@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Button from "@ui/ui/Button.svelte";
   import { Eye, EyeOff } from "@lucide/svelte";
   import Dialog from "@ui/modal/Dialog.svelte";
   import ModalHeader from "@ui/modal/ModalHeader.svelte";
@@ -16,7 +17,6 @@
     isTurnstileWidgetConfigured,
   } from "@lib/turnstile-client";
   import {
-    MAX_PASSWORD_BYTES,
     MIN_CONTRIBUTOR_PASSWORD_LENGTH,
     USERNAME_MAX_LENGTH,
     USERNAME_MIN_LENGTH,
@@ -82,7 +82,7 @@
           : showForgotPassword
             ? "Reset password"
             : isSignup
-              ? "Create contributor account"
+              ? "Create an account"
               : "Sign in",
   );
 
@@ -255,13 +255,41 @@
     {#if inStep}
       <LoginStepPanel />
     {:else}
-    <form class="login-body entity-editor-form" onsubmit={submit}>
+    <form class="login-body entity-editor-form contributor-form" onsubmit={submit}>
+      {#if googleEnabled && !showForgotPassword}
+        <button
+          type="button"
+          class="google-login-btn"
+          onclick={signInWithGoogle}
+          disabled={googleLoading || adminAuthStore.loading}
+        >
+          <svg viewBox="0 0 48 48" width="16" height="16" aria-hidden="true">
+            <path
+              fill="#EA4335"
+              d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
+            />
+            <path
+              fill="#4285F4"
+              d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
+            />
+            <path
+              fill="#FBBC05"
+              d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
+            />
+            <path
+              fill="#34A853"
+              d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
+            />
+          </svg>
+          {googleLoading ? "Redirecting…" : "Continue with Google"}
+        </button>
+        <div class="login-divider" aria-hidden="true">or</div>
+      {/if}
       {#if !showForgotPassword}
         {#if isSignup}
           <p class="login-lead">
-            Create a free contributor account so your proposals are credited to
-            you and your username is reserved. Editors and admins sign in here
-            too.
+            It’s free. Your username shows beside your approved edits; you can
+            turn that off.
           </p>
         {/if}
         <EntityEditorFormField
@@ -269,7 +297,7 @@
           inputId="admin-login-username"
           hint={isSignup
             ? (signupUsernameProblem ??
-              `${USERNAME_MIN_LENGTH} to ${USERNAME_MAX_LENGTH} characters. Use lowercase letters, numbers, and . _ -`)
+              `${USERNAME_MIN_LENGTH} to ${USERNAME_MAX_LENGTH} lowercase letters, numbers, and . _ -`)
             : undefined}
         >
           {#snippet control()}
@@ -294,7 +322,7 @@
           inputId="admin-login-password"
           hint={isSignup
             ? (signupPasswordProblem ??
-              `${MIN_CONTRIBUTOR_PASSWORD_LENGTH} characters to ${MAX_PASSWORD_BYTES} bytes.`)
+              `At least ${MIN_CONTRIBUTOR_PASSWORD_LENGTH} characters.`)
             : undefined}
         >
           {#snippet control()}
@@ -352,9 +380,9 @@
             <p class="login-inline-problem">Passwords don't match.</p>
           {/if}
           <EntityEditorFormField
-            label="Email (needed to reset your password)"
+            label="Email (optional)"
             inputId="admin-signup-email"
-            hint="Optional, but without it a forgotten password can only be reset by an admin."
+            hint="Needed if you forget your password."
           >
             {#snippet control()}
               <input
@@ -367,14 +395,6 @@
               />
             {/snippet}
           </EntityEditorFormField>
-        {:else}
-          <button
-            type="button"
-            class="forgot-password-link"
-            onclick={() => (showForgotPassword = true)}
-          >
-            Forgot password?
-          </button>
         {/if}
       {/if}
       {#if turnstileEnabled && !showForgotPassword}
@@ -399,27 +419,23 @@
           savingLabel={isSignup ? "Creating account…" : "Signing in…"}
           saving={adminAuthStore.loading}
         />
-        <p class="login-mode-toggle">
+        <div class="login-pair">
           {#if isSignup}
-            Already have an account?
-            <button
-              type="button"
-              class="login-mode-btn"
-              onclick={() => switchMode("signin")}
-            >
-              Sign in
-            </button>
+            <Button kind="secondary" onclick={() => switchMode("signin")}>
+              I have an account
+            </Button>
           {:else}
-            No account yet?
-            <button
-              type="button"
-              class="login-mode-btn"
-              onclick={() => switchMode("signup")}
+            <Button kind="secondary" onclick={() => switchMode("signup")}>
+              Create account
+            </Button>
+            <Button
+              kind="secondary"
+              onclick={() => (showForgotPassword = true)}
             >
-              Sign up
-            </button>
+              Forgot password
+            </Button>
           {/if}
-        </p>
+        </div>
       {/if}
       {#if showForgotPassword}
         <div class="forgot-password-panel">
@@ -499,35 +515,6 @@
           {/if}
         </div>
       {/if}
-      {#if googleEnabled && !showForgotPassword}
-        <div class="login-divider" aria-hidden="true">or</div>
-        <button
-          type="button"
-          class="google-login-btn"
-          onclick={signInWithGoogle}
-          disabled={googleLoading || adminAuthStore.loading}
-        >
-          <svg viewBox="0 0 48 48" width="16" height="16" aria-hidden="true">
-            <path
-              fill="#EA4335"
-              d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
-            />
-            <path
-              fill="#4285F4"
-              d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
-            />
-            <path
-              fill="#FBBC05"
-              d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
-            />
-            <path
-              fill="#34A853"
-              d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
-            />
-          </svg>
-          {googleLoading ? "Redirecting…" : "Continue with Google"}
-        </button>
-      {/if}
     </form>
     <p class="login-footer">
       Need editor access?
@@ -553,10 +540,7 @@
     overscroll-behavior: contain;
   }
   .login-body {
-    padding: 0.5rem 1.5rem 1rem;
-  }
-  .login-body :global(.entity-editor-submit) {
-    width: 100%;
+    padding: 0.25rem 1rem 1rem;
   }
   .login-password {
     position: relative;
@@ -590,31 +574,14 @@
   }
   .login-lead {
     margin: 0 0 0.25rem;
-    font-size: 0.8125rem;
-    line-height: 1.45;
+    font-size: 0.875rem;
+    line-height: 1.4;
     color: var(--theme-text-2, hsl(0, 0%, 38%));
   }
-  .login-mode-toggle {
-    margin: 0.25rem 0 0;
-    font-size: 0.8125rem;
-    color: var(--theme-text-2, hsl(0, 0%, 38%));
-    text-align: center;
-    line-height: 1.45;
-  }
-  .login-mode-btn {
-    margin-left: 0.25rem;
-    padding: 0;
-    border: none;
-    background: none;
-    color: var(--theme-accent-text, hsl(5, 53%, 32%));
-    font-weight: 600;
-    cursor: pointer;
-    text-decoration: underline;
-    text-underline-offset: 2px;
-  }
-  .login-mode-btn:hover,
-  .login-mode-btn:focus-visible {
-    color: var(--theme-accent-text, hsl(5, 53%, 24%));
+  .login-pair {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: 0.5rem;
   }
   .login-inline-problem {
     margin: -0.25rem 0 0;
@@ -666,19 +633,15 @@
     border-top: 1px solid var(--theme-border, hsl(0, 0%, 90%));
   }
   .google-login-btn {
-    box-sizing: border-box;
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
     width: 100%;
-    padding: 0.5rem 0.75rem;
-    border: 1px solid var(--theme-border, hsl(0, 0%, 82%));
-    border-radius: 0.5rem;
-    background: var(--theme-surface, white);
-    font-size: 0.875rem;
+    min-height: 3rem;
+    border: 1px solid var(--theme-line);
+    border-radius: var(--radius-xl);
     font-weight: 600;
-    color: var(--theme-text, hsl(0, 0%, 25%));
     cursor: pointer;
   }
   .google-login-btn:hover:not(:disabled),
