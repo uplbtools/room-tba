@@ -71,8 +71,8 @@ export async function waitForAppBoot(page: Page, timeout = 120_000) {
   // Do not focus it: since the Aug 2026 chrome redesign a focused search
   // hides the map filter chips, which broke every browse test that opened
   // a directory right after boot.
-  const search = campusSearchBox(page);
-  await search.waitFor({ state: "visible", timeout: 30_000 });
+  // Attached, not visible: on phones an open place or list takes its room.
+  await page.locator("#search").waitFor({ state: "attached", timeout: 30_000 });
 }
 
 /** Wait briefly for a locator, then click it. False if it never showed.

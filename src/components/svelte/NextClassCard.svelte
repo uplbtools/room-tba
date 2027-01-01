@@ -1,12 +1,12 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import {
-    directionsStore,
     locationStore,
     plannerStore,
     sidebarStore,
     termStore,
   } from "@lib/store.svelte";
+  import { directionsTo } from "@lib/directions-to";
   import { formatDuration } from "@lib/campus-route";
   import { findNextClass, manilaMinutes } from "@lib/today-agenda";
   import { routeToday } from "@lib/today-route";
@@ -78,22 +78,12 @@
   function openDirections() {
     if (!next || !coords) return;
     sidebarStore.changeOpened("map");
-    locationStore.requestLocation();
-    void directionsStore.open(
-      {
-        lat: coords[1],
-        lng: coords[0],
-        label: next.roomCode ?? next.courseCode,
-        roomCode: next.roomCode ?? undefined,
-      },
-      locationStore.coords
-        ? {
-            lat: locationStore.coords[1],
-            lng: locationStore.coords[0],
-            label: "Your location",
-          }
-        : null,
-    );
+    void directionsTo({
+      lat: coords[1],
+      lng: coords[0],
+      label: next.roomCode ?? next.courseCode,
+      roomCode: next.roomCode ?? undefined,
+    });
   }
 
   async function openRoute() {

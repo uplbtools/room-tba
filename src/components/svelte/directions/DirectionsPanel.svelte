@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { copyLink } from "@lib/copy-link";
   /**
    * The trip under the From / To card (#966): how long the chosen way takes,
    * its steps, Start, and the other ways there.
@@ -12,7 +13,6 @@
     directionsStore,
     locationStore,
     mapStore,
-    toastStore,
     YOUR_LOCATION_LABEL,
   } from "@lib/store.svelte";
   import { formatDistance, formatDuration } from "@lib/campus-route";
@@ -139,15 +139,6 @@
   function pickOnMap(end: "origin" | "destination") {
     directionsStore.beginPick(end);
     directionsStore.beginMapPick();
-  }
-
-  async function copyLink() {
-    try {
-      await navigator.clipboard.writeText(location.href);
-      toastStore.show("Link copied.", "success");
-    } catch {
-      toastStore.show("Couldn’t copy the link.", "error");
-    }
   }
 
   /** Fit once per plan shape so open/replan/add-stop reframes both ends. */
@@ -387,7 +378,7 @@
     {/if}
     <div class="pair" data-sheet-peek-end>
       {#if web.current}
-        <Button onclick={copyLink}>
+        <Button onclick={() => void copyLink(location.href)}>
           {#snippet icon()}<DesignIcon name="copy" />{/snippet}
           Copy link
         </Button>

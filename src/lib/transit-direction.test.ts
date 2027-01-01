@@ -8,7 +8,7 @@ import {
 } from "./transit-direction";
 
 const kaliwaKanan = JEEPNEY_ROUTES.find((r) => r.id === "kaliwa-kanan")!;
-const forestry = JEEPNEY_ROUTES.find((r) => r.id === "forestry")!;
+const loop = JEEPNEY_ROUTES.find((r) => r.id === "snodlob")!;
 const allRoutes = [...JEEPNEY_ROUTES, ...BUNDLED_BUS_ROUTES];
 
 describe("orientRoute", () => {
@@ -21,13 +21,14 @@ describe("orientRoute", () => {
   });
 
   test("one-way routes keep their only real order", () => {
-    expect(orientRoute(forestry, true)).toBe(forestry);
+    expect(orientRoute(loop, true)).toBe(loop);
   });
 
   test("labels the shown direction", () => {
     expect(activeDirection("kaliwa-kanan", false)?.label).toBe("Kanan");
     expect(activeDirection("kaliwa-kanan", true)?.label).toBe("Kaliwa");
-    expect(activeDirection("forestry", true)).toBeNull();
+    expect(activeDirection("forestry", true)?.label).toBe("Going down");
+    expect(activeDirection("snodlob", true)).toBeNull();
   });
 });
 

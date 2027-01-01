@@ -218,6 +218,17 @@ export const ROUTE_DIRECTIONS: Readonly<
         "It turns left after the gate and serves Carabao Park / Landbank first.",
     },
   },
+  forestry: {
+    forward: {
+      label: "Going up",
+      summary: "From the Forestry Jeep Terminal up to the Forestry campus.",
+    },
+    reverse: {
+      label: "Going down",
+      summary:
+        "From the Upper Forestry Jeep Terminal back to campus. It stays on Makiling Road instead of turning at the Admin Building.",
+    },
+  },
   "up-rural": {
     forward: {
       label: "To Jubileeville",

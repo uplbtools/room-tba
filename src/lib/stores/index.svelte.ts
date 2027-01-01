@@ -445,8 +445,12 @@ class JeepneyStore {
   menuOpen: boolean = $state(false);
   selectedStopIndex: number | null = $state(null);
   hoveredStopIndex: number | null = $state(null);
-  /** Route shown in the jeepney-route modal (independent of the map layer). */
-  modalRouteId: string | null = $state(null);
+  /** Which routes the list shows. */
+  listTab: "near" | "campus" | "away" = $state("near");
+  /** The stop of each route closest to the student, for the map's pins. */
+  nearStops: { routeId: string; stopIndex: number }[] = $state([]);
+  /** The route page shows its whole stop list. */
+  allStops: boolean = $state(false);
   /**
    * The rider chose to keep the selected route on the map without its panel
    * (Map tools route picker). Unpinned routes are cleared when their panel
@@ -526,6 +530,7 @@ class JeepneyStore {
 
   clearRoute = () => {
     this.selectedRouteId = null;
+    this.allStops = false;
     this.routePinned = false;
     this.closeStop();
   };
@@ -534,17 +539,14 @@ class JeepneyStore {
   openRouteOnMap = (id: string) => {
     if (!campusTransit.enabled) return;
     this.enableLayer();
-    if (this.selectedRouteId !== id) this.closeStop();
+    if (this.selectedRouteId !== id) {
+      this.closeStop();
+      this.allStops = false;
+    }
     this.selectedRouteId = id;
     // Opened into the route panel, so it lives as long as the panel does.
     this.routePinned = false;
     this.menuOpen = false;
-  };
-
-  openRouteModal = (id: string) => {
-    if (!campusTransit.enabled) return;
-    this.modalRouteId = id;
-    modalStore.openModal("jeepney-route");
   };
 
   setHoveredStop = (index: number | null) => {

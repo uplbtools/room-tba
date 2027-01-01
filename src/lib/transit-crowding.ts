@@ -109,7 +109,7 @@ export function crowdingHint(input: {
   fullReports: number;
 }): CrowdingHint | null {
   if (input.fullReports >= FULL_REPORTS_FOR_BUSY) {
-    return { text: "Busy since many jeeps reported full", source: "reports" };
+    return { text: "Busy, many jeeps reported full", source: "reports" };
   }
 
   const { day, minute } = campusClock(input.now);

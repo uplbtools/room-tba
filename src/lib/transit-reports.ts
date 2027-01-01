@@ -1,6 +1,6 @@
 /**
  * "Jeep is here" reports: riders tap once when a jeep passes a stop, and recent
- * taps become "Last jeep reported 4 min ago" and, with enough of them, "About
+ * taps become "Seen 4 min ago" and, with enough of them, "About
  * every 8 min lately". Nothing here is a timetable; every line is derived from
  * real taps, and no taps means "No recent reports", never a guess.
  *
@@ -132,14 +132,14 @@ export const NO_RECENT_REPORTS = "No recent reports";
 export function lastReportText(summary: ReportSummary, now: number): string {
   if (summary.lastAt === null) return NO_RECENT_REPORTS;
   const minutes = Math.max(0, Math.floor((now - summary.lastAt) / 60_000));
-  if (minutes === 0) return "Last jeep reported just now";
-  return `Last jeep reported ${minutes} min ago`;
+  if (minutes === 0) return "Seen just now";
+  return `Seen ${minutes} min ago`;
 }
 
 export function frequencyText(summary: ReportSummary): string | null {
   return summary.everyMinutes === null
     ? null
-    : `About every ${summary.everyMinutes} min lately`;
+    : `About every ${summary.everyMinutes} min`;
 }
 
 /** Report times (epoch ms) for one route + stop + direction. */
@@ -170,7 +170,7 @@ export function recentFullReports(reports: JeepReport[], now: number): number {
 }
 
 export type RouteReportLine = {
-  /** "Last jeep reported 4 min ago at Main Library" or NO_RECENT_REPORTS. */
+  /** "Seen 4 min ago at Main Library" or NO_RECENT_REPORTS. */
   last: string;
   /** "About every 8 min lately at Main Library", or null. */
   frequency: string | null;

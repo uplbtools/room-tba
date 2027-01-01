@@ -10,12 +10,19 @@
     | "organization"
     | "office"
     | "landmark"
-    | "establishment";
+    | "establishment"
+    | "stop";
   type EntityPinSaveState = "idle" | "saving" | "saved" | "failed";
 
   type Props = {
     active?: boolean;
     children: Snippet;
+    /** Size of the chosen pin; medium where several stand at once. */
+    balloon?: "chosen" | "medium";
+    /** A route's own color, for its stops. */
+    color?: string;
+    /** Said instead of the name, where the name alone is not enough. */
+    ariaLabel?: string;
     editable?: boolean;
     editing?: boolean;
     dimmed?: boolean;
@@ -44,7 +51,10 @@
 
   let {
     active = false,
+    balloon = "chosen",
     children,
+    color,
+    ariaLabel,
     editable = false,
     editing = false,
     dimmed = false,
@@ -64,7 +74,7 @@
     useCentralHoverPreview = false,
   }: Props = $props();
 
-  const balloon = $derived(active || myClass);
+  const chosen = $derived(active || myClass);
   const showPinLabel = $derived(
     (labelVisible || active || sponsored || myClass) && !previewSuppressed,
   );
@@ -93,7 +103,8 @@
 
 <div
   class="map-entity-pin"
-  class:active={balloon}
+  class:active={chosen}
+  class:medium={balloon === "medium"}
   class:building={tone === "building"}
   class:dorm={tone === "dorm"}
   class:private={tone === "privateDorm"}
@@ -101,6 +112,8 @@
   class:office={tone === "office"}
   class:landmark={tone === "landmark"}
   class:establishment={tone === "establishment"}
+  class:stop={tone === "stop"}
+  style:--pin={color}
   class:central-hover-preview={useCentralHoverPreview}
   class:editable={showExpandedPin}
   class:editing
@@ -114,7 +127,7 @@
   class:sponsored
   class:my-class={myClass}
   aria-label={[
-    label,
+    ariaLabel ?? label,
     starred && "saved",
     myClass && "your class",
     sponsored && "sponsored",
@@ -128,9 +141,9 @@
   {onpointerenter}
   {onpointerleave}
 >
-  {#if balloon}
+  {#if chosen}
     <!-- The chosen place: a balloon whose tip marks the spot. -->
-    <span class="pin-balloon"><PinBalloon /></span>
+    <span class="pin-balloon"><PinBalloon size={balloon} /></span>
   {/if}
   <span class="pin-icon" aria-hidden="true">
     {@render children()}
@@ -259,6 +272,32 @@
     }
   }
 
+  /* A stop sits on its line, so it is a ring, not a badge. */
+  .map-entity-pin.stop {
+    --on-pin: #fff;
+    --pin-label-color: var(--theme-text);
+  }
+
+  .map-entity-pin.stop:not(.active) {
+    background: none;
+    box-shadow: none;
+
+    &::after {
+      content: "";
+      box-sizing: border-box;
+      width: 0.875rem;
+      height: 0.875rem;
+      border: 3px solid var(--pin);
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: none;
+    }
+
+    .pin-icon {
+      display: none;
+    }
+  }
+
   .map-entity-pin.active {
     z-index: 85;
     background: none;
@@ -281,6 +320,15 @@
   .map-entity-pin.active .pin-icon :global(svg) {
     width: 2rem;
     height: 2rem;
+  }
+
+  .map-entity-pin.active.medium .pin-icon {
+    bottom: calc(50% + 14px);
+  }
+
+  .map-entity-pin.active.medium .pin-icon :global(svg) {
+    width: 1.25rem;
+    height: 1.25rem;
   }
 
   .map-entity-pin.active .pin-star {

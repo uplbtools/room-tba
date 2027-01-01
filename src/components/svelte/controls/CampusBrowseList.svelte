@@ -7,9 +7,9 @@
   import { DORM_KINDS, dormMatchesKind } from "@constants/building-types";
   import { PINNED_TABS } from "@lib/map-filters";
   import ExplorePanel from "./ExplorePanel.svelte";
+  import RouteList from "@ui/transit/RouteList.svelte";
   import FilterResults from "./FilterResults.svelte";
   import PlaceSheetTabs from "./PlaceSheetTabs.svelte";
-  import Printer from "@lucide/svelte/icons/printer";
   import EntityEmptyState from "./EntityEmptyState.svelte";
   import { getAppData } from "@lib/context";
   import { openCampusBrowse, type CampusBrowseTab } from "@lib/browse-campus";
@@ -33,11 +33,9 @@
   } from "@constants/place-categories";
   import {
     appBootstrapStore,
-    jeepneyStore,
     locationStore,
     queryStore,
     sidePanelStore,
-    transitStore,
   } from "@lib/store.svelte";
   import { campusListState } from "@lib/campus-list-state";
   import { onlineStatus } from "@lib/stores/online-status.svelte";
@@ -47,19 +45,6 @@
   import OrgResult from "./OrgResult.svelte";
   import DormResult from "./DormResult.svelte";
   import PlaceResult from "./PlaceResult.svelte";
-  import { campusTransit } from "../../../campus.config";
-  import {
-    JEEPNEY_ROUTES,
-    ROUTE_LINE_CODES,
-    ROUTE_SIGNBOARDS,
-  } from "@constants/jeepney-routes";
-  import { darkenForWhiteText } from "@lib/color-contrast";
-  import TransitSignboard from "../modal/TransitSignboard.svelte";
-  import {
-    distinctStopCount,
-    transitRouteKind,
-    type TransitRouteKind,
-  } from "@lib/transit-route-kind";
 
   const appData = getAppData();
   const { buildings, colleges, divisions, dorms, organizations, places, loaded } =
@@ -89,9 +74,7 @@
   const tabTitle = $derived(
     activeTab === "buildings"
       ? "Buildings"
-      : activeTab === "jeepney"
-        ? campusTransit.label
-        : CAMPUS_BROWSE_LABELS[activeTab],
+      : CAMPUS_BROWSE_LABELS[activeTab],
   );
 
   const tabMeta = $derived.by(() => {
@@ -136,8 +119,6 @@
           noun: "service",
           plural: "services",
         };
-      case "jeepney":
-        return { noun: "route", plural: "routes" };
       default:
         return {
           noun: "building",
@@ -346,15 +327,6 @@
         open: () => openPlace(row.name),
       }));
     }
-    if (activeTab === "jeepney") {
-      return filteredJeepneyRoutes.map((route) => ({
-        id: route.id,
-        label: route.name,
-        meta: `${distinctStopCount(route)} stops`,
-        icon: "jeepney",
-        open: () => openJeepneyRoute(route.id),
-      }));
-    }
     return filteredBuildings.map((row) => {
       const rooms = roomCounts?.get(row.id);
       return {
@@ -556,40 +528,6 @@
     });
   }
 
-  // Campus jeeps first (in their bundled order, Kaliwa/Kanan leading), then
-  // town jeeps, then buses. Sorted by id, a Manila bus led the list and the
-  // busiest campus loop sat third.
-  const KIND_ORDER: TransitRouteKind[] = ["campus", "town", "bus"];
-  const KIND_HEADING: Record<TransitRouteKind, string> = {
-    campus: "Campus jeepneys",
-    town: "Town jeepneys",
-    bus: "Buses",
-  };
-  const campusOrder = new Map(JEEPNEY_ROUTES.map((r, i) => [r.id, i]));
-
-  const filteredJeepneyRoutes = $derived.by(() => {
-    if (activeTab !== "jeepney") return [];
-    return [...transitStore.routes].sort(
-      (a, b) =>
-        KIND_ORDER.indexOf(transitRouteKind(a)) -
-          KIND_ORDER.indexOf(transitRouteKind(b)) ||
-        (campusOrder.get(a.id) ?? 99) - (campusOrder.get(b.id) ?? 99) ||
-        a.name.localeCompare(b.name),
-    );
-  });
-
-  const jeepneyRouteGroups = $derived(
-    KIND_ORDER.map((kind) => ({
-      kind,
-      heading: KIND_HEADING[kind],
-      routes: filteredJeepneyRoutes.filter((r) => transitRouteKind(r) === kind),
-    })).filter((group) => group.routes.length > 0),
-  );
-
-  function openJeepneyRoute(id: string) {
-    jeepneyStore.openRouteOnMap(id);
-  }
-
   function openSpot(spot: Spot) {
     if (spot.category === "building") openBuilding(spot.name);
     else if (spot.category === "dorm") openDorm(spot.name);
@@ -623,6 +561,8 @@
 
 {#if activeTab === "explore"}
   <ExplorePanel onopen={openSpot} onclose={close} />
+{:else if activeTab === "jeepney"}
+  <RouteList />
 {:else if sidePanelStore.summary && PINNED_TABS.has(activeTab) && visibleCount > 0}
   <FilterResults
     title={tabTitle}
@@ -638,7 +578,7 @@
   <div class="top">
     <PanelHeader
       title={tabTitle}
-      detail={listState === "loading" && activeTab !== "jeepney"
+      detail={listState === "loading"
         ? undefined
         : visibleCount > 0
           ? statusLine
@@ -646,7 +586,7 @@
       onback={goBack}
       onclose={close}
     />
-    {#if listState === "loading" && activeTab !== "jeepney"}
+    {#if listState === "loading"}
       <p class="entity-panel-status">
         <LoadingIndicator label="Loading campus directory…" />
       </p>
@@ -695,67 +635,7 @@
     role="region"
     aria-label={`${tabMeta.plural} list`}
   >
-    {#if activeTab === "jeepney" && filteredJeepneyRoutes.length > 0}
-      <!-- Every route on one sheet, to print or keep on a phone. -->
-      <a
-        class="entity-list-row transit-print-link"
-        href="/api/transit-map"
-        target="_blank"
-        rel="noreferrer"
-      >
-        <Printer size={18} aria-hidden="true" />
-        <span class="entity-list-row__label">Printable transit map</span>
-        <span class="entity-list-row__meta">PDF</span>
-      </a>
-      {#each jeepneyRouteGroups as group (group.kind)}
-      {#if jeepneyRouteGroups.length > 1}
-        <h3 class="jeepney-route-group">{group.heading}</h3>
-      {/if}
-      <ul class="entity-nav-list">
-        {#each group.routes as route (route.id)}
-          <li>
-            <button
-              type="button"
-              class="entity-list-row"
-              class:jeepney-route-item--active={jeepneyStore.selectedRouteId === route.id}
-              title={`Open ${route.name} route details`}
-              onclick={() => openJeepneyRoute(route.id)}
-            >
-              {#if ROUTE_LINE_CODES[route.id]}
-                <span class="jeepney-route-item__codes" aria-hidden="true">
-                  {#each ROUTE_LINE_CODES[route.id] as code (code)}
-                    <span
-                      class="jeepney-route-item__code"
-                      style:background-color={darkenForWhiteText(route.color)}
-                      >{code}</span
-                    >
-                  {/each}
-                </span>
-              {:else if ROUTE_SIGNBOARDS[route.id]}
-                <span aria-hidden="true">
-                  <TransitSignboard
-                    lines={ROUTE_SIGNBOARDS[route.id]!}
-                    tone={transitRouteKind(route) === "bus" ? "yellow" : "red"}
-                    small
-                  />
-                </span>
-              {:else}
-                <span
-                  class="jeepney-route-item__dot"
-                  style:background-color={route.color}
-                  aria-hidden="true"
-                ></span>
-              {/if}
-              <span class="entity-list-row__label">{route.name}</span>
-              <span class="entity-list-row__meta"
-                >{distinctStopCount(route)} stops</span
-              >
-            </button>
-          </li>
-        {/each}
-      </ul>
-      {/each}
-    {:else if activeTab !== "jeepney" && loaded && visibleCount > 0}
+    {#if loaded && visibleCount > 0}
       <ul>
         {#each visibleItems as item (item.id)}
           <li class="place">
@@ -775,7 +655,7 @@
           </li>
         {/each}
       </ul>
-    {:else if listState === "loading" && activeTab !== "jeepney"}
+    {:else if listState === "loading"}
       <!-- Header LoadingIndicator already announces the load; empty label keeps
            the skeleton out of the accessibility tree. -->
       <EntitySkeleton variant="directory" label="" />
@@ -948,56 +828,6 @@
     min-height: 2.25rem;
     height: auto;
     font-size: 0.75rem;
-  }
-
-  .transit-print-link {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    margin-bottom: 0.25rem;
-    color: var(--theme-accent-text, hsl(345, 75%, 31%));
-    text-decoration: none;
-  }
-
-  .jeepney-route-group {
-    margin: 0.75rem 0 0.25rem;
-    padding: 0 0.25rem;
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    text-transform: uppercase;
-    color: var(--theme-text-2, hsl(0, 0%, 40%));
-  }
-
-  .jeepney-route-group:first-child {
-    margin-top: 0;
-  }
-
-  .jeepney-route-item--active {
-    background: var(--theme-accent-soft, hsl(5, 53%, 96%));
-  }
-
-  .jeepney-route-item__codes {
-    display: inline-flex;
-    flex-shrink: 0;
-    gap: 0.1875rem;
-  }
-
-  .jeepney-route-item__code {
-    padding: 0.0625rem 0.3125rem;
-    border-radius: 0.25rem;
-    color: white;
-    font-size: 0.6875rem;
-    font-weight: 800;
-    letter-spacing: 0.04em;
-  }
-
-  .jeepney-route-item__dot {
-    flex-shrink: 0;
-    width: 0.625rem;
-    height: 0.625rem;
-    border-radius: 999px;
-    box-shadow: 0 0 0 1px hsla(0, 0%, 100%, 0.85);
   }
 
 

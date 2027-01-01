@@ -88,7 +88,14 @@ export function genericPaint(
   ) {
     return { "line-color": /casing/.test(id) ? colors.casing : colors.road };
   }
-  if (type === "fill" && /landuse|landcover|aeroway|residential/.test(id)) {
+  // Light keeps the style's own pale rails.
+  if (type === "line" && theme === "dark" && /rail/.test(id)) {
+    return { "line-color": /dash/.test(id) ? colors.fill : colors.casing };
+  }
+  if (
+    type === "fill" &&
+    /landuse|landcover|aeroway|residential|pier/.test(id)
+  ) {
     return { "fill-color": colors.fill };
   }
   return null;

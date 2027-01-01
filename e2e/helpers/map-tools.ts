@@ -60,6 +60,10 @@ export async function openCampusDirectory(
 ) {
   const toolbar = page.getByRole("toolbar", { name: "Map pin filters" });
   // A filter that is on takes the row, with Clear beside it.
+  const close = page.getByRole("button", { name: "Close", exact: true });
+  while (!(await toolbar.isVisible()) && (await close.first().isVisible())) {
+    await close.first().click();
+  }
   const clear = toolbar.getByRole("button", { name: "Clear", exact: true });
   if (await clear.isVisible().catch(() => false)) await clear.click();
 
@@ -107,7 +111,9 @@ export async function openCampusDirectory(
     await all
       .or(page.getByRole("button", { name: /^View / }).first())
       .first()
-      .waitFor({ timeout: 15_000 });
+      .waitFor({ timeout: 15_000 })
+      // Nothing of this kind here: the empty list is already open.
+      .catch(() => {});
     if (await all.isVisible()) await all.click();
   }
 }

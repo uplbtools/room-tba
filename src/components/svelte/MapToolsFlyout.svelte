@@ -9,6 +9,7 @@
     mapToolsStore,
     mapViewStore,
     plannerStore,
+    queryStore,
     sidebarStore,
     sidePanelStore,
     trailStore,
@@ -52,7 +53,7 @@
     tilted ||
       mapViewStore.satellite ||
       mapViewStore.highlightMyBuildings ||
-      jeepneyStore.layerActive ||
+      (jeepneyStore.layerActive && queryStore.queryValue !== "jeepney") ||
       trailStore.enabled,
   );
 

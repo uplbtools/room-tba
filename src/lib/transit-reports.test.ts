@@ -107,13 +107,13 @@ describe("summarizeReports", () => {
 
   test("one report gives a last-seen time but no frequency", () => {
     const summary = summarizeReports([ago(4)], NOW);
-    expect(lastReportText(summary, NOW)).toBe("Last jeep reported 4 min ago");
+    expect(lastReportText(summary, NOW)).toBe("Seen 4 min ago");
     expect(frequencyText(summary)).toBeNull();
   });
 
   test("a report under a minute old reads as just now", () => {
     expect(lastReportText(summarizeReports([NOW - 20_000], NOW), NOW)).toBe(
-      "Last jeep reported just now",
+      "Seen just now",
     );
   });
 
@@ -130,8 +130,8 @@ describe("summarizeReports", () => {
     const summary = summarizeReports(times, NOW);
     expect(summary.jeeps).toBe(4);
     expect(summary.everyMinutes).toBe(8);
-    expect(frequencyText(summary)).toBe("About every 8 min lately");
-    expect(lastReportText(summary, NOW)).toBe("Last jeep reported 6 min ago");
+    expect(frequencyText(summary)).toBe("About every 8 min");
+    expect(lastReportText(summary, NOW)).toBe("Seen 6 min ago");
   });
 
   test("three jeeps are not enough for a frequency", () => {
@@ -144,7 +144,7 @@ describe("summarizeReports", () => {
     // Every 5 min until 40 min ago: 40 min of silence breaks the pattern.
     const summary = summarizeReports([ago(55), ago(50), ago(45), ago(40)], NOW);
     expect(summary.everyMinutes).toBeNull();
-    expect(lastReportText(summary, NOW)).toBe("Last jeep reported 40 min ago");
+    expect(lastReportText(summary, NOW)).toBe("Seen 40 min ago");
   });
 });
 
@@ -181,8 +181,8 @@ describe("routeReportLine", () => {
       ...[30, 22, 14, 6].map((m) => report({ minutesAgo: m })),
     ];
     expect(routeReportLine(reports, [LIBRARY, GATE], NOW)).toEqual({
-      last: "Last jeep reported 2 min ago at Main Gate",
-      frequency: "About every 8 min lately at Main Library",
+      last: "Seen 2 min ago at Main Gate",
+      frequency: "About every 8 min at Main Library",
     });
   });
 

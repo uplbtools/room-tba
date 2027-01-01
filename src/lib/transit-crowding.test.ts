@@ -129,7 +129,7 @@ describe("crowdingHint", () => {
     expect(
       crowdingHint({ ...base, fullReports: 3, now: manila(SUN, 3, 0) }),
     ).toEqual({
-      text: "Busy since many jeeps reported full",
+      text: "Busy, many jeeps reported full",
       source: "reports",
     });
     expect(

@@ -8,8 +8,8 @@
     directionsStore,
     mapEditStore,
   } from "@lib/store.svelte";
-  import JeepneyStopPanel from "./JeepneyStopPanel.svelte";
-  import JeepneyRouteModal from "@ui/modal/JeepneyRouteModal.svelte";
+  import RoutePage from "@ui/transit/RoutePage.svelte";
+  import StopPage from "@ui/transit/StopPage.svelte";
   import SponsorBanner from "@ui/SponsorBanner.svelte";
   import ChevronRight from "@lucide/svelte/icons/chevron-right";
   import { MediaQuery } from "svelte/reactivity";
@@ -86,11 +86,10 @@
    */
   const listPeek = $derived(
     !directionsStore.active &&
-      jeepneyStore.selectedStopIndex === null &&
-      (queryStore.category === "classes" ||
+      (jeepneyStore.selectedStopIndex !== null ||
+        queryStore.category === "classes" ||
         queryStore.category === "class" ||
-        (queryStore.category === "browse" &&
-          queryStore.queryValue !== "jeepney")),
+        queryStore.category === "browse"),
   );
   // A peek ends at [data-sheet-peek-end]; the ratio is only the ceiling, and
   // the fallback for content that marks no end.
@@ -120,6 +119,9 @@
       ? null
       : jeepneyStore.selectedStopIndex !== null
         ? `jeepney-stop:${jeepneyStore.selectedStopIndex}`
+        : jeepneyStore.selectedRouteId !== null &&
+            queryStore.queryValue === "jeepney"
+          ? `jeepney-route:${jeepneyStore.selectedRouteId}:${jeepneyStore.allStops}`
         : queryStore.category === "event" && queryStore.selectedEventSlug
           ? `event:${queryStore.selectedEventSlug}`
           : `${queryStore.category}:${queryStore.queryValue}`,
@@ -231,13 +233,6 @@
     sidePanelStore.collapsed = !sidePanelStore.collapsed;
   }
 
-  /** Exit a focused jeepney route: no route line, no stops, plain map. */
-  function closeJeepneyRoute() {
-    jeepneyStore.disableLayer();
-    queryStore.clearQuery();
-    sidePanelStore.closePanel();
-  }
-
   function dismissMobileSheet() {
     directionsStore.close();
     // Swiping the sheet away must not strand a drawn route with no panel.
@@ -255,13 +250,9 @@
   {#if directionsStore.active}
     <DirectionsPanel />
   {:else if jeepneyStore.selectedStopIndex !== null}
-    <JeepneyStopPanel />
+    <StopPage />
   {:else if jeepneyStore.selectedRouteId !== null && queryStore.category === "browse" && queryStore.queryValue === "jeepney"}
-    <JeepneyRouteModal
-      routeId={jeepneyStore.selectedRouteId}
-      onback={() => jeepneyStore.clearRoute()}
-      onclose={closeJeepneyRoute}
-    />
+    <RoutePage />
   {:else if PanelContent}
     <PanelContent />
   {/if}

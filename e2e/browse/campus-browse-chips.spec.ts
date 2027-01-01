@@ -59,8 +59,15 @@ test.describe("campus browsing", () => {
     await expect(page.getByRole("heading", { name: /offices?$/i })).toBeVisible(
       { timeout: 10_000 },
     );
-    const office = page.locator(".campus-browse-body li button").first();
-    const officeName = await office.locator(".name").textContent();
+    const office = page
+      .locator(".campus-browse-body, .results")
+      .getByRole("listitem")
+      .getByRole("button")
+      .first();
+    const officeName = (
+      (await office.getAttribute("aria-label")) ??
+      (await office.getAttribute("title"))
+    )?.replace(/^View /, "");
     if (!officeName) throw new Error("missing office name");
     await office.click();
     await expect(page.locator(".entity-detail h2")).toBeVisible({
@@ -103,14 +110,11 @@ test.describe("campus browsing", () => {
     });
     await browse(page, "jeepney");
     await expect(
-      page.getByRole("heading", { name: /Jeep & Bus Routes/i }),
+      page.getByRole("heading", { name: "Jeepneys and buses" }),
     ).toBeVisible({ timeout: 10_000 });
-    const route = page.locator("button.entity-list-row").first();
-    await expect(route).toBeVisible();
-    await route.click();
-    await expect(
-      page.getByRole("button", { name: /copy link to .+ route/i }),
-    ).toBeVisible();
+    await page.getByRole("tab", { name: "On campus" }).click();
+    await page.getByRole("button", { name: "View Kaliwa / Kanan" }).click();
+    await expect(page.getByRole("tab", { name: "Kanan" })).toBeVisible();
     await expect(page.locator(".jeepney-stop-pin").first()).toBeVisible();
     // The draw retries on styledata, so give it a moment before judging.
     await page.waitForTimeout(1_500);
@@ -119,12 +123,10 @@ test.describe("campus browsing", () => {
     ).toEqual([]);
 
     // A focused route has a clear way out back to the plain map.
-    await page
-      .getByRole("button", { name: /close route and return to the map/i })
-      .click();
+    await page.getByRole("button", { name: "Close", exact: true }).click();
     await expect(page.locator(".jeepney-stop-pin")).toHaveCount(0);
     await expect(
-      page.getByRole("button", { name: /copy link to .+ route/i }),
+      page.getByRole("heading", { name: "Kaliwa / Kanan" }),
     ).toHaveCount(0);
   });
 

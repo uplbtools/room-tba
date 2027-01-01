@@ -8,7 +8,6 @@ import EditorToolsModal from "@ui/modal/EditorToolsModal.svelte";
 import EntityHistoryModal from "@ui/modal/EntityHistoryModal.svelte";
 import FeedbackPanel from "@ui/modal/FeedbackPanel.svelte";
 import HotlinesModal from "@ui/modal/HotlinesModal.svelte";
-import JeepneyRouteModal from "@ui/modal/JeepneyRouteModal.svelte";
 import LandingModal from "@ui/modal/LandingModal.svelte";
 import LeaderboardModal from "@ui/modal/LeaderboardModal.svelte";
 import OfflineMapsModal from "@ui/modal/OfflineMapsModal.svelte";
@@ -112,12 +111,6 @@ export const MODAL_REGISTRY: Record<ModalType, ModalEntry> = {
     label: "Settings",
     labelledBy: "settings-modal-title",
     closeLabel: "Close settings",
-  },
-  "jeepney-route": {
-    component: JeepneyRouteModal,
-    size: "reading",
-    label: "Jeepney route",
-    closeLabel: "Close jeepney route",
   },
   "editor-tools": {
     component: EditorToolsModal,

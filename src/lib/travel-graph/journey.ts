@@ -32,6 +32,7 @@ import type { JeepneyFare, JeepneyRoute } from "@constants/jeepney-routes";
 import { distanceMeters } from "../campus-route";
 import { perBoardingFare } from "../transit-route-kind";
 import { activeDirection } from "../transit-direction";
+import { routeDisplay } from "../transit-display";
 import {
   dijkstra,
   nearestNodeIndex,
@@ -447,7 +448,7 @@ function buildRideLeg(
     kind: "ride",
     routeId: route.id,
     routeName: route.name,
-    color: route.color,
+    color: routeDisplay(route).color,
     // Town jeeps charge by distance, so a partial ride has no known price.
     fare: perBoardingFare(route),
     boardStopName: stops[board]!.name,

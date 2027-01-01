@@ -110,6 +110,21 @@
       queryStore.category !== "browse" &&
       queryStore.category !== "class",
   );
+  /** A jeepney route or stop: Back climbs out one page at a time. */
+  const jeepPageOpen = $derived(
+    mobile.current &&
+      !landscape.current &&
+      !directionsStore.active &&
+      (jeepneyStore.selectedStopIndex !== null ||
+        (jeepneyStore.selectedRouteId !== null &&
+          queryStore.category === "browse" &&
+          queryStore.queryValue === "jeepney")),
+  );
+  function jeepBack() {
+    if (jeepneyStore.selectedStopIndex !== null) jeepneyStore.closeStop();
+    else if (jeepneyStore.allStops) jeepneyStore.allStops = false;
+    else jeepneyStore.clearRoute();
+  }
   /** Map tools on a phone take the sheet, so they leave Back and Layers too. */
   const toolsOpen = $derived(
     mobile.current &&
@@ -580,10 +595,12 @@
       {#if mobile.current}
         <div
           class="mobile-map-controls"
-          class:mobile-map-controls--place={placeSheetOpen || toolsOpen}
+          class:mobile-map-controls--place={placeSheetOpen || toolsOpen || jeepPageOpen}
           class:mobile-map-controls--trip={directionsStore.navigating ||
             directionsStore.pickingOnMap ||
-            (queryStore.category === "browse" && sidePanelStore.summary)}
+            (queryStore.category === "browse" &&
+              (sidePanelStore.summary ||
+                (queryStore.queryValue === "jeepney" && !jeepPageOpen)))}
           class:mobile-map-controls--above-sheet={sidePanelStore.mobileSheetSnap ===
             "peek"}
           class:mobile-map-controls--sheet-open={sidePanelStore.mobileSheetSnap ===
@@ -603,6 +620,15 @@
               mapToolsStore.show(
                 mapToolsStore.page === "camera" ? "tools" : "layers",
               )}
+          >
+            <DesignIcon name="back" size={22} />
+          </button>
+        {:else if jeepPageOpen}
+          <button
+            type="button"
+            class="map-back"
+            aria-label="Back"
+            onclick={jeepBack}
           >
             <DesignIcon name="back" size={22} />
           </button>

@@ -271,6 +271,13 @@
     margin: -0.75rem;
   }
 
+  /* Tablets run the row to the screen's edge; nothing to pull back there. */
+  @media (min-width: 48rem) and (max-width: 63.99rem) {
+    .map-filter-chips__scroll {
+      margin-right: 0;
+    }
+  }
+
   .map-filter-chips__chip {
     scroll-snap-align: start;
   }

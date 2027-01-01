@@ -10,6 +10,7 @@
     adminAuthStore,
     directionsStore,
     editorChromeStore,
+    jeepneyStore,
     locationStore,
     mapEditStore,
     modalStore,
@@ -170,9 +171,15 @@
   const sheetOwnsClose = $derived(
     queryStore.ownsSheetHeader && !directionsStore.active,
   );
+  const jeepList = $derived(
+    queryStore.category === "browse" &&
+      queryStore.queryValue === "jeepney" &&
+      jeepneyStore.selectedRouteId === null,
+  );
   /** A filter's results card leaves the search and its chip in place. */
   const filterOn = $derived(
-    queryStore.category === "browse" && sidePanelStore.summary,
+    queryStore.category === "browse" &&
+      (sidePanelStore.summary || jeepList),
   );
   const web = new MediaQuery("min-width: 64rem");
   const landscape = new MediaQuery(LANDSCAPE_COMPACT_MEDIA);
@@ -213,16 +220,18 @@
     directionsStore.active && !directionsStore.navigating,
   );
 
+  let directionsDraft = $state("");
   const showSearchDropdown = $derived(
     chrome.showSearchSuggestions &&
       searchFocused &&
       // Beside the From / To card, the choices below answer an empty field.
-      !(directionsSearchActive && !mobile.current && draftInput.trim() === ""),
+      !(directionsSearchActive && !mobile.current && directionsDraft.trim() === ""),
   );
 
 
   /** Typing in the From / To fields drives the same place search. */
   function handleDirectionsSearchInput(value: string) {
+    directionsDraft = value;
     if (queryStore.type === "result" || queryStore.category !== null) {
       queryStore.exitResultMode();
     }
@@ -361,7 +370,7 @@
             </div>
           </div>
 
-          {#if !mobile.current && !searchFocused && !directionsSearchActive && !(sheetOwnsClose && queryStore.category !== "browse")}
+          {#if !mobile.current && !searchFocused && !directionsSearchActive && !(sheetOwnsClose && (queryStore.category !== "browse" || queryStore.queryValue === "jeepney"))}
             <MapFilterChips />
           {/if}
 
@@ -391,7 +400,7 @@
         {/if}
       </div>
 
-      {#if mobile.current && !searchFocused && !directionsSearchActive && (!sheetOwnsClose || filterOn)}
+      {#if mobile.current && !searchFocused && !directionsSearchActive && (!sheetOwnsClose || (filterOn && !jeepList))}
         <div class="map-search-chrome__mobile-chips">
           <MapFilterChips />
         </div>

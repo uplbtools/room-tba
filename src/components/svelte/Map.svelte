@@ -82,7 +82,6 @@
   import { isStudentOrganization } from "@constants/org-categories";
   import { isFoodPlaceCategory, isLandmarkPlaceCategory } from "@constants/place-categories";
   import {
-    ROUTE_LINE_CODES,
     resolveRouteGeometry,
     type JeepneyRoute,
     type JeepneyStop,
@@ -186,8 +185,15 @@
     type LabelRect,
   } from "@lib/map-label-declutter";
   import { spreadOverlappingPins } from "@lib/map-pin-spread";
-  import { darkenForWhiteText } from "@lib/color-contrast";
-  import { isLoopRoute, transitStopNoun } from "@lib/transit-route-kind";
+  import {
+    isLoopRoute,
+    transitRouteKind,
+    transitStopNoun,
+  } from "@lib/transit-route-kind";
+  import { boardableStops, routeDisplay } from "@lib/transit-display";
+  import { PINNED_TABS } from "@lib/map-filters";
+  import { OUT_OF_TOWN_ROUTES } from "@constants/transit-display";
+  import { distanceMeters } from "@lib/campus-route";
   import type {
     EditableCoords,
     EditableEntityType,
@@ -486,12 +492,13 @@
   const JEEPNEY_ARROW_SOURCE_ID = "jeepney-route-arrows";
   const JEEPNEY_ARROW_LAYER_ID = "jeepney-route-arrows";
   const JEEPNEY_ARROW_IMAGE_ID = "jeepney-route-arrow";
-  const JEEPNEY_CODE_LAYER_ID = "jeepney-route-code";
+  const JEEP_NETWORK_SOURCE_ID = "jeep-network";
+  const JEEP_NETWORK_STOPS_ID = "jeep-network-stops";
   const USER_LOCATION_ACCURACY_SOURCE_ID = "user-location-accuracy";
   const USER_LOCATION_ACCURACY_FILL_ID = "user-location-accuracy-fill";
   const USER_LOCATION_ACCURACY_LINE_ID = "user-location-accuracy-line";
-  const JEEPNEY_ROUTE_WIDTH = 5;
-  const JEEPNEY_ROUTE_CASING_WIDTH = 8;
+  const JEEPNEY_ROUTE_WIDTH = 7;
+  const JEEPNEY_ROUTE_CASING_WIDTH = 11;
   const jeepneyRouteGeometryCache = new Map<string, ResolvedRouteGeometry>();
   const EVENT_ROUTE_SOURCE_ID = "event-route-line";
   const EVENT_ROUTE_LAYER_ID = "event-route-line";
@@ -589,7 +596,7 @@
         source: JEEPNEY_ROUTE_SOURCE_ID,
         layout: { "line-cap": "round", "line-join": "round" },
         paint: {
-          "line-color": "#ffffff",
+          "line-color": THEME_TOKENS[getResolvedTheme()]["pin-ring"],
           "line-width": JEEPNEY_ROUTE_CASING_WIDTH,
           "line-opacity": 0.95,
         },
@@ -628,48 +635,17 @@
         source: JEEPNEY_ARROW_SOURCE_ID,
         layout: {
           "icon-image": JEEPNEY_ARROW_IMAGE_ID,
-          "icon-size": 0.55,
+          "icon-size": 0.28,
           "icon-rotate": ["get", "bearing"],
           "icon-rotation-alignment": "map",
           "icon-allow-overlap": true,
           "icon-ignore-placement": true,
         },
-        paint: {
-          "icon-color": color,
-          "icon-halo-color": "#ffffff",
-          "icon-halo-width": 2,
-        },
+        // Small and white, riding inside the line.
+        paint: { "icon-color": "#ffffff" },
       });
     }
-    map.setPaintProperty(JEEPNEY_ARROW_LAYER_ID, "icon-color", color);
     map.setPaintProperty(JEEPNEY_ARROW_LAYER_ID, "icon-opacity", opacity);
-
-    // The stop-sign code (KN, FR, LOOP) along the line, like the printable map.
-    if (!map.getLayer(JEEPNEY_CODE_LAYER_ID)) {
-      map.addLayer({
-        id: JEEPNEY_CODE_LAYER_ID,
-        type: "symbol",
-        source: JEEPNEY_ROUTE_SOURCE_ID,
-        layout: {
-          "symbol-placement": "line",
-          "symbol-spacing": 360,
-          "text-field": ["get", "code"],
-          "text-font": ["Noto Sans Regular"],
-          "text-size": 12,
-          "text-letter-spacing": 0.08,
-        },
-        paint: {
-          "text-color": "#ffffff",
-          "text-halo-color": color,
-          "text-halo-width": 3,
-        },
-      });
-    }
-    map.setPaintProperty(
-      JEEPNEY_CODE_LAYER_ID,
-      "text-halo-color",
-      darkenForWhiteText(color),
-    );
 
     // Layers outlive a single route, so provenance styling is applied on every
     // draw, not only when the layer is first created.
@@ -705,9 +681,6 @@
   }
 
   function clearJeepneyRouteLayers(map: mapGl.MapLibreMap) {
-    if (map.getLayer(JEEPNEY_CODE_LAYER_ID)) {
-      map.removeLayer(JEEPNEY_CODE_LAYER_ID);
-    }
     if (map.getLayer(JEEPNEY_ARROW_LAYER_ID)) {
       map.removeLayer(JEEPNEY_ARROW_LAYER_ID);
     }
@@ -1149,14 +1122,22 @@
   }
 
   /** Padding that keeps a fitted area clear of the search bar, chips and sheet. */
-  function visibleMapPadding(map: mapGl.MapLibreMap): mapGl.PaddingOptions {
-    return paddingForFit(
-      map,
-      measureVisibleMapPadding(map, {
-        mobile: md.current,
-        leftPanelWidth: sidePanelStore.collapsed ? 0 : SIDEPANEL_WIDTH,
-      }),
-    );
+  function visibleMapPadding(
+    map: mapGl.MapLibreMap,
+    { tallPins = false } = {},
+  ): mapGl.PaddingOptions {
+    const pad = measureVisibleMapPadding(map, {
+      mobile: md.current,
+      leftPanelWidth: sidePanelStore.collapsed ? 0 : SIDEPANEL_WIDTH,
+    });
+    // Chosen pins stand over their spot, with a name as wide under it.
+    if (tallPins) {
+      pad.top += 48;
+      pad.bottom += 32;
+      pad.left += 32;
+      pad.right += 32;
+    }
+    return paddingForFit(map, pad);
   }
 
   function getEventMapLocations(event: EventData) {
@@ -1516,7 +1497,11 @@
   // dorms first; the smaller POI names wait until a little closer in.
   const LABEL_MIN_ZOOM = 15.5;
   const POI_LABEL_MIN_ZOOM = 16.5;
-  const poiPinsVisible = $derived(zoomLevel >= POI_MIN_ZOOM);
+  const poiPinsVisible = $derived(
+    zoomLevel >= POI_MIN_ZOOM ||
+      // Asked for by name, so shown from any height.
+      (browseTab !== null && PINNED_TABS.has(browseTab)),
+  );
   // Offices and student orgs are ~110 pins stacked on a few dozen buildings.
   // On a phone at the default campus zoom they buried every building pin, so
   // the unfiltered map adds them a little closer in. The Units and offices /
@@ -1652,7 +1637,10 @@
   // Stacked pins hide the ones behind them, so move them apart on screen
   // before the labels are placed.
   function spreadStackedPins(root: HTMLElement) {
-    const els = [...root.querySelectorAll<HTMLElement>(".map-entity-pin")];
+    // Stops stay on their line.
+    const els = [
+      ...root.querySelectorAll<HTMLElement>(".map-entity-pin:not(.stop)"),
+    ];
     for (const el of els) el.style.removeProperty("translate");
     const visible = els.filter((el) => el.getBoundingClientRect().width > 0);
     const offsets = spreadOverlappingPins(
@@ -1743,6 +1731,9 @@
       queryStore.inputValue,
       queryStore.category,
       sidePanelStore.mobileSheetTop,
+      activeRouteStops,
+      jeepneyStore.nearStops,
+      jeepneyStore.listTab,
     ];
     scheduleLabelDeclutter();
     // The sheet slides for 320ms to its stop; labels under its final edge
@@ -3296,6 +3287,226 @@
     }
   });
 
+  // Every campus route at once, each in its own color and dash, while choosing
+  // one and around an open stop. An open route has the map to itself.
+  const showJeepNetwork = $derived(
+    jeepneyStore.layerActive &&
+      (jeepneyStore.selectedRouteId === null ||
+        jeepneyStore.selectedStopIndex !== null),
+  );
+  const campusRoutes = $derived(
+    transitStore.routes.filter((route) => transitRouteKind(route) === "campus"),
+  );
+  // Lengths are in line widths; the round caps add one more.
+  const JEEP_DASHES = {
+    solid: null,
+    dashed: [3, 2.25],
+    dotted: [0, 2.1],
+    "dash-dot": [4, 2, 0, 2],
+  };
+
+  function jeepNetworkLayerIds(map: mapGl.MapLibreMap) {
+    return map
+      .getStyle()
+      .layers.map((layer) => layer.id)
+      .filter((id) => id.startsWith(JEEP_NETWORK_SOURCE_ID));
+  }
+
+  function clearJeepNetwork(map: mapGl.MapLibreMap) {
+    for (const id of jeepNetworkLayerIds(map)) map.removeLayer(id);
+    if (map.getSource(JEEP_NETWORK_SOURCE_ID)) {
+      map.removeSource(JEEP_NETWORK_SOURCE_ID);
+    }
+  }
+
+  function drawJeepNetwork(
+    map: mapGl.MapLibreMap,
+    routes: JeepneyRoute[],
+    openId: string | null,
+  ) {
+    clearJeepNetwork(map);
+    const drawn = routes.filter((route) => route.id !== openId);
+    map.addSource(JEEP_NETWORK_SOURCE_ID, {
+      type: "geojson",
+      data: {
+        type: "FeatureCollection",
+        features: drawn.flatMap((route): GeoJSON.Feature[] => {
+          const { line } = routeGeometry(route);
+          const properties = {
+            routeId: route.id,
+            color: routeDisplay(route).color,
+          };
+          return [
+            ...(line
+              ? [{ type: "Feature" as const, geometry: line, properties }]
+              : []),
+            ...boardableStops(route).map((stop, stopIndex) => ({
+              type: "Feature" as const,
+              geometry: {
+                type: "Point" as const,
+                coordinates: [stop.lon, stop.lat],
+              },
+              properties: { ...properties, stopIndex },
+            })),
+          ];
+        }),
+      },
+    });
+    const ring = THEME_TOKENS[getResolvedTheme()]["pin-ring"];
+    // Under the open route, which was drawn first.
+    const before = map.getLayer(JEEPNEY_ROUTE_LAYER_CASING_ID)
+      ? JEEPNEY_ROUTE_LAYER_CASING_ID
+      : undefined;
+    for (const casing of [true, false]) {
+      for (const route of drawn) {
+        const dash = JEEP_DASHES[routeDisplay(route).line];
+        map.addLayer(
+          {
+            id: `${JEEP_NETWORK_SOURCE_ID}-${route.id}${casing ? "-casing" : ""}`,
+            type: "line",
+            source: JEEP_NETWORK_SOURCE_ID,
+            filter: [
+              "all",
+              ["==", ["geometry-type"], "LineString"],
+              ["==", ["get", "routeId"], route.id],
+            ],
+            layout: { "line-cap": "round", "line-join": "round" },
+            paint: {
+              "line-color": casing ? ring : ["get", "color"],
+              "line-width": casing ? 8 : 4,
+              ...(dash && !casing ? { "line-dasharray": dash } : {}),
+            },
+          },
+          before,
+        );
+      }
+    }
+    map.addLayer(
+      {
+        id: JEEP_NETWORK_STOPS_ID,
+        type: "circle",
+        source: JEEP_NETWORK_SOURCE_ID,
+        filter: ["==", ["geometry-type"], "Point"],
+        minzoom: 15,
+        paint: {
+          "circle-radius": 4.5,
+          "circle-color": "#ffffff",
+          "circle-stroke-color": ["get", "color"],
+          "circle-stroke-width": 2.5,
+        },
+      },
+      before,
+    );
+  }
+
+  $effect(() => {
+    const map = mapStore.mapInstance;
+    const routes = campusRoutes;
+    const openId = jeepneyStore.selectedRouteId;
+    if (!map) return;
+    if (!showJeepNetwork) {
+      // Clear now, never queued: see the note on the route line below.
+      try {
+        clearJeepNetwork(map);
+      } catch {
+        // Style not ready yet, so nothing was drawn.
+      }
+      return;
+    }
+    const tryDraw = () => {
+      try {
+        drawJeepNetwork(map, routes, openId);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    if (tryDraw()) return;
+    const onStyleData = () => {
+      if (tryDraw()) map.off("styledata", onStyleData);
+    };
+    map.on("styledata", onStyleData);
+    return () => {
+      map.off("styledata", onStyleData);
+    };
+  });
+
+  // A tap on any ring opens that stop.
+  $effect(() => {
+    const map = mapStore.mapInstance;
+    if (!map || !showJeepNetwork) return;
+    const open = (event: mapGl.MapLayerMouseEvent) => {
+      const { routeId, stopIndex } = event.features?.[0]?.properties ?? {};
+      if (typeof routeId !== "string" || typeof stopIndex !== "number") return;
+      if (directionsStore.active || measureRouteStore.active) return;
+      jeepneyStore.openRouteOnMap(routeId);
+      jeepneyStore.openStop(stopIndex);
+    };
+    map.on("click", JEEP_NETWORK_STOPS_ID, open);
+    return () => {
+      map.off("click", JEEP_NETWORK_STOPS_ID, open);
+    };
+  });
+
+  // Each tab of the list frames what it lists.
+  $effect(() => {
+    const map = mapStore.mapInstance;
+    const tab = jeepneyStore.listTab;
+    if (
+      !map ||
+      queryStore.category !== "browse" ||
+      queryStore.queryValue !== "jeepney" ||
+      jeepneyStore.selectedRouteId !== null
+    ) {
+      return;
+    }
+    const stops =
+      tab === "near"
+        ? nearJeepStops.map(({ stop }) => stop)
+        : tab === "away"
+          ? awayJeepStops
+          : untrack(() => campusRoutes).flatMap((route) => route.stops);
+    const you = tab === "near" ? locationStore.coords : null;
+    const bounds = pointsBounds([
+      ...stops.map((stop): [number, number] => [stop.lon, stop.lat]),
+      ...(you ? [[you[0], you[1]] as [number, number]] : []),
+    ]);
+    if (!bounds || stops.length === 0) return;
+    const frame = requestAnimationFrame(() =>
+      requestAnimationFrame(() =>
+        map.fitBounds(bounds, {
+          padding: visibleMapPadding(map, { tallPins: tab !== "campus" }),
+          maxZoom: 16.5,
+          duration: 900,
+        }),
+      ),
+    );
+    return () => cancelAnimationFrame(frame);
+  });
+
+  const nearJeepStops = $derived(
+    jeepneyStore.nearStops.flatMap(({ routeId, stopIndex }) => {
+      const route = transitStore.displayRoute(routeId);
+      const stop = route?.stops[stopIndex];
+      return route && stop ? [{ route, stop, stopIndex }] : [];
+    }),
+  );
+  /** Where rides out of town start, each place once. */
+  const awayJeepStops = $derived(
+    OUT_OF_TOWN_ROUTES.flatMap(
+      ({ id }) => transitStore.getRoute(id)?.stops[0] ?? [],
+    ).filter(
+      (stop, i, all) =>
+        all.findIndex((other) => distanceMeters(other, stop) < 120) === i,
+    ),
+  );
+  const listingJeeps = $derived(
+    jeepneyStore.layerActive &&
+      jeepneyStore.selectedRouteId === null &&
+      queryStore.category === "browse" &&
+      queryStore.queryValue === "jeepney",
+  );
+
   $effect(() => {
     const selectedId = jeepneyStore.selectedRouteId;
     const map = mapStore.mapInstance;
@@ -3321,7 +3532,7 @@
 
     activeRouteId = route.id;
     activeRouteStops = route.stops;
-    activeRouteColor = route.color;
+    activeRouteColor = routeDisplay(route).color;
     activeRouteIsLoop = isLoopRoute(route);
     activeRouteStopNoun = transitStopNoun(route);
 
@@ -3337,10 +3548,8 @@
     const { line: listedLine, source: geometrySource } = routeGeometry(listed);
     const reversed = transitStore.isReversed(route.id);
     const line = reversed ? reverseLine(listedLine) : listedLine;
-    const codes = ROUTE_LINE_CODES[route.id] ?? [];
-    const code = (reversed ? codes[1] : undefined) ?? codes[0] ?? "";
     const draw = () => {
-      ensureJeepneyRouteLayers(map, route.color, geometrySource);
+      ensureJeepneyRouteLayers(map, activeRouteColor, geometrySource);
       const source = map.getSource(JEEPNEY_ROUTE_SOURCE_ID) as
         | mapGl.GeoJSONSource
         | undefined;
@@ -3351,7 +3560,7 @@
               {
                 type: "Feature",
                 geometry: line,
-                properties: { routeId: route.id, geometrySource, code },
+                properties: { routeId: route.id, geometrySource },
               },
             ]
           : [],
@@ -4016,20 +4225,13 @@
         .map((building): [number, number] => [building.lon, building.lat]),
     );
     if (!bounds) return;
-    const frame = requestAnimationFrame(() => {
-      const { top, bottom, left, right } = visibleMapPadding(map);
+    const frame = requestAnimationFrame(() =>
       map.fitBounds(bounds, {
-        // Room for the tall pins and the names under them.
-        padding: {
-          top: top + 56,
-          bottom: bottom + 32,
-          left: left + 32,
-          right: right + 32,
-        },
+        padding: visibleMapPadding(map, { tallPins: true }),
         maxZoom: 17,
         duration: 900,
-      });
-    });
+      }),
+    );
     return () => cancelAnimationFrame(frame);
   });
 
@@ -4568,6 +4770,37 @@
             {/if}
           {/each}
         {/if}
+        {#if listingJeeps && jeepneyStore.listTab !== "campus"}
+          {@const pins =
+            jeepneyStore.listTab === "near"
+              ? nearJeepStops.map(({ route, stop, stopIndex }) => ({
+                  stop,
+                  color: routeDisplay(route).color,
+                  open: () => {
+                    jeepneyStore.openRouteOnMap(route.id);
+                    jeepneyStore.openStop(stopIndex);
+                  },
+                }))
+              : awayJeepStops.map((stop) => ({
+                  stop,
+                  color: "var(--theme-pin-place)",
+                  open: undefined,
+                }))}
+          {#each pins as pin (`${pin.color}:${pin.stop.lat},${pin.stop.lon}`)}
+            <Marker lngLat={[pin.stop.lon, pin.stop.lat]}>
+              <MapEntityPin
+                tone="stop"
+                active
+                balloon="medium"
+                label={pin.stop.name}
+                color={pin.color}
+                onclick={pin.open}
+              >
+                <PinGlyph name="jeep" size={17} />
+              </MapEntityPin>
+            </Marker>
+          {/each}
+        {/if}
         {#if activeRouteId}
           {#each activeRouteStops as stop, i (`${activeRouteId}-${i}-${stop.name}`)}
             {@const loopEnd = activeRouteIsLoop ? activeRouteStops.length - 1 : -1}
@@ -4578,27 +4811,36 @@
               jeepneyStore.selectedStopIndex === i ||
               (i === 0 && jeepneyStore.selectedStopIndex === loopEnd)}
             {#if i !== loopEnd}
+            {@const boardHere =
+              jeepneyStore.selectedStopIndex === null &&
+              jeepneyStore.nearStops[0]?.routeId === activeRouteId &&
+              jeepneyStore.nearStops[0]?.stopIndex === i}
             <Marker lngLat={[stop.lon, stop.lat]}>
-              <button
-                type="button"
+              <!-- svelte-ignore a11y_no_static_element_interactions -->
+              <div
                 class="jeepney-stop-pin"
-                class:jeepney-stop-pin--hovered={isHovered}
                 class:jeepney-stop-pin--selected={isSelected}
-                style:--stop-color={darkenForWhiteText(activeRouteColor)}
-                aria-label={`${activeRouteStopNoun} ${i + 1}: ${stop.name}`}
-                aria-pressed={isSelected}
-                onclick={(event) => {
-                  event.stopPropagation();
-                  jeepneyStore.openStop(i);
-                }}
                 onmouseenter={() => jeepneyStore.setHoveredStop(i)}
                 onmouseleave={() => jeepneyStore.setHoveredStop(null)}
-                onfocus={() => jeepneyStore.setHoveredStop(i)}
-                onblur={() => jeepneyStore.setHoveredStop(null)}
               >
-                <span class="stop-index" aria-hidden="true">{i + 1}</span>
-                <span class="stop-label" transition:fade>{stop.name}</span>
-              </button>
+                <MapEntityPin
+                  tone="stop"
+                  label={stop.name}
+                  ariaLabel={`${activeRouteStopNoun} ${i + 1}: ${stop.name}`}
+                  color={activeRouteColor}
+                  active={isSelected || boardHere}
+                  balloon={isSelected ? "chosen" : "medium"}
+                  hovered={isHovered}
+                  labelVisible={isHovered ||
+                    jeepneyStore.selectedStopIndex === null}
+                  onclick={(event) => {
+                    event.stopPropagation();
+                    jeepneyStore.openStop(i);
+                  }}
+                >
+                  <PinGlyph name="jeep" size={17} />
+                </MapEntityPin>
+              </div>
             </Marker>
             {/if}
           {/each}
@@ -5778,89 +6020,4 @@
     }
   }
 
-  .jeepney-stop-pin {
-    --stop-color: #dc2626;
-    all: unset;
-    box-sizing: border-box;
-    width: 1.4rem;
-    height: 1.4rem;
-    border-radius: 50%;
-    background-color: var(--stop-color);
-    border: 2px solid white;
-    color: white;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.75rem;
-    font-weight: 700;
-    line-height: 1;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
-    cursor: pointer;
-    position: relative;
-    z-index: 50;
-    touch-action: manipulation;
-    transition:
-      transform 0.15s ease,
-      box-shadow 0.15s ease;
-  }
-
-  .jeepney-stop-pin:hover,
-  .jeepney-stop-pin--hovered,
-  .jeepney-stop-pin--selected,
-  .jeepney-stop-pin:focus-visible {
-    transform: scale(1.12);
-    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
-  }
-
-  .jeepney-stop-pin--selected {
-    z-index: 52;
-    outline: 2px solid white;
-    outline-offset: 2px;
-  }
-
-  .jeepney-stop-pin:focus-visible {
-    outline: 2px solid var(--theme-accent-text, hsl(5, 53%, 32%));
-    outline-offset: 2px;
-  }
-
-  /* 44px touch target around the 22px pin; the pin itself stays small so
-     close stops still read as separate dots. */
-  .jeepney-stop-pin::before {
-    content: "";
-    position: absolute;
-    inset: -0.6875rem;
-    border-radius: 50%;
-  }
-
-  .jeepney-stop-pin .stop-index {
-    pointer-events: none;
-  }
-
-  .jeepney-stop-pin .stop-label {
-    position: absolute;
-    bottom: calc(100% + 0.4rem);
-    left: 50%;
-    translate: -50% 0;
-    background-color: var(--theme-surface, white);
-    color: var(--theme-text, hsl(0, 0%, 15%));
-    border-radius: 0.5rem;
-    padding: 0.25rem 0.5rem;
-    font-size: 0.75rem;
-    font-weight: 600;
-    white-space: nowrap;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
-    opacity: 0;
-    transition: opacity 0.15s;
-    pointer-events: none;
-    max-width: min(14rem, calc(100vw - 2rem));
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .jeepney-stop-pin:hover .stop-label,
-  .jeepney-stop-pin--hovered .stop-label,
-  .jeepney-stop-pin--selected .stop-label,
-  .jeepney-stop-pin:focus-visible .stop-label {
-    opacity: 1;
-  }
 </style>

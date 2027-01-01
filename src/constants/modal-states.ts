@@ -10,7 +10,6 @@ export const modalOptions = [
   "review",
   "student-orgs",
   "settings",
-  "jeepney-route",
   "editor-tools",
   "privacy",
   "offline-maps",

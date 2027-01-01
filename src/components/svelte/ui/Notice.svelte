@@ -4,7 +4,7 @@
   /** A short fact that matters right now, on a soft ground. */
   type Props = {
     icon: string;
-    title: string;
+    title?: string;
     detail?: string;
     /** Something to act on, not just to know. */
     warn?: boolean;
@@ -15,7 +15,7 @@
 
 <div role="status" class:warn>
   <DesignIcon name={icon} />
-  <p><strong>{title}</strong>{detail}</p>
+  <p>{#if title}<strong>{title}</strong>{/if}{detail}</p>
 </div>
 
 <style>

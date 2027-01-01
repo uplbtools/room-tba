@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import JeepneyStopPanel from "./JeepneyStopPanel.svelte";
+import StopPage from "./StopPage.svelte";
 import { jeepneyStore, transitStore } from "@lib/store.svelte";
 import { JEEPNEY_ROUTES } from "@constants/jeepney-routes";
 import { transitStopKey } from "@lib/transit-reports";
@@ -24,28 +24,33 @@ afterEach(() => {
   jeepneyStore.clearRoute();
 });
 
-describe("JeepneyStopPanel", () => {
+describe("StopPage", () => {
   test("lists every route serving the stop, with its direction", () => {
     jeepneyStore.openRouteOnMap("kaliwa-kanan");
     jeepneyStore.openStop(libraryIndex);
     mountAtWidth(320);
-    const { container } = render(JeepneyStopPanel);
+    const { container } = render(StopPage);
 
-    const current = screen.getByRole("link", { name: /Kaliwa \/ Kanan/ });
-    expect(current).toHaveAttribute("aria-current", "page");
-    expect(current).toHaveTextContent("Kanan / Kaliwa");
-    const loop = screen.getByRole("link", { name: /SNODLOB/ });
-    expect(loop).toHaveAttribute("href", "/transit/snodlob/");
-    expect(loop).toHaveTextContent("One-way loop");
+    // A Kaliwa and a Kanan jeep are different jeeps.
+    expect(
+      screen
+        .getAllByRole("link")
+        .slice(0, 3)
+        .map((a) => a.textContent?.trim()),
+    ).toEqual(["Kanan", "Kaliwa", "UPLB Loop"]);
+    expect(screen.getByRole("link", { name: "UPLB Loop" })).toHaveAttribute(
+      "href",
+      "/transit/snodlob/",
+    );
     expectNoHorizontalOverflow(container);
   });
 
-  test("a route chip opens that route", async () => {
+  test("a route name opens that route", async () => {
     jeepneyStore.openRouteOnMap("kaliwa-kanan");
     jeepneyStore.openStop(libraryIndex);
-    render(JeepneyStopPanel);
+    render(StopPage);
 
-    screen.getByRole("link", { name: /SNODLOB/ }).click();
+    screen.getByRole("link", { name: "UPLB Loop" }).click();
     await tick();
     expect(jeepneyStore.selectedRouteId).toBe("snodlob");
     expect(jeepneyStore.selectedStopIndex).toBeNull();
@@ -55,16 +60,16 @@ describe("JeepneyStopPanel", () => {
     transitStore.setReversed("kaliwa-kanan", true);
     jeepneyStore.openRouteOnMap("kaliwa-kanan");
     jeepneyStore.openStop(1);
-    render(JeepneyStopPanel);
+    render(StopPage);
 
     expect(
       screen.getByRole("heading", { name: "Carabao Park / Landbank" }),
     ).toBeVisible();
-    expect(screen.getByText(/Stop 2 of 19 on the loop, Kaliwa/)).toBeVisible();
+    expect(screen.getByText(/^Kaliwa, stop 2 of 19/)).toBeVisible();
   });
 });
 
-describe("JeepneyStopPanel jeep reports", () => {
+describe("StopPage jeep reports", () => {
   const MIN = 60_000;
   // Thursday 8 October 2026, 10:03 AM in Los Baños (UTC+8).
   const NOW = Date.UTC(2026, 9, 8, 2, 3);
@@ -112,7 +117,7 @@ describe("JeepneyStopPanel jeep reports", () => {
   function openLibrary() {
     jeepneyStore.openRouteOnMap("kaliwa-kanan");
     jeepneyStore.openStop(libraryIndex);
-    return render(JeepneyStopPanel);
+    return render(StopPage);
   }
 
   beforeEach(() => {
@@ -140,7 +145,7 @@ describe("JeepneyStopPanel jeep reports", () => {
       }),
     ).toBeVisible();
     expect(
-      screen.getByRole("button", { name: /^Jeep is here: .*SNODLOB/ }),
+      screen.getByRole("button", { name: "Jeep is here: UPLB Loop" }),
     ).toBeVisible();
     await vi.waitFor(() =>
       expect(screen.getAllByText("No recent reports")).toHaveLength(3),
@@ -160,9 +165,8 @@ describe("JeepneyStopPanel jeep reports", () => {
     openLibrary();
 
     expect(
-      await screen.findByText("Last jeep reported 4 min ago"),
+      await screen.findByText(/Seen 4 min ago\s+About every 8 min/),
     ).toBeVisible();
-    expect(screen.getByText("About every 8 min lately")).toBeVisible();
     // The Kaliwa direction and SNODLOB had no reports of their own.
     expect(screen.getAllByText("No recent reports")).toHaveLength(2);
   });
@@ -191,8 +195,12 @@ describe("JeepneyStopPanel jeep reports", () => {
     expect(
       await screen.findByText("Thanks, we got your report."),
     ).toBeVisible();
-    expect(button).toBeDisabled();
-    expect(button).toHaveTextContent("Reported");
+    // One tap first; only then the follow-up, in the same place.
+    expect(
+      screen.getByRole("button", {
+        name: "It was full: Kaliwa / Kanan (Kaliwa)",
+      }),
+    ).toBeVisible();
     const post = fetchMock.mock.calls.find(
       ([, init]) => init?.method === "POST",
     );
@@ -220,7 +228,7 @@ describe("JeepneyStopPanel jeep reports", () => {
     openLibrary();
 
     (
-      await screen.findByRole("button", { name: /^It was full: .*SNODLOB/ })
+      await screen.findByRole("button", { name: "Jeep is here: UPLB Loop" })
     ).click();
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "You just reported this jeep",
@@ -260,7 +268,7 @@ describe("JeepneyStopPanel jeep reports", () => {
     openLibrary();
 
     expect(
-      await screen.findByText("Busy since many jeeps reported full"),
+      await screen.findByText("Busy, many jeeps reported full"),
     ).toBeVisible();
     expect(screen.getByText(CROWDING_REPORTS_NOTE)).toBeVisible();
   });
