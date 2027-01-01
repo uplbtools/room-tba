@@ -1,11 +1,18 @@
 <script lang="ts">
   import { getAppData } from "@lib/context";
+  import type { BuildingData, DormData } from "@lib/types";
   import DesignIcon from "@ui/DesignIcon.svelte";
   import Row from "@ui/ui/Row.svelte";
 
   /** Find a building or dorm by name, to start from or to measure to. */
   type Props = {
-    onpick: (place: { lat: number; lng: number; label: string }) => void;
+    onpick: (place: {
+      lat: number;
+      lng: number;
+      label: string;
+      category: "building" | "dorm";
+      row: BuildingData | DormData;
+    }) => void;
     /** List every place before anything is typed. */
     all?: boolean;
   };
@@ -20,10 +27,10 @@
     return [
       ...(buildings ?? []).map((row) => ({
         name: row.buildingName,
-        icon: "building",
+        icon: "building" as const,
         row,
       })),
-      ...(dorms ?? []).map((row) => ({ name: row.dormName, icon: "dorm", row })),
+      ...(dorms ?? []).map((row) => ({ name: row.dormName, icon: "dorm" as const, row })),
     ]
       .filter(({ row }) => row.lat !== null && row.lon !== null)
       .sort((a, b) => a.name.localeCompare(b.name));
@@ -56,6 +63,8 @@
             lat: place.row.lat,
             lng: place.row.lon,
             label: place.name,
+            category: place.icon,
+            row: place.row,
           })}
       >
         {#snippet icon()}<DesignIcon name={place.icon} size={22} />{/snippet}
@@ -69,6 +78,7 @@
 <style>
   label {
     display: flex;
+    flex: none;
     align-items: center;
     gap: 0.5rem;
     height: 2.875rem;

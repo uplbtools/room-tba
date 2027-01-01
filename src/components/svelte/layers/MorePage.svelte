@@ -2,7 +2,7 @@
   import { getAppData } from "@lib/context";
   import { directoryCounts } from "@lib/directory-counts";
   import { MAP_FILTERS, MORE_FILTERS, openMapFilter } from "@lib/map-filters";
-  import { editorChromeStore, mapToolsStore } from "@lib/store.svelte";
+  import { mapToolsStore } from "@lib/store.svelte";
   import DesignIcon from "@ui/DesignIcon.svelte";
   import Button from "@ui/ui/Button.svelte";
 
@@ -51,10 +51,7 @@
 </ul>
 <Button
   kind="secondary"
-  onclick={() => {
-    mapToolsStore.close();
-    editorChromeStore.openAdditionModal();
-  }}
+  onclick={() => mapToolsStore.show("contribute")}
 >
   {#snippet icon()}<DesignIcon name="edit" />{/snippet}
   Help improve the map

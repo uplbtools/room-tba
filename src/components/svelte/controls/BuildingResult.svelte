@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { suggest } from "@lib/suggest";
+  import { contributeStore } from "@lib/store.svelte";
   import EntityActionScroll from "./EntityActionScroll.svelte";
   import PlaceSheetTabs from "./PlaceSheetTabs.svelte";
   import EntitySkeleton from "@ui/EntitySkeleton.svelte";
@@ -260,6 +262,21 @@
   );
 
   let editing = $state(false);
+  $effect(() => {
+    if (building && contributeStore.takeFix()) editing = true;
+  });
+  const suggestPhoto = () => suggestFor("photo");
+  function suggestFor(kind: "photo" | "comfort") {
+    if (!building) return;
+    suggest({
+      kind,
+      entityType: "building",
+      id: building.id,
+      version: building.version,
+      name: building.buildingName,
+      imageUrl: building.imageUrl,
+    });
+  }
   let draftBuildingId = $state<number | null>(null);
   let draftVersion = $state<number | null>(null);
   let nameDraft = $state("");
@@ -1013,12 +1030,10 @@
       {/if}
     {:else if activeTab === "photos"}
       {@render photos("grid")}
-      {#if adminAuthStore.isLoggedIn}
-        <Button kind="secondary" onclick={() => (editing = true)}>
-          {#snippet icon()}<DesignIcon name="plus" />{/snippet}
-          Suggest a photo
-        </Button>
-      {/if}
+      <Button kind="secondary" onclick={suggestPhoto}>
+        {#snippet icon()}<DesignIcon name="plus" />{/snippet}
+        Suggest a photo
+      </Button>
     {:else}
       <div data-sheet-peek-end>{@render photos("strip")}</div>
       <section aria-labelledby="building-how-to-find">
@@ -1062,7 +1077,23 @@
           </Button>
         </div>
       {/if}
-      {#if sanitizeCrFacilities(building.crFacilities).length > 0}
+      {#if sanitizeCrFacilities(building.crFacilities).length === 0}
+        <ul>
+          <Row title="Comfort rooms" detail="Nothing listed yet">
+            {#snippet icon()}<DesignIcon name="info" size={22} />{/snippet}
+            {#snippet trailing()}
+              <Button
+                kind="soft"
+                size="small"
+                aria-label="Add what’s in the comfort rooms"
+                onclick={() => suggestFor("comfort")}
+              >
+                Add
+              </Button>
+            {/snippet}
+          </Row>
+        </ul>
+      {:else}
         <section aria-label="Comfort rooms">
           <h3>Comfort rooms</h3>
           <ul class="facilities">
@@ -1148,7 +1179,7 @@
       lon={building.lon}
       panoId={building.streetViewPanoId}
       captured={building.streetViewCaptured}
-      onsuggest={adminAuthStore.isLoggedIn ? () => (editing = true) : undefined}
+      onsuggest={suggestPhoto}
     />
   {/if}
 {/snippet}

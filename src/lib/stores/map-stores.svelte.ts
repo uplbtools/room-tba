@@ -63,7 +63,13 @@ export type MapPanelPage =
   | "walking"
   | "measure"
   | "hotlines"
-  | "missing";
+  | "missing"
+  | "contribute"
+  | "fix"
+  | "photo-of"
+  | "suggest"
+  | "suggestions"
+  | "sent";
 
 export class MapToolsStore {
   open = $state(false);

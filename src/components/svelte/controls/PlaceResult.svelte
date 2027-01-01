@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { suggest } from "@lib/suggest";
   import DesignIcon from "@ui/DesignIcon.svelte";
   import Button from "@ui/ui/Button.svelte";
   import Row from "@ui/ui/Row.svelte";
@@ -235,6 +236,28 @@
         </p>
       {/if}
       <ul>
+        {#if !place.hours && ["food", "service"].includes(place.category)}
+          <Row title="Opening hours" detail="Not listed yet">
+            {#snippet icon()}<DesignIcon name="clock" size={22} />{/snippet}
+            {#snippet trailing()}
+              <Button
+                kind="soft"
+                size="small"
+                aria-label="Add opening hours"
+                onclick={() =>
+                  suggest({
+                    kind: "hours",
+                    entityType: "place",
+                    id: place.id,
+                    version: place.version,
+                    name: place.name,
+                  })}
+              >
+                Add
+              </Button>
+            {/snippet}
+          </Row>
+        {/if}
         {#if place.hours && place.hours.length > 60}
           <Row title={place.hours} detail="Hours">
             {#snippet icon()}<DesignIcon name="clock" size={22} />{/snippet}

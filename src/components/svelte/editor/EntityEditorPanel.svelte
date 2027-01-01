@@ -119,7 +119,7 @@
     <EntityEditorFormField
       label="Note to reviewer (optional)"
       inputId="{submitterNameId}-note"
-      hint="It goes to the editor who reviews this and is never shown on the map. Use it for context, sources, or anything that isn't part of the entry itself."
+      hint="Only editors see it. Say how you know, or anything that helps."
     >
       {#snippet control()}
         <textarea
@@ -136,8 +136,8 @@
   {#if !canPublish && onsubmit}
     <div class="entity-editor-form-actions">
       <EntityEditorSubmitButton
-        label="Submit suggestion"
-        savingLabel="Submitting…"
+        label="Send for review"
+        savingLabel="Sending…"
         saving={submitting}
         disabled={submitDisabled}
         onclick={onsubmit}

@@ -14,6 +14,8 @@ Source of truth for which map chrome is visible in each mode.
 | Measure route active (#848)   | yes             | yes          | yes          | closed default    | chip rows + App menu | hidden                | status bar | bottom band     |
 | Directions active             | From / To card | yes | yes | closed default | hidden while active | hidden | status bar | bottom band |
 
+Contributing (`contribute/`) lives in the map panel: `HelpPage` (ways to help, and what the map still lacks), `SuggestPage` (one question about one place, opened from that place with `suggest()`), `SentPage` and `SuggestionsPage`. Adding something new keeps its own panel (`EditorAdditionModal`), because it picks a spot on the map.
+
 A held finger drops a pin (`DroppedPinPanel`); a right-click opens a small menu that can. `LocationNotice` says when the location is still being found or only roughly right. The map panel also carries the hotlines (`HotlineList`, shared with the modal in You) and "We can’t find this place" for dead links.
 
 Jeepneys (`transit/`): `RouteList` (Near you, On campus, Out of town) draws every campus route at once, each with its own color and dash (`constants/transit-display.ts`). An open route (`RoutePage`) has the map to itself; an open stop (`StopPage`) brings the others back. On phones Back climbs stop, stops, route, list. Forestry boards at its terminals only, a different one each way.

@@ -141,7 +141,7 @@
     {
       icon: PencilLine,
       label: "Suggest",
-      supporting: "Spot something wrong or missing? Suggest an edit.",
+      supporting: "Spot something wrong or missing? Suggest a fix.",
     },
     {
       icon: ClipboardCheck,
@@ -253,7 +253,7 @@
           onclick={() => go(() => editorChromeStore.openAdditionModal())}
         >
           <PencilLine size={18} aria-hidden="true" />
-          Suggest an edit
+          Suggest a fix
         </button>
       </div>
     </SettingsSection>

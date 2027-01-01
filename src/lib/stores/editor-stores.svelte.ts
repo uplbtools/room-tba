@@ -1,17 +1,37 @@
 import { clearProposeEventDraft } from "../contributor-drafts.js";
+import type { ProposalCreateType } from "../proposals/client.js";
+import type { SuggestTarget } from "../quick-suggest.js";
 import type { DraftPinPreview } from "../editor/draft-pin-preview.js";
 import { deactivateMapModesExcept } from "./map-modes.js";
 import type { EventPlacementDraft, MapProposalTarget } from "./store-types.js";
 
 export class EditorChromeStore {
   additionModalOpen = $state(false);
+  /** What is being added, when it was already chosen ("Add your org"). */
+  additionKind: ProposalCreateType | null = $state(null);
 
-  openAdditionModal = () => {
+  openAdditionModal = (kind: ProposalCreateType | null = null) => {
+    this.additionKind = kind;
     this.additionModalOpen = true;
   };
 
   closeAdditionModal = () => {
     this.additionModalOpen = false;
+  };
+}
+
+/** "Help improve the map": what the contribute pages are about right now. */
+export class ContributeStore {
+  target: SuggestTarget | null = $state(null);
+  /** Pages lead back to the list they were opened from, if any. */
+  fromHub = $state(false);
+  /** Set by "Fix a place"; the place that opens next starts its form. */
+  fixNext = $state(false);
+
+  takeFix = () => {
+    const fix = this.fixNext;
+    this.fixNext = false;
+    return fix;
   };
 }
 

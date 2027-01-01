@@ -3,7 +3,9 @@
   import { MediaQuery } from "svelte/reactivity";
   import { isMap2DPitch } from "@constants/map-dimension";
   import { portal } from "@lib/portal";
+  import { openSavedPlace } from "@lib/saved-places.svelte";
   import {
+    contributeStore,
     jeepneyStore,
     mapStore,
     mapToolsStore,
@@ -24,11 +26,16 @@
   import Button from "@ui/ui/Button.svelte";
   import Card from "@ui/ui/Card.svelte";
   import PanelHeader from "@ui/ui/PanelHeader.svelte";
+  import HelpPage from "./contribute/HelpPage.svelte";
+  import SentPage from "./contribute/SentPage.svelte";
+  import SuggestionsPage from "./contribute/SuggestionsPage.svelte";
+  import SuggestPage from "./contribute/SuggestPage.svelte";
   import CameraPage from "./layers/CameraPage.svelte";
   import LayersPage from "./layers/LayersPage.svelte";
   import MeasurePage from "./layers/MeasurePage.svelte";
   import MorePage from "./layers/MorePage.svelte";
   import PinKeyPage from "./layers/PinKeyPage.svelte";
+  import PlacePicker from "./layers/PlacePicker.svelte";
   import ToolsPage from "./layers/ToolsPage.svelte";
   import WalkingPage from "./layers/WalkingPage.svelte";
 
@@ -74,6 +81,12 @@
     measure: "Measure a route",
     hotlines: "Emergency hotlines",
     missing: "We can’t find this place",
+    contribute: "Help improve the map",
+    fix: "Fix a place",
+    "photo-of": "Add a photo",
+    suggest: "Suggest a change",
+    suggestions: "My suggestions",
+    sent: "Thanks, we got it",
   };
   const detail = $derived(
     mapToolsStore.page === "camera"
@@ -82,11 +95,31 @@
         : "Or use two fingers on the map"
       : mapToolsStore.page === "hotlines"
         ? "These numbers work even when you’re offline"
-        : undefined,
+        : mapToolsStore.page === "contribute"
+          ? "No account needed. Most take a minute."
+          : mapToolsStore.page === "fix"
+            ? "Which one is wrong?"
+            : mapToolsStore.page === "photo-of"
+              ? "Of which place?"
+              : undefined,
   );
+  const BACK: Partial<Record<MapPanelPage, MapPanelPage>> = {
+    hotlines: "more",
+    contribute: "more",
+    fix: "contribute",
+    "photo-of": "contribute",
+  };
+  /** These change their title as they go. */
+  const OWN_HEADER = new Set<MapPanelPage>([
+    "walking",
+    "measure",
+    "suggest",
+    "suggestions",
+    "sent",
+  ]);
   /** Tools sit where the next class does, unless a place is open there. */
   const onLeft = $derived(
-    ["tools", "camera", "walking", "measure", "hotlines", "missing"].includes(mapToolsStore.page) &&
+    !["layers", "pins", "classes", "more"].includes(mapToolsStore.page) &&
       !sidePanelStore.active,
   );
 
@@ -169,14 +202,11 @@
     }}
   >
     <Card>
-      <!-- These two change their title as they go. -->
-      {#if page !== "walking" && page !== "measure" && (page !== "more" || phone.current)}
+      {#if !OWN_HEADER.has(page) && (page !== "more" || phone.current)}
         <PanelHeader
           title={titles[page]}
           {detail}
-          onback={page === "hotlines"
-            ? () => mapToolsStore.show("more")
-            : undefined}
+          onback={BACK[page] && (() => mapToolsStore.show(BACK[page] ?? "more"))}
           onclose={close}
         />
       {/if}
@@ -190,6 +220,42 @@
         <CameraPage {tilted} />
       {:else if page === "hotlines"}
         <HotlineList />
+      {:else if page === "contribute"}
+        <HelpPage />
+      {:else if page === "fix"}
+        <PlacePicker
+          all
+          onpick={(place) => {
+            close();
+            contributeStore.fixNext = true;
+            openSavedPlace({ category: place.category, value: place.label });
+          }}
+        />
+      {:else if page === "photo-of"}
+        <PlacePicker
+          all
+          onpick={({ category, row, label, lat, lng }) => {
+            contributeStore.target = {
+              kind: "photo",
+              entityType: category,
+              id: row.id,
+              version: row.version,
+              name: label,
+              imageUrl: row.imageUrl,
+              at: { lat, lng },
+            };
+            contributeStore.fromHub = true;
+            mapToolsStore.show("suggest");
+          }}
+        />
+      {:else if page === "suggest" && contributeStore.target}
+        {#key contributeStore.target}
+          <SuggestPage target={contributeStore.target} onclose={close} />
+        {/key}
+      {:else if page === "sent"}
+        <SentPage onclose={close} />
+      {:else if page === "suggestions"}
+        <SuggestionsPage onclose={close} />
       {:else if page === "missing"}
         <p>
           The link may be old or mistyped, or the place was removed from the

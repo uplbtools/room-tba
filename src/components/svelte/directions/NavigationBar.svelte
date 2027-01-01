@@ -15,6 +15,8 @@
   } from "@lib/store.svelte";
   import { formatDistance, formatDuration } from "@lib/campus-route";
   import { findRoom } from "@lib/local/data/utils";
+  import { suggest } from "@lib/suggest";
+  import type { RoomData } from "@lib/types";
   import { expandCampusAbbreviations } from "@lib/place-facts";
   import { findNextClass, formatClock } from "@lib/today-agenda";
   import DesignIcon from "@ui/DesignIcon.svelte";
@@ -46,14 +48,17 @@
   );
 
   const roomCode = $derived(directionsStore.destination?.roomCode);
+  let room = $state<RoomData | null>(null);
   let roomNote = $state<string | null | undefined>(undefined);
   $effect(() => {
     const code = roomCode;
     roomNote = undefined;
     if (!code) return;
     let stale = false;
-    void findRoom(code).then((room) => {
-      if (!stale) roomNote = room?.directions?.trim() || null;
+    void findRoom(code).then((found) => {
+      if (stale) return;
+      room = found ?? null;
+      roomNote = found?.directions?.trim() || null;
     });
     return () => {
       stale = true;
@@ -73,6 +78,19 @@
     if (!code) return;
     queryStore.updateQuery({ type: "result", category: "room", value: code });
     queryStore.inputValue = code;
+  }
+
+  /** Whoever just found the room knows best how to. */
+  function helpOthers() {
+    if (!room) return openRoom();
+    suggest({
+      kind: "directions",
+      entityType: "room",
+      id: room.id,
+      version: room.version,
+      name: room.code,
+      detail: [room.code, room.building?.name].filter(Boolean).join(", "),
+    });
   }
 
   function takeWalk() {
@@ -128,9 +146,9 @@
           Done
         </Button>
         {#if roomCode}
-          <Button kind="secondary" onclick={openRoom}>
+          <Button kind="secondary" onclick={roomNote ? openRoom : helpOthers}>
             {#snippet icon()}<DesignIcon name="edit" />{/snippet}
-            {roomNote ? "Not right?" : "Suggest directions"}
+            {roomNote ? "Not right?" : "Help others find it"}
           </Button>
         {/if}
       </div>

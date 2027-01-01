@@ -50,7 +50,7 @@ describe("stored proposal refs", () => {
       status: "rejected",
     });
 
-    expect(getStoredPendingCreateProposal("create_building")).toEqual({
+    expect(getStoredPendingCreateProposal("create_building")).toMatchObject({
       id: 42,
       entityType: "create_building",
       entityId: 0,

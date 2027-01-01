@@ -4,12 +4,12 @@ import { loginAsContributor, loginAsEditor, logout } from "../helpers/users";
 import { openRoom } from "../helpers/search";
 
 test.describe("contributor proposals", () => {
-  test("contributor can open suggest an edit on room", async ({ page }) => {
+  test("contributor can open suggest a fix on room", async ({ page }) => {
     await page.goto("/");
     await waitForAppBoot(page);
     await loginAsContributor(page);
     await openRoom(page);
-    const suggest = page.getByRole("button", { name: /suggest an edit/i });
+    const suggest = page.getByRole("button", { name: /suggest a fix/i });
     await expect(suggest.first()).toBeVisible({ timeout: 10_000 });
     await logout(page);
   });
@@ -25,11 +25,11 @@ test.describe("contributor proposals", () => {
     await openRoom(page);
 
     await page
-      .getByRole("button", { name: /suggest an edit/i })
+      .getByRole("button", { name: /suggest a fix/i })
       .first()
       .click();
     await page.getByLabel("Room directions").fill(marker);
-    await page.getByRole("button", { name: "Submit suggestion" }).click();
+    await page.getByRole("button", { name: "Send for review" }).click();
     await expect(page.getByText(/submitted for review/i)).toBeVisible({
       timeout: 15_000,
     });

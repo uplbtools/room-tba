@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { contributeStore } from "@lib/store.svelte";
   import Button from "@ui/ui/Button.svelte";
   import Row from "@ui/ui/Row.svelte";
   import DesignIcon from "@ui/DesignIcon.svelte";
@@ -78,6 +79,9 @@
   );
 
   let editing = $state(false);
+  $effect(() => {
+    if (dorm && contributeStore.takeFix()) editing = true;
+  });
   let draftDormId = $state<number | null>(null);
   let draftVersion = $state<number | null>(null);
   let nameDraft = $state("");

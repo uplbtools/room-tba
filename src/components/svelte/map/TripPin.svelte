@@ -1,5 +1,5 @@
 <script lang="ts">
-  import PinGlyph from "./PinGlyph.svelte";
+  import PinGlyph, { type PinGlyphName } from "./PinGlyph.svelte";
   import PinBalloon from "./PinBalloon.svelte";
 
   /** A stop on the trip, or its end: numbered once there is more than one. */
@@ -8,13 +8,15 @@
     number?: number;
     last?: boolean;
     size?: "chosen" | "medium";
+    glyph?: PinGlyphName;
     /** A spot rather than a place. */
     spot?: boolean;
     /** Set for a point that can be changed. */
     onclick?: () => void;
   };
 
-  let { label, number, last = false, size = "chosen", spot = false, onclick }: Props =
+  let { label, number, last = false, size = "chosen",
+    glyph = "landmark", spot = false, onclick }: Props =
     $props();
 </script>
 
@@ -32,7 +34,7 @@
 >
   <PinBalloon {size} />
   <span class="mark">
-    {#if number}{number}{:else if spot}<span class="spot"></span>{:else}<PinGlyph name="landmark" size={size === "medium" ? 20 : 28} />{/if}
+    {#if number}{number}{:else if spot}<span class="spot"></span>{:else}<PinGlyph name={glyph} size={size === "medium" ? 20 : 28} />{/if}
   </span>
   <span class="label">{label}</span>
 </svelte:element>

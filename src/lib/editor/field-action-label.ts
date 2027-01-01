@@ -20,7 +20,7 @@ export function editorToggleLabel(options: {
   }
   return options.canPublish
     ? options.publishOpenLabel
-    : (options.suggestOpenLabel ?? "Suggest an edit");
+    : (options.suggestOpenLabel ?? "Suggest a fix");
 }
 
 export function proposalStatusMessage(status: string): string {

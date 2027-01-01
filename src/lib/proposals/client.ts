@@ -22,6 +22,8 @@ export type StoredProposalRef = {
   /** Owner token from submit: proves an anonymous author to the server when
    * withdrawing, revising or adding a photo. Never shown in the UI. */
   token?: string;
+  /** When this browser sent it. */
+  sentAt?: number;
 };
 
 const STORAGE_KEY = "room-tba-proposal-refs";
@@ -44,7 +46,10 @@ export function rememberProposal(ref: StoredProposalRef) {
   const existing = all.filter((item) => item.id !== ref.id);
   localStorage.setItem(
     STORAGE_KEY,
-    JSON.stringify([{ ...ref, ...(token ? { token } : {}) }, ...existing]),
+    JSON.stringify([
+      { ...ref, sentAt: Date.now(), ...(token ? { token } : {}) },
+      ...existing,
+    ]),
   );
 }
 
@@ -125,6 +130,7 @@ export async function loadOpenPendingProposals(options?: {
             status: string;
             entityLabel?: string;
             adminNote?: string | null;
+            createdAt?: string;
           }>;
         };
         return (data.proposals ?? [])
@@ -138,6 +144,7 @@ export async function loadOpenPendingProposals(options?: {
                 status: p.status,
                 entityLabel: p.entityLabel ?? `${p.entityType} #${p.id}`,
                 adminNote: p.adminNote ?? null,
+                ...(p.createdAt ? { sentAt: Date.parse(p.createdAt) } : {}),
               }) satisfies PendingProposalRow,
           );
       }
@@ -149,8 +156,23 @@ export async function loadOpenPendingProposals(options?: {
   const open = readStoredProposals().filter((ref) =>
     isOpenProposalStatus(ref.status),
   );
-  const rows = await Promise.all(
-    open.map(async (ref) => {
+  const rows = await readProposalRows(open);
+  return rows.filter((row) => isOpenProposalStatus(row.status));
+}
+
+/** Sent from this browser and since approved. */
+export async function loadApprovedProposals(): Promise<PendingProposalRow[]> {
+  const rows = await readProposalRows(
+    readStoredProposals().filter((ref) => ref.status !== "withdrawn"),
+  );
+  return rows.filter((row) => row.status === "approved");
+}
+
+function readProposalRows(
+  refs: StoredProposalRef[],
+): Promise<PendingProposalRow[]> {
+  return Promise.all(
+    refs.map(async (ref) => {
       const summary = await fetchPublicProposalSummary(ref.id);
       return {
         ...ref,
@@ -160,7 +182,6 @@ export async function loadOpenPendingProposals(options?: {
       } satisfies PendingProposalRow;
     }),
   );
-  return rows.filter((row) => isOpenProposalStatus(row.status));
 }
 
 export function summarizeProposalPatch(

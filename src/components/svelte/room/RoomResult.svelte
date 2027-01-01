@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { suggest } from "@lib/suggest";
   import EntityActionScroll from "@ui/controls/EntityActionScroll.svelte";
   import EntitySkeleton from "@ui/EntitySkeleton.svelte";
   import { onMount } from "svelte";
@@ -863,6 +864,28 @@
       {:else}
         <p>No directions yet.</p>
       {/each}
+      {#if !currentRoom.value.directions}
+        <Button
+          kind="secondary"
+          onclick={() => {
+            const room = currentRoom.value;
+            if (!room) return;
+            suggest({
+              kind: "directions",
+              entityType: "room",
+              id: room.id,
+              version: room.version,
+              name: room.code,
+              detail: [room.code, room.building?.name]
+                .filter(Boolean)
+                .join(", "),
+            });
+          }}
+        >
+          {#snippet icon()}<DesignIcon name="stairs" />{/snippet}
+          Help others find it
+        </Button>
+      {/if}
     </section>
     <div class="peek-only">
       <Button

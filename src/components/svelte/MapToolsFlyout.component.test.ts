@@ -272,7 +272,9 @@ describe("MapToolsFlyout", () => {
     await fireEvent.click(
       await screen.findByRole("button", { name: "Help improve the map" }),
     );
-    expect(editorChromeStore.additionModalOpen).toBe(true);
+    await fireEvent.click(screen.getByRole("button", { name: "Add your org" }));
+    expect(editorChromeStore.additionKind).toBe("create_organization");
+    expect(mapToolsStore.open).toBe(false);
     editorChromeStore.closeAdditionModal();
 
     mapToolsStore.show("more");

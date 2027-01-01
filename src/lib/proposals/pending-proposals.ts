@@ -10,7 +10,3 @@ export type PendingProposalRow = StoredProposalRef & {
   entityLabel: string;
   adminNote?: string | null;
 };
-
-export function formatProposalStatusLabel(status: string): string {
-  return status.replaceAll("_", " ");
-}

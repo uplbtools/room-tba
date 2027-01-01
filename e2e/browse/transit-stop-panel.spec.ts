@@ -17,7 +17,7 @@ test.describe("transit stop deep link", () => {
     ).toBeVisible();
     // DB-backed stops carry id/version, so the editor toggle must render.
     await expect(
-      page.getByRole("button", { name: /suggest an edit|edit stop/i }),
+      page.getByRole("button", { name: /suggest a fix|edit stop/i }),
     ).toBeVisible();
 
     // Regression: the jeepney deep link used to trip

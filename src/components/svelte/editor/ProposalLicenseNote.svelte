@@ -14,9 +14,11 @@
   .proposal-license-note {
     flex: 1 1 100%;
     margin: 0;
-    color: var(--theme-text-2, hsl(0, 0%, 38%));
-    font-size: 0.6875rem;
-    line-height: 1.35;
+    color: var(--theme-text-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.3;
+    text-align: center;
   }
 
   .proposal-license-note a {

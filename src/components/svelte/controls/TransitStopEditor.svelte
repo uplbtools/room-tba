@@ -250,7 +250,7 @@
         expanded={expanded}
         {canPublish}
         publishOpenLabel={isNew ? "Add stop" : "Edit stop"}
-        suggestOpenLabel={isNew ? "Suggest a stop" : "Suggest an edit"}
+        suggestOpenLabel={isNew ? "Suggest a stop" : "Suggest a fix"}
         onclick={() => (expanded = !expanded)}
       />
     {/if}

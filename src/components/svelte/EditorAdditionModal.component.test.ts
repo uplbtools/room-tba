@@ -39,9 +39,7 @@ describe("EditorAdditionModal click-outside dismiss", () => {
     editorChromeStore.openAdditionModal();
     render(EditorAdditionModal);
 
-    await fireEvent.click(
-      screen.getByRole("button", { name: /close add to map/i }),
-    );
+    await fireEvent.click(screen.getByRole("button", { name: "Close" }));
 
     expect(editorChromeStore.additionModalOpen).toBe(false);
   });

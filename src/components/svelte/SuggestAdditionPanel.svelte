@@ -2,6 +2,7 @@
   import {
     adminAuthStore,
     additionProposalStore,
+    mapToolsStore,
     toastStore,
   } from "@lib/store.svelte";
   import { getAppData } from "@lib/context";
@@ -32,7 +33,7 @@
   import EntityEditorPinRow from "@ui/editor/EntityEditorPinRow.svelte";
   import EntityEditorMessage from "@ui/editor/EntityEditorMessage.svelte";
   import ImageUpload from "@ui/editor/ImageUpload.svelte";
-  import ContributorPendingProposals from "./ContributorPendingProposals.svelte";
+  import Chip from "@ui/ui/Chip.svelte";
   import type { BundledRoomDraft } from "@lib/proposals/create-proposal-validation";
   import {
     parseBundledRooms,
@@ -58,10 +59,13 @@
 
   let {
     mode = "proposal",
+    kindWanted = null,
     onDismiss,
     onRestore,
   }: {
     mode?: "proposal" | "publish";
+    /** Already chosen on the way here. */
+    kindWanted?: ProposalCreateType | null;
     onDismiss?: () => void;
     onRestore?: () => void;
   } = $props();
@@ -91,6 +95,14 @@
     mode === "publish" ? PUBLISH_OPTIONS : PROPOSAL_OPTIONS,
   );
   const isPublish = $derived(mode === "publish");
+  /** "Add your org": only the kinds students run. */
+  const studentOrg = $derived(kindWanted === "create_organization");
+  const STUDENT_KINDS: [OrgCategory, string][] = [
+    ["student-org", "Org"],
+    ["college-org", "College org"],
+    ["student-council", "Council"],
+    ["publication", "Publication"],
+  ];
 
   let kind = $state<ProposalCreateType>("create_building");
   let submitterName = $state("");
@@ -115,6 +127,7 @@
   let organizationCategory = $state<OrgCategory>("student-org");
   let organizationDescription = $state("");
   let organizationBuildingDraft = $state("");
+  let organizationLink = $state("");
   let roomCode = $state("");
   let roomDirections = $state("");
   let roomBuildingDraft = $state("");
@@ -125,7 +138,6 @@
   let error = $state<string | null>(null);
   let draftReady = $state(false);
   let pendingBuildingLabel = $state<string | null>(null);
-  let pendingListVersion = $state(0);
   let bundledRooms = $state<BundledRoomDraft[]>([]);
 
   const appData = getAppData();
@@ -146,7 +158,7 @@
     if (buildings.length === 0) {
       return "Rooms must belong to a building that's already on the map. Suggest a building first, then come back to add rooms after editors approve it.";
     }
-    return "Rooms must belong to a building that's already on the map. Pick one below, or open a building in the side panel and use Suggest an edit on an existing room.";
+    return "Rooms must belong to a building that's already on the map. Pick one below, or open a building in the side panel and use Suggest a fix on an existing room.";
   });
 
   const needsPin = $derived(
@@ -183,6 +195,7 @@
     organizationCategory = "student-org";
     organizationDescription = "";
     organizationBuildingDraft = "";
+    organizationLink = "";
     roomCode = "";
     roomDirections = "";
     roomBuildingDraft = "";
@@ -280,13 +293,15 @@
     }
   }
 
-  function bumpPendingList() {
-    pendingListVersion += 1;
-    void refreshPendingCreateProposal();
-  }
-
   onMount(() => {
     if (!isPublish) restoreAdditionDraft();
+    // A place draft can also be a building or dorm, picked in the form.
+    if (
+      kindWanted &&
+      !(kindWanted === "create_place" && buildingName + dormName)
+    ) {
+      kind = kindWanted;
+    }
     draftReady = true;
     void refreshPendingCreateProposal();
   });
@@ -481,6 +496,13 @@
             organizationBuildingDraft === ""
               ? null
               : Number(organizationBuildingDraft),
+          ...(organizationLink.trim()
+            ? {
+                [/facebook\.com|fb\.com/i.test(organizationLink)
+                  ? "facebookLink"
+                  : "websiteLink"]: organizationLink.trim(),
+              }
+            : {}),
           lat: draftPin?.lat ?? null,
           lon: draftPin?.lon ?? null,
         };
@@ -522,7 +544,9 @@
         return;
       }
     }
-    if (needsPin && !draftPin) {
+    const inBuilding =
+      kind === "create_organization" && organizationBuildingDraft !== "";
+    if (needsPin && !draftPin && !inBuilding) {
       error = "Pick a map location first.";
       return;
     }
@@ -606,22 +630,10 @@
         error = result.error ?? "Couldn't submit proposal.";
         return;
       }
-      if (kind === "create_building") {
-        const hasBundledRooms = parseBundledRooms(patch).length > 0;
-        toastStore.show(
-          hasBundledRooms
-            ? "Thanks. We'll review your building and room suggestions together."
-            : "Thanks. We'll review your building suggestion soon. You can add rooms in that building after editors approve it.",
-          "success",
-        );
-        await refreshPendingCreateProposal();
-      } else {
-        toastStore.show("Thanks. We'll review your suggestion soon.", "success");
-      }
       clearSuggestAdditionDraft();
       resetFields();
-      bumpPendingList();
       dismissHost();
+      mapToolsStore.show("sent");
     } finally {
       submitting = false;
     }
@@ -642,22 +654,7 @@
   class:contributor-form={!isPublish}
   aria-label={isPublish ? "Add to campus map" : "Propose a campus addition"}
 >
-  <p class="entity-editor-lead">
-    {#if isPublish}
-      Add a missing building, room, dorm, landmark, establishment, organization,
-      office, unit, college, or division. Mapped entries need a map pin.
-    {:else}
-      Spot something missing on the map? Describe it below. Editors review every
-      suggestion before it goes live.
-    {/if}
-  </p>
-
-  {#if !isPublish}
-    {#key pendingListVersion}
-      <ContributorPendingProposals onChanged={bumpPendingList} />
-    {/key}
-  {/if}
-
+  {#if !kindWanted || kindWanted === "create_place"}
   <EntityEditorFormField
     label="What are you adding?"
     inputId="addition-kind-select"
@@ -676,6 +673,7 @@
       </select>
     {/snippet}
   </EntityEditorFormField>
+  {/if}
 
   <div class="field-group">
     {#if kind === "create_building"}
@@ -689,7 +687,7 @@
             id="addition-building-name"
             bind:value={buildingName}
             maxlength="100"
-            placeholder="e.g. Gonzaga Hall"
+            placeholder="Like Gonzaga Hall"
           />
         {/snippet}
       </EntityEditorFormField>
@@ -735,7 +733,7 @@
                     id={`addition-bundled-room-code-${index}`}
                     bind:value={room.roomCode}
                     maxlength="80"
-                    placeholder="e.g. 301"
+                    placeholder="Like 301"
                   />
                 {/snippet}
               </EntityEditorFormField>
@@ -780,7 +778,7 @@
             id="addition-event-title"
             bind:value={eventTitle}
             maxlength="200"
-            placeholder="e.g. Lantern Parade"
+            placeholder="Like Lantern Parade"
           />
         {/snippet}
       </EntityEditorFormField>
@@ -842,7 +840,7 @@
             id="addition-dorm-name"
             bind:value={dormName}
             maxlength="120"
-            placeholder="e.g. Eliazo Hall"
+            placeholder="Like Eliazo Hall"
           />
         {/snippet}
       </EntityEditorFormField>
@@ -857,7 +855,7 @@
             id="addition-dorm-gender"
             bind:value={dormGender}
             maxlength="40"
-            placeholder="e.g. coed"
+            placeholder="Like coed"
           />
         {/snippet}
       </EntityEditorFormField>
@@ -872,7 +870,7 @@
             id="addition-place-name"
             bind:value={placeName}
             maxlength="120"
-            placeholder="e.g. But First Coffee"
+            placeholder="Like But First Coffee"
           />
         {/snippet}
       </EntityEditorFormField>
@@ -930,11 +928,28 @@
             id="addition-organization-name"
             bind:value={organizationName}
             maxlength="160"
-            placeholder="e.g. Office of the University Registrar"
+            placeholder={studentOrg
+              ? "Your org’s full name"
+              : "Like Office of the University Registrar"}
           />
         {/snippet}
       </EntityEditorFormField>
-      {@render pinRow()}
+      {#if !studentOrg}{@render pinRow()}{/if}
+      {#if studentOrg}
+        <fieldset>
+          <legend>What kind?</legend>
+          <div class="chips">
+            {#each STUDENT_KINDS as [category, label] (category)}
+              <Chip
+                active={organizationCategory === category}
+                onclick={() => (organizationCategory = category)}
+              >
+                {label}
+              </Chip>
+            {/each}
+          </div>
+        </fieldset>
+      {:else}
       <EntityEditorFormField label="What kind of entry?" inputId="addition-organization-category">
         {#snippet control()}
           <select
@@ -947,10 +962,13 @@
           </select>
         {/snippet}
       </EntityEditorFormField>
+      {/if}
       <EntityEditorFormField
-        label="Host building"
+        label={studentOrg ? "Tambayan" : "Host building"}
         inputId="addition-organization-building"
-        hint="Optional. Choose the building where it's based."
+        hint={studentOrg
+          ? "Pick its building here, or a spot on the map."
+          : "Optional. Choose the building where it's based."}
       >
         {#snippet control()}
           <select
@@ -964,6 +982,7 @@
           </select>
         {/snippet}
       </EntityEditorFormField>
+      {#if studentOrg}{@render pinRow()}{/if}
       <EntityEditorFormField
         label="What should people know?"
         inputId="addition-organization-description"
@@ -974,6 +993,20 @@
             bind:value={organizationDescription}
             rows="2"
             placeholder="Optional description or location detail."></textarea>
+        {/snippet}
+      </EntityEditorFormField>
+      <EntityEditorFormField
+        label="Link (optional)"
+        inputId="addition-organization-link"
+      >
+        {#snippet control()}
+          <input
+            id="addition-organization-link"
+            type="url"
+            bind:value={organizationLink}
+            maxlength="300"
+            placeholder="Facebook page or website"
+          />
         {/snippet}
       </EntityEditorFormField>
     {:else if kind === "create_room"}
@@ -1012,7 +1045,7 @@
             id="addition-room-code"
             bind:value={roomCode}
             maxlength="80"
-            placeholder="e.g. 301 or A-12"
+            placeholder="Like 301 or A-12"
           />
         {/snippet}
       </EntityEditorFormField>
@@ -1040,7 +1073,7 @@
             id="addition-college-name"
             bind:value={collegeName}
             maxlength="100"
-            placeholder="e.g. College of Science"
+            placeholder="Like College of Science"
           />
         {/snippet}
       </EntityEditorFormField>
@@ -1054,7 +1087,7 @@
             id="addition-division-name"
             bind:value={divisionName}
             maxlength="100"
-            placeholder="e.g. Department of Physics"
+            placeholder="Like Department of Physics"
           />
         {/snippet}
       </EntityEditorFormField>
@@ -1081,7 +1114,7 @@
     <EntityEditorFormField
       label="Note to reviewer (optional)"
       inputId="suggest-addition-note"
-      hint="It goes to the editor who reviews this and is never shown on the map. Use it for context, sources, or anything that isn't part of the entry itself."
+      hint="Only editors see it. Say how you know, or anything that helps."
     >
       {#snippet control()}
         <textarea
@@ -1108,7 +1141,7 @@
   {/if}
 
   <EntityEditorSubmitButton
-    label={isPublish ? "Create now" : "Send suggestion"}
+    label={isPublish ? "Create now" : "Send for review"}
     savingLabel={isPublish ? "Creating…" : "Sending…"}
     saving={submitting}
     variant="primary"
@@ -1125,6 +1158,19 @@
   .addition-panel {
     max-height: none;
     overflow: visible;
+  }
+
+  legend {
+    margin-bottom: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
   }
 
   .bundled-rooms {

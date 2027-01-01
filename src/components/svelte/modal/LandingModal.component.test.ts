@@ -159,10 +159,10 @@ describe("feature rows do what they say and close the guide", () => {
     expect(modalStore.type).toBe(type);
   });
 
-  test("Suggest an edit opens the add flow", async () => {
+  test("Suggest a fix opens the add flow", async () => {
     openFromMenu();
     await fireEvent.click(
-      screen.getByRole("button", { name: "Suggest an edit" }),
+      screen.getByRole("button", { name: "Suggest a fix" }),
     );
     expect(editorChromeStore.additionModalOpen).toBe(true);
     expect(modalStore.open).toBe(false);

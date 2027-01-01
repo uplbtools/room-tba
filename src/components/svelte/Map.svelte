@@ -40,6 +40,8 @@
     plannerStore,
     plannerBuildingsStore,
     plannerRoomCodes,
+    contributeStore,
+    mapToolsStore,
     directionsStore,
   } from "@lib/store.svelte";
   import { tick, untrack } from "svelte";
@@ -62,7 +64,6 @@
   import PinGlyph from "./map/PinGlyph.svelte";
   import EventMapPin from "./map/EventMapPin.svelte";
   import UserLocationMarker from "./map/UserLocationMarker.svelte";
-  import DroppedPinMarker from "./map/DroppedPinMarker.svelte";
   import ContributorDraftPinMarker from "./map/ContributorDraftPinMarker.svelte";
   import EventPlacementImageField from "./map-chrome/EventPlacementImageField.svelte";
   import MapEntityPin from "./map/MapEntityPin.svelte";
@@ -3040,10 +3041,13 @@
   const placeAt = (lat: number, lng: number) =>
     nameOfSpot(data(), { lat, lng }, 40);
 
-  // A dropped pin comes into the strip of map its sheet leaves open.
+  // A dropped pin, or the place a suggestion is about, comes into the strip
+  // of map its sheet leaves open.
   $effect(() => {
     const map = mapStore.mapInstance;
-    const at = droppedPinStore.at;
+    const at =
+      droppedPinStore.at ??
+      (contributeStore.fromHub ? contributeStore.target?.at : undefined);
     if (!map || !at) return;
     const frame = requestAnimationFrame(() =>
       map.easeTo({
@@ -4557,7 +4561,6 @@
         {#if locationStore.coords}
           <UserLocationMarker lngLat={locationStore.coords} />
         {/if}
-        <DroppedPinMarker />
         {#if directionsStore.active}
           {#if directionsStore.originFixed && directionsStore.origin}
             <Marker
@@ -4592,6 +4595,20 @@
               />
             </Marker>
           {/if}
+        {/if}
+        {#if mapToolsStore.open && mapToolsStore.page === "suggest" && contributeStore.fromHub && contributeStore.target?.at}
+          {@const place = contributeStore.target}
+          <Marker lngLat={[place.at?.lng ?? 0, place.at?.lat ?? 0]} anchor="bottom">
+            <TripPin
+              last
+              label={place.name}
+              glyph={place.entityType === "dorm"
+                ? "dorm"
+                : place.entityType === "place"
+                  ? "establishment"
+                  : "school"}
+            />
+          </Marker>
         {/if}
         {#if droppedPinStore.at}
           <Marker

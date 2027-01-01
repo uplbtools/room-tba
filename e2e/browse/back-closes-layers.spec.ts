@@ -161,14 +161,18 @@ test.describe("URL state", () => {
 
   test("an unknown path says the place was not found", async ({ page }) => {
     await page.goto("/this-does-not-exist");
-    await expect(page.getByText(/Place not found/i)).toBeVisible({
+    await expect(
+      page.getByRole("heading", { name: "We can’t find this place" }),
+    ).toBeVisible({
       timeout: 120_000,
     });
   });
 
   test("an unknown building says the place was not found", async ({ page }) => {
     await page.goto("/building/nonexistent/");
-    await expect(page.getByText(/Place not found/i)).toBeVisible({
+    await expect(
+      page.getByRole("heading", { name: "We can’t find this place" }),
+    ).toBeVisible({
       timeout: 120_000,
     });
   });

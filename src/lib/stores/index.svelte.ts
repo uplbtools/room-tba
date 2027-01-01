@@ -176,6 +176,7 @@ import {
   Building3DStore,
 } from "./map-stores.svelte";
 import {
+  ContributeStore,
   EditorChromeStore,
   MapEditStore,
   MapProposalStore,
@@ -1358,6 +1359,7 @@ export const mapViewStore = new MapViewStore();
 export const floatingControlPanelStore = new FloatingControlPanelStore();
 export const mapToolsStore = new MapToolsStore();
 export const editorChromeStore = new EditorChromeStore();
+export const contributeStore = new ContributeStore();
 export const mapEditStore = new MapEditStore();
 export const mapProposalStore = new MapProposalStore();
 export const additionProposalStore = new AdditionProposalStore();

@@ -310,7 +310,7 @@
         <div class="lb-empty">
           <p class="lb-empty__title">No approved edits yet {WINDOW_PHRASE[timeWindow]}</p>
           {#if !me && board === "community"}
-            <p>Suggest an edit on any place to get on the board.</p>
+            <p>Suggest a fix on any place to get on the board.</p>
           {/if}
         </div>
       {:else}
@@ -385,7 +385,7 @@
           </div>
         </div>
       {:else if board === "community" && rows.length > 0}
-        <p class="lb-hint">Suggest an edit on any place to join the board.</p>
+        <p class="lb-hint">Suggest a fix on any place to join the board.</p>
       {/if}
 
       {#if hallOfFame.length > 0}
