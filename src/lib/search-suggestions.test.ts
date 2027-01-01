@@ -209,6 +209,22 @@ describe("rankSuggestions", () => {
     expect(ranked[0]?.score).toBe(MATCH.prefix);
   });
 
+  it("resolves a room alias to the room, listed once", () => {
+    const aliasHits = scoreAliases(
+      "Big Hall",
+      [{ alias: "Big Hall", value: "BSC 1", targetType: "room" }],
+      [],
+    );
+    expect(aliasHits).toEqual([
+      { value: "BSC 1", category: "room", secondary: "Big Hall", score: 0 },
+    ]);
+    const ranked = rankSuggestions([
+      ...aliasHits,
+      ...scoreRooms("BSC 1", [{ value: "BSC 1" }]),
+    ]);
+    expect(ranked).toHaveLength(1);
+  });
+
   it("resolves a place alias to the place", () => {
     const [hit] = scoreAliases(
       "oble",

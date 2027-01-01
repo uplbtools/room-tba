@@ -1064,7 +1064,7 @@ export async function searchLocalAliases(
       `
       SELECT
         a.alias,
-        COALESCE(b.building_name, p.name, a.building_name) AS value,
+        COALESCE(b.building_name, p.name, r.room_code, a.building_name) AS value,
         a.target_type AS "targetType",
         a.normalized_alias AS "normalizedAlias"
       FROM aliases AS a
@@ -1072,7 +1072,9 @@ export async function searchLocalAliases(
         ON a.target_type = 'building' AND b.id = a.target_id
       LEFT JOIN places AS p
         ON a.target_type = 'place' AND p.id = a.target_id
-      WHERE COALESCE(b.building_name, p.name, a.building_name) IS NOT NULL
+      LEFT JOIN rooms AS r
+        ON a.target_type = 'room' AND r.id = a.target_id
+      WHERE COALESCE(b.building_name, p.name, r.room_code, a.building_name) IS NOT NULL
         AND (a.normalized_alias = $1 OR a.normalized_alias LIKE $2)
       ORDER BY CASE WHEN a.normalized_alias = $1 THEN 0 ELSE 1 END, a.alias
       LIMIT 12
