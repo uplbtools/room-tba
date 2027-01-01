@@ -1,9 +1,9 @@
 <script lang="ts">
   import {
+    locationStore,
     mapToolsStore,
     mapViewStore,
     measureRouteStore,
-    toastStore,
     travelTimeStore,
   } from "@lib/store.svelte";
   import { debugMode } from "@lib/debug-flag";
@@ -11,23 +11,18 @@
   import Button from "@ui/ui/Button.svelte";
   import Row from "@ui/ui/Row.svelte";
 
-  // Both tools hand the map back, so the next tap lands on it.
-  function toggleWalkingTime() {
-    travelTimeStore.toggle();
-    if (travelTimeStore.active) mapToolsStore.close();
+  function openWalkingTime() {
+    travelTimeStore.enable();
+    const coords = locationStore.coords;
+    if (coords && !travelTimeStore.origin) {
+      travelTimeStore.setOrigin(coords[1], coords[0], "Your location");
+    }
+    mapToolsStore.show("walking");
   }
 
-  function toggleMeasure() {
-    // Walking time beside measuring is fine once its start point is set. One
-    // still waiting for that tap would swallow the first point.
-    const pickingStart = travelTimeStore.active && !travelTimeStore.origin;
-    measureRouteStore.toggle();
-    if (!measureRouteStore.active) return;
-    if (pickingStart) {
-      travelTimeStore.disable();
-      toastStore.show("Walking time turned off while measuring");
-    }
-    mapToolsStore.close();
+  function openMeasure() {
+    measureRouteStore.enable();
+    mapToolsStore.show("measure");
   }
 
   const tools = $derived([
@@ -35,15 +30,15 @@
       title: "Walking time",
       detail: "See what you can reach in 5, 10 or 15 minutes",
       icon: "walk",
-      on: travelTimeStore.active,
-      onclick: toggleWalkingTime,
+      on: false,
+      onclick: openWalkingTime,
     },
     {
       title: "Measure a route",
       detail: "Add up the distance and time between points",
       icon: "ruler",
-      on: measureRouteStore.active,
-      onclick: toggleMeasure,
+      on: false,
+      onclick: openMeasure,
     },
     {
       title: "Turn and tilt",

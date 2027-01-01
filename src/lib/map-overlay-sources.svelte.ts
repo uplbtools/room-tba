@@ -46,16 +46,7 @@ export function mapIsBare(): boolean {
   );
 }
 
-/** The bottom-band tool card (legend, measure panel) is visible. */
-function toolCardVisible() {
-  return (
-    MAP_SCREENS.has(sidebarStore.panelOpen) &&
-    sidePanelStore.mobileSheetSnap === "closed"
-  );
-}
-
 const openLayers = () => mapToolsStore.show("layers");
-const openTools = () => mapToolsStore.show("tools");
 
 const dayRouted = () =>
   scheduleRouteStore.routedWeekday !== null &&
@@ -107,18 +98,18 @@ export const APP_MAP_OVERLAYS: MapOverlay[] = [
     kind: "tool",
     label: () => "Walking time",
     isActive: () => travelTimeStore.active,
-    ownerOpen: toolCardVisible,
+    ownerOpen: () => mapToolsStore.open && mapToolsStore.page === "walking",
     clear: () => travelTimeStore.disable(),
-    reopen: openTools,
+    reopen: () => mapToolsStore.show("walking"),
   },
   {
     id: "measure",
     kind: "tool",
     label: () => "Measure route",
     isActive: () => measureRouteStore.active,
-    ownerOpen: toolCardVisible,
+    ownerOpen: () => mapToolsStore.open && mapToolsStore.page === "measure",
     clear: () => measureRouteStore.disable(),
-    reopen: openTools,
+    reopen: () => mapToolsStore.show("measure"),
   },
   {
     id: "jeep-routes",

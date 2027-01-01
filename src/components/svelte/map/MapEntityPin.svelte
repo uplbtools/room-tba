@@ -241,6 +241,11 @@
     visibility: hidden;
   }
 
+  /* Walking time and measuring bring pins of their own. */
+  :global(.tool-open) .map-entity-pin {
+    display: none;
+  }
+
   .map-entity-pin:is(
       :has(:global(.pin-label--collided)),
       :global(.only-my-classes) *

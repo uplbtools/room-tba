@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { getAppData } from "@lib/context";
   import { formatDuration } from "@lib/campus-route";
   import { clearMapFilter } from "@lib/map-filters";
   import { jeepneyStore, locationStore, transitStore } from "@lib/store.svelte";
@@ -20,9 +19,8 @@
   import Notice from "@ui/ui/Notice.svelte";
   import PanelHeader from "@ui/ui/PanelHeader.svelte";
   import Row from "@ui/ui/Row.svelte";
+  import PlacePicker from "@ui/layers/PlacePicker.svelte";
   import RouteBadge from "./RouteBadge.svelte";
-
-  const appData = getAppData();
 
   const order = Object.keys(CAMPUS_ROUTE_DISPLAY);
   const campus = $derived(
@@ -107,12 +105,6 @@
           detail: CAMPUS_ROUTE_DISPLAY[route.id]?.goes,
         })),
   );
-
-  const buildings = $derived(
-    (appData().buildings ?? [])
-      .filter((row) => row.lat !== null && row.lon !== null)
-      .toSorted((a, b) => a.buildingName.localeCompare(b.buildingName)),
-  );
 </script>
 
 <div class="routes">
@@ -122,19 +114,13 @@
     onclose={clearMapFilter}
   />
   {#if choosing}
-    <ul>
-      {#each buildings as row (row.id)}
-        <Row
-          title={row.buildingName}
-          onclick={() => {
-            building = { name: row.buildingName, at: [row.lon, row.lat] };
-            choosing = false;
-          }}
-        >
-          {#snippet icon()}<DesignIcon name="building" size={22} />{/snippet}
-        </Row>
-      {/each}
-    </ul>
+    <PlacePicker
+      all
+      onpick={({ lat, lng, label }) => {
+        building = { name: label, at: [lng, lat] };
+        choosing = false;
+      }}
+    />
   {:else}
     <PlaceSheetTabs
       label="Which routes"

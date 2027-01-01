@@ -22,8 +22,8 @@ export const DRIVE_HIGHWAY_CLASSES: ReadonlySet<string> = new Set([
 /** Cycling skips stairs. */
 export const CYCLE_EXCLUDED_CLASS = "steps";
 
-/** Isochrone color ramp caps here; farther edges keep the last color. */
-export const ISOCHRONE_CAP_MINUTES = 30;
+/** How far the walking-time tool looks, in minutes. */
+export const WALK_LIMITS = [5, 10, 15] as const;
 
 /**
  * Campus jeepney knobs for multi-modal journey planning (#966).
@@ -69,15 +69,3 @@ export const MIN_RIDE_SAVING_SECONDS = 3 * 60;
 
 /** Walk plus at most three ride variants, matching the GMaps option list. */
 export const MAX_JOURNEY_OPTIONS = 4;
-
-/** Standard viridis ramp (8 stops, matplotlib): near = dark purple, far = yellow. */
-export const VIRIDIS_STOPS = [
-  "#440154",
-  "#46327e",
-  "#365c8d",
-  "#277f8e",
-  "#1fa187",
-  "#4ac16d",
-  "#a0da39",
-  "#fde725",
-] as const;

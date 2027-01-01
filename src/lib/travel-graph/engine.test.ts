@@ -6,7 +6,6 @@ import {
   dijkstra,
   edgeCoordinates,
   edgeSeconds,
-  isochroneFeatures,
   nearestNodeIndex,
   shortestPath,
   type WalkGraphData,
@@ -142,24 +141,6 @@ describe("nearestNodeIndex", () => {
     expect(nearestNodeIndex(g, 14.1613, 121.24)).toBe(4);
     expect(nearestNodeIndex(g, 14.1613, 121.24, "cycle")).toBe(4);
     expect(nearestNodeIndex(g, 14.1613, 121.24, "drive")).toBe(1);
-  });
-});
-
-describe("isochroneFeatures", () => {
-  test("every reachable edge carries mean minutes", () => {
-    const { seconds } = dijkstra(graph, 0, "walk");
-    const collection = isochroneFeatures(graph, seconds);
-    expect(collection.features).toHaveLength(5);
-    const shortcut = collection.features[4];
-    expect(shortcut.properties.minutes).toBeCloseTo(0.3);
-  });
-
-  test("unreachable edges are dropped", () => {
-    // Driving from node 1 cannot reach node 0 (its only road link is the
-    // one-way e4 pointing 0 -> 3), so all three edges touching 0 drop out.
-    const { seconds } = dijkstra(graph, 1, "drive");
-    const collection = isochroneFeatures(graph, seconds);
-    expect(collection.features).toHaveLength(2);
   });
 });
 

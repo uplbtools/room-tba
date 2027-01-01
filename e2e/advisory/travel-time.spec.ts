@@ -1,44 +1,35 @@
 import { expect, test } from "@playwright/test";
 import { waitForAppBoot } from "../helpers/app";
+import { mapCanvasPoint } from "../helpers/map";
 import { openMapTool } from "../helpers/map-tools";
 
-// #847: travel-time isochrone — activate from the Map tools chip, tap the
-// map, and the walking-minutes legend should render (graph loads lazily and
-// Dijkstra runs client-side, so no network mocking is needed).
-test.describe("travel time tool @advisory", () => {
-  test("tapping the map colors paths and shows the minutes legend", async ({
+// #847: walking time. A tap picks where to start; what is in reach shows as
+// areas, minute labels and a list (the graph loads lazily, all client-side).
+test.describe("walking time tool @advisory", () => {
+  test("a tap shows what is within ten minutes, and closing clears it", async ({
     page,
   }) => {
     const pageErrors: Error[] = [];
     page.on("pageerror", (error) => pageErrors.push(error));
-
     await page.goto("/");
     await waitForAppBoot(page);
-
     await openMapTool(page, "Walking time");
-
-    // Tool active: panel hands the map back and the legend prompts for a tap.
-    await expect(page.getByText(/tap the map/i)).toBeVisible();
-
-    const canvas = page.locator(".maplibregl-canvas");
-    await expect(canvas).toBeVisible({ timeout: 20_000 });
-    const box = await canvas.boundingBox();
-    if (!box) throw new Error("map canvas has no bounding box");
-    // Off-center tap to dodge entity pins layered over the canvas middle.
-    await canvas.click({
-      position: { x: box.width * 0.35, y: box.height * 0.35 },
-    });
-
-    // Ramp legend with the cap tick replaces the prompt once Dijkstra ran.
-    await expect(page.getByText("30+ min")).toBeVisible({ timeout: 20_000 });
     await expect(
-      page.getByText(/paths © OpenStreetMap contributors/i),
+      page.getByRole("heading", { name: "Where are you starting from?" }),
     ).toBeVisible();
 
-    // Turning the tool off removes the legend.
-    await page.getByRole("button", { name: /turn off walking time/i }).click();
-    await expect(page.getByText("30+ min")).toBeHidden();
-
+    const at = await mapCanvasPoint(page, 0.6, 0.35);
+    await page.mouse.click(at.x, at.y);
+    await expect(page.getByText(/\d+ buildings?.* in reach/)).toBeVisible({
+      timeout: 20_000,
+    });
+    await page.getByRole("button", { name: /^See (the list|all)$/ }).click();
+    await expect(
+      page.getByRole("heading", { name: "Within 10 minutes" }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Close", exact: true }).click();
+    await page.getByRole("button", { name: "Close", exact: true }).click();
+    await expect(page.getByText(/in reach/)).toBeHidden();
     expect(pageErrors).toEqual([]);
   });
 });

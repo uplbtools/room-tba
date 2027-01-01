@@ -108,14 +108,10 @@
     getTerrainTileJsonUrl,
   } from "@constants/map-terrain";
   import {
-    ISOCHRONE_CAP_MINUTES,
-    VIRIDIS_STOPS,
-  } from "@constants/travel-modes";
-  import {
     dijkstra,
-    isochroneFeatures,
     nearestNodeIndex,
     shortestPath,
+    type TravelGraph,
     type TravelMode,
   } from "@lib/travel-graph/engine";
   import { loadTravelGraph } from "@lib/travel-graph/load";
@@ -127,6 +123,14 @@
     onThemeChange,
   } from "@lib/theme";
   import TripPin from "./map/TripPin.svelte";
+  import MinutePin from "./map/MinutePin.svelte";
+  import { campusSpots, nearestSpots } from "@lib/nearby";
+  import { reachedPaths } from "@lib/travel-graph/reach";
+  import {
+    ENDPOINT_SNAP_TOLERANCE_METERS,
+    WALK_KPH,
+    WALK_LIMITS,
+  } from "@constants/travel-modes";
   import { syncSatelliteLayer } from "@lib/map-satellite";
   import {
     measureVisibleMapPadding,
@@ -408,7 +412,7 @@
   ): boolean {
     // Measure mode: a pin tap is one more waypoint, never a place sheet.
     if (measureRouteStore.active) {
-      measureRouteStore.addWaypoint(lat, lon);
+      measureRouteStore.addWaypoint(lat, lon, label);
       return true;
     }
     // A start point, an end point or an extra stop, whichever is waiting.
@@ -698,52 +702,89 @@
     }
   }
 
-  const TRAVEL_TIME_SOURCE_ID = "travel-time-isochrone";
-  const TRAVEL_TIME_LAYER_ID = "travel-time-isochrone";
+  const REACH_SOURCE_ID = "walking-reach";
+  /** How strongly each area shows, nearest first. WalkingPage's key matches. */
+  const REACH_ALPHA = { 5: 0.35, 10: 0.19, 15: 0.1 };
+  /** Each path reaches this far to its sides, so blocks fill in. */
+  const REACH_METERS = 24;
 
-  function ensureTravelTimeLayers(map: mapGl.MapLibreMap) {
-    if (!map.getSource(TRAVEL_TIME_SOURCE_ID)) {
-      map.addSource(TRAVEL_TIME_SOURCE_ID, {
-        type: "geojson",
-        data: { type: "FeatureCollection", features: [] },
-      });
+  /**
+   * The areas as one picture: thick strokes along every path in reach, drawn
+   * flat and only then made see-through. Map lines would darken wherever two
+   * of them cross.
+   */
+  function reachImage(
+    graph: TravelGraph,
+    seconds: Float64Array,
+    origin: { lat: number; lng: number },
+    minutes: readonly (keyof typeof REACH_ALPHA)[],
+  ) {
+    const radius = Math.max(...minutes) * 60 * (WALK_KPH / 3.6) + REACH_METERS;
+    const latSpan = radius / 111_320;
+    const lngSpan = latSpan / Math.cos((origin.lat * Math.PI) / 180);
+    const size = 1400;
+    const pixelsPerMeter = size / (radius * 2);
+    const layer = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = size;
+      canvas.height = size;
+      return { canvas, ctx: canvas.getContext("2d") };
+    };
+    const out = layer();
+    for (const limit of minutes.toSorted((x, y) => y - x)) {
+      const area = layer();
+      if (!area.ctx || !out.ctx) return null;
+      area.ctx.strokeStyle = THEME_TOKENS[getResolvedTheme()]["pin-class"];
+      area.ctx.lineWidth = REACH_METERS * 2 * pixelsPerMeter;
+      area.ctx.lineCap = "round";
+      area.ctx.lineJoin = "round";
+      area.ctx.beginPath();
+      for (const path of reachedPaths(graph, seconds, limit * 60)) {
+        for (const [i, [lng, lat]] of path.entries()) {
+          const x = ((lng - origin.lng) / lngSpan + 1) * (size / 2);
+          const y = (1 - (lat - origin.lat) / latSpan) * (size / 2);
+          if (i === 0) area.ctx.moveTo(x, y);
+          else area.ctx.lineTo(x, y);
+        }
+      }
+      area.ctx.stroke();
+      // A nearer area replaces what the farther one painted there.
+      out.ctx.globalCompositeOperation = "destination-out";
+      out.ctx.globalAlpha = 1;
+      out.ctx.drawImage(area.canvas, 0, 0);
+      out.ctx.globalCompositeOperation = "source-over";
+      out.ctx.globalAlpha = REACH_ALPHA[limit];
+      out.ctx.drawImage(area.canvas, 0, 0);
     }
-
-    if (!map.getLayer(TRAVEL_TIME_LAYER_ID)) {
-      // Viridis ramp over per-edge walking minutes; values past the cap keep
-      // the last stop's color (interpolate clamps).
-      const rampStep = ISOCHRONE_CAP_MINUTES / (VIRIDIS_STOPS.length - 1);
-      map.addLayer({
-        id: TRAVEL_TIME_LAYER_ID,
-        type: "line",
-        source: TRAVEL_TIME_SOURCE_ID,
-        layout: { "line-cap": "round", "line-join": "round" },
-        paint: {
-          "line-color": [
-            "interpolate",
-            ["linear"],
-            ["get", "minutes"],
-            ...VIRIDIS_STOPS.flatMap((color, i) => [i * rampStep, color]),
-          ] as unknown as mapGl.ExpressionSpecification,
-          "line-width": 3,
-          "line-opacity": 0.85,
-        },
-      });
-    }
+    const west = origin.lng - lngSpan;
+    const east = origin.lng + lngSpan;
+    const north = origin.lat + latSpan;
+    const south = origin.lat - latSpan;
+    return {
+      url: out.canvas.toDataURL(),
+      coordinates: [
+        [west, north],
+        [east, north],
+        [east, south],
+        [west, south],
+      ] as [
+        [number, number],
+        [number, number],
+        [number, number],
+        [number, number],
+      ],
+    };
   }
 
-  function clearTravelTimeLayers(map: mapGl.MapLibreMap) {
-    if (map.getLayer(TRAVEL_TIME_LAYER_ID)) {
-      map.removeLayer(TRAVEL_TIME_LAYER_ID);
-    }
-    if (map.getSource(TRAVEL_TIME_SOURCE_ID)) {
-      map.removeSource(TRAVEL_TIME_SOURCE_ID);
-    }
+  function clearReach(map: mapGl.MapLibreMap) {
+    if (map.getLayer(REACH_SOURCE_ID)) map.removeLayer(REACH_SOURCE_ID);
+    if (map.getSource(REACH_SOURCE_ID)) map.removeSource(REACH_SOURCE_ID);
   }
 
   const MEASURE_ROUTE_SOURCE_ID = "measure-route-line";
   const MEASURE_ROUTE_LAYER_ID = "measure-route-line";
   const MEASURE_ROUTE_CASING_ID = "measure-route-line-casing";
+  const MEASURE_ROUTE_MISSING_ID = "measure-route-line-missing";
 
   function ensureMeasureRouteLayers(map: mapGl.MapLibreMap) {
     if (!map.getSource(MEASURE_ROUTE_SOURCE_ID)) {
@@ -753,44 +794,48 @@
       });
     }
 
-    // Solid white casing under the dashes: a bare 4px dashed line vanished
-    // against grey buildings once zoomed out, so back it with the same
-    // zoom-scaled glow the journey polyline uses.
-    if (!map.getLayer(MEASURE_ROUTE_CASING_ID)) {
+    const theme = THEME_TOKENS[getResolvedTheme()];
+    const missing: mapGl.FilterSpecification = ["has", "missing"];
+    for (const [id, casing] of [
+      [MEASURE_ROUTE_CASING_ID, true],
+      [MEASURE_ROUTE_LAYER_ID, false],
+    ] as const) {
+      if (map.getLayer(id)) continue;
       map.addLayer({
-        id: MEASURE_ROUTE_CASING_ID,
+        id,
         type: "line",
         source: MEASURE_ROUTE_SOURCE_ID,
+        filter: ["!", missing],
         layout: { "line-cap": "round", "line-join": "round" },
         paint: {
-          "line-color": "#ffffff",
-          "line-width": JOURNEY_CASING_WIDTH,
-          "line-opacity": 0.8,
+          "line-color": casing ? theme["pin-ring"] : theme["pin-class"],
+          "line-width": casing ? JOURNEY_CASING_WIDTH : JOURNEY_LINE_WIDTH,
         },
       });
     }
-
-    if (!map.getLayer(MEASURE_ROUTE_LAYER_ID)) {
-      // Dashed violet: deliberately unlike the solid casing-backed jeepney
-      // red / event maroon / trail green lines and the stock blue OSRM
-      // directions polyline — this is a measurement, not a route suggestion.
+    // A stretch this way of going cannot use, still shown as a walk.
+    if (!map.getLayer(MEASURE_ROUTE_MISSING_ID)) {
       map.addLayer({
-        id: MEASURE_ROUTE_LAYER_ID,
+        id: MEASURE_ROUTE_MISSING_ID,
         type: "line",
         source: MEASURE_ROUTE_SOURCE_ID,
+        filter: missing,
         layout: { "line-cap": "round", "line-join": "round" },
         paint: {
-          "line-color": "#7c3aed",
+          "line-color": theme["line-strong"],
           "line-width": JOURNEY_LINE_WIDTH,
-          "line-opacity": 1,
-          "line-dasharray": [0.2, 1.6],
+          "line-dasharray": [1, 2],
         },
       });
     }
   }
 
   function clearMeasureRouteLayers(map: mapGl.MapLibreMap) {
-    for (const id of [MEASURE_ROUTE_LAYER_ID, MEASURE_ROUTE_CASING_ID]) {
+    for (const id of [
+      MEASURE_ROUTE_MISSING_ID,
+      MEASURE_ROUTE_LAYER_ID,
+      MEASURE_ROUTE_CASING_ID,
+    ]) {
       if (map.getLayer(id)) map.removeLayer(id);
     }
     if (map.getSource(MEASURE_ROUTE_SOURCE_ID)) {
@@ -2991,83 +3036,205 @@
     };
   });
 
-  // #847: travel-time isochrone — while active, taps pick the origin point.
+  /** The place a tap lands on, when it is clearly one. */
+  function placeAt(lat: number, lng: number): string | undefined {
+    const spot = nearestSpots(campusSpots(data()), { lat, lon: lng }, 1)[0];
+    return spot && spot.meters < 40 ? spot.name : undefined;
+  }
+
+  // #847: walking time. While it waits for a start, the next tap is it.
   $effect(() => {
     const map = mapStore.mapInstance;
-    if (!map || !travelTimeStore.active) return;
-
+    if (!map || !travelTimeStore.active || !travelTimeStore.choosing) return;
     const canvas = map.getCanvas();
-    const previousCursor = canvas.style.cursor;
     canvas.style.cursor = "crosshair";
-    const handleTravelTimeClick = (event: mapGl.MapMouseEvent) => {
-      // Beside measure route, only the first tap (the start point) is ours;
-      // later taps are measure waypoints.
-      if (measureRouteStore.active && travelTimeStore.origin) return;
-      travelTimeStore.setOrigin(event.lngLat.lat, event.lngLat.lng);
+    const pick = ({ lngLat }: mapGl.MapMouseEvent) => {
+      travelTimeStore.setOrigin(
+        lngLat.lat,
+        lngLat.lng,
+        placeAt(lngLat.lat, lngLat.lng),
+      );
     };
-
-    map.on("click", handleTravelTimeClick);
+    map.on("click", pick);
     return () => {
-      map.off("click", handleTravelTimeClick);
-      if (canvas.style.cursor === "crosshair") {
-        canvas.style.cursor = previousCursor;
-      }
+      map.off("click", pick);
+      canvas.style.cursor = "";
     };
   });
 
-  // #847: snap the tapped origin to the walk graph, run single-source
-  // Dijkstra, and paint every edge by walking minutes. The graph JSON is a
-  // lazy chunk loaded on first use.
+  // One run over the path network gives the time to every building and dorm,
+  // and the areas. The graph is a lazy chunk, loaded on first use.
+  let reach = $state.raw<{ graph: TravelGraph; seconds: Float64Array } | null>(
+    null,
+  );
   $effect(() => {
-    const map = mapStore.mapInstance;
-    const origin = travelTimeStore.active ? travelTimeStore.origin : null;
-    if (!map) return;
-
-    if (!origin) {
-      // Clear immediately — never queue clears on "load"/"styledata" (see the
-      // jeepney route effect below for the prod-only bug this avoids).
-      try {
-        clearTravelTimeLayers(map);
-      } catch {
-        // Style not ready yet, so nothing was drawn.
-      }
-      return;
-    }
-
+    const origin = travelTimeStore.origin;
+    void travelTimeStore.attempt;
+    const places = { buildings, dorms };
+    reach = null;
+    if (!origin) return;
     let cancelled = false;
     travelTimeStore.status = "loading";
     loadTravelGraph()
       .then((graph) => {
         if (cancelled) return;
-        const sourceNode = nearestNodeIndex(graph, origin.lat, origin.lng);
-        const { seconds } = dijkstra(graph, sourceNode, "walk");
-        const data = isochroneFeatures(graph, seconds);
-        const tryDraw = () => {
-          try {
-            ensureTravelTimeLayers(map);
-            const source = map.getSource(TRAVEL_TIME_SOURCE_ID) as
-              | mapGl.GeoJSONSource
-              | undefined;
-            source?.setData(data);
-            return true;
-          } catch {
-            return false;
-          }
-        };
-        if (!tryDraw()) {
-          const onStyleData = () => {
-            if (cancelled || tryDraw()) map.off("styledata", onStyleData);
-          };
-          map.on("styledata", onStyleData);
+        const start = nearestNodeIndex(graph, origin.lat, origin.lng);
+        const gap = distanceMeters(
+          { lat: origin.lat, lon: origin.lng },
+          { lat: graph.lat[start] ?? 0, lon: graph.lng[start] ?? 0 },
+        );
+        if (gap > ENDPOINT_SNAP_TOLERANCE_METERS) {
+          travelTimeStore.status = "outside";
+          travelTimeStore.reached = [];
+          return;
         }
+        const { seconds } = dijkstra(graph, start, "walk");
+        const place = (
+          kind: "building" | "dorm",
+          name: string,
+          lat: number | null,
+          lng: number | null,
+        ) => {
+          if (lat === null || lng === null) return [];
+          const time = seconds[nearestNodeIndex(graph, lat, lng)];
+          if (time === undefined || time > Math.max(...WALK_LIMITS) * 60) {
+            return [];
+          }
+          const minutes = Math.max(1, Math.round(time / 60));
+          return [{ kind, name, lat, lng, minutes }];
+        };
+        travelTimeStore.reached = [
+          ...places.buildings.flatMap((row) =>
+            place("building", row.buildingName, row.lat, row.lon),
+          ),
+          ...places.dorms.flatMap((row) =>
+            place("dorm", row.dormName, row.lat, row.lon),
+          ),
+        ].sort((a, b) => a.minutes - b.minutes || a.name.localeCompare(b.name));
+        reach = { graph, seconds };
         travelTimeStore.status = "ready";
       })
       .catch((error) => {
-        console.warn("travel-time graph load failed", error);
+        console.warn("walking-time graph load failed", error);
         if (!cancelled) travelTimeStore.status = "error";
       });
     return () => {
       cancelled = true;
+    };
+  });
+
+  $effect(() => {
+    const map = mapStore.mapInstance;
+    const origin = travelTimeStore.origin;
+    const limit = travelTimeStore.limit;
+    const found = reach;
+    if (!map) return;
+    if (!found || !origin) {
+      // Clear now, never on "load" or "styledata" (see the jeepney note below).
+      try {
+        clearReach(map);
+      } catch {
+        // Style not ready yet, so nothing was drawn.
+      }
+      return;
+    }
+    const picture = reachImage(
+      found.graph,
+      found.seconds,
+      origin,
+      WALK_LIMITS.filter((minutes) => minutes <= limit),
+    );
+    if (!picture) return;
+    const tryDraw = () => {
+      try {
+        clearReach(map);
+        map.addSource(REACH_SOURCE_ID, { type: "image", ...picture });
+        map.addLayer({
+          id: REACH_SOURCE_ID,
+          type: "raster",
+          source: REACH_SOURCE_ID,
+          paint: { "raster-fade-duration": 0 },
+        });
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    const radius = limit * 60 * (WALK_KPH / 3.6) * 0.8;
+    const latSpan = radius / 111_320;
+    const lngSpan = latSpan / Math.cos((origin.lat * Math.PI) / 180);
+    const frame = requestAnimationFrame(() =>
+      map.fitBounds(
+        [
+          [origin.lng - lngSpan, origin.lat - latSpan],
+          [origin.lng + lngSpan, origin.lat + latSpan],
+        ],
+        { padding: toolPadding(map), duration: 900 },
+      ),
+    );
+    if (tryDraw()) return () => cancelAnimationFrame(frame);
+    const onStyleData = () => {
+      if (tryDraw()) map.off("styledata", onStyleData);
+    };
+    map.on("styledata", onStyleData);
+    return () => {
+      cancelAnimationFrame(frame);
+      map.off("styledata", onStyleData);
+    };
+  });
+
+  /** What the tool's own panel leaves of the map. */
+  function toolPadding(map: mapGl.MapLibreMap): mapGl.PaddingOptions {
+    const panel = document
+      .querySelector("#map-tools-panel")
+      ?.getBoundingClientRect();
+    const gap = 16;
+    return paddingForFit(map, {
+      top: md.current ? 64 : 80,
+      right: gap,
+      bottom: gap + (md.current && panel ? window.innerHeight - panel.top : 0),
+      left: gap + (!md.current && panel ? panel.right : 0),
+    });
+  }
+
+  // Minute labels, nearest first. One with no room is a dot, and a dot that
+  // would sit on a label is left out.
+  let crowdedReach = $state.raw(new Map<string, "dot" | "hidden">());
+  $effect(() => {
+    const map = mapStore.mapInstance;
+    const limit = travelTimeStore.limit;
+    const places = travelTimeStore.reached.filter(
+      (place) => place.minutes <= limit,
+    );
+    if (!map || places.length === 0) return;
+    const sort = () => {
+      const labels: { x: number; y: number }[] = [];
+      const near = (
+        at: { x: number; y: number },
+        width: number,
+        height: number,
+      ) =>
+        labels.some(
+          (label) =>
+            Math.abs(label.x - at.x) < width &&
+            Math.abs(label.y - at.y) < height,
+        );
+      const crowded = places.flatMap((place) => {
+        const at = map.project([place.lng, place.lat]);
+        if (near(at, 50, 27)) {
+          return [{ key: `${place.kind}:${place.name}`, at }];
+        }
+        labels.push(at);
+        return [];
+      });
+      crowdedReach = new Map(
+        crowded.map(({ key, at }) => [key, near(at, 31, 19) ? "hidden" : "dot"]),
+      );
+    };
+    sort();
+    map.on("moveend", sort);
+    return () => {
+      map.off("moveend", sort);
     };
   });
 
@@ -3080,11 +3247,10 @@
     const previousCursor = canvas.style.cursor;
     canvas.style.cursor = "crosshair";
     const handleMeasureClick = (event: mapGl.MapMouseEvent) => {
-      // Pin taps bubble here too; their own handler adds that waypoint.
+      // A tap on a numbered point opens it instead.
       if (event.originalEvent.target !== canvas) return;
-      // Walking time is still waiting for its start point: this tap is that.
-      if (travelTimeStore.active && !travelTimeStore.origin) return;
-      measureRouteStore.addWaypoint(event.lngLat.lat, event.lngLat.lng);
+      const { lat, lng } = event.lngLat;
+      measureRouteStore.addWaypoint(lat, lng, placeAt(lat, lng));
     };
 
     map.on("click", handleMeasureClick);
@@ -3112,13 +3278,22 @@
       } catch {
         // Style not ready yet, so nothing was drawn.
       }
-      return;
+      if (!active || waypoints.length === 0) return;
     }
 
     let cancelled = false;
     loadTravelGraph()
       .then((graph) => {
         if (cancelled) return;
+        measureRouteStore.outside = waypoints.some((point) => {
+          const node = nearestNodeIndex(graph, point.lat, point.lng);
+          const gap = distanceMeters(
+            { lat: point.lat, lon: point.lng },
+            { lat: graph.lat[node] ?? 0, lon: graph.lng[node] ?? 0 },
+          );
+          return gap > ENDPOINT_SNAP_TOLERANCE_METERS;
+        });
+        if (waypoints.length < 2) return;
         // Snap per mode: drive/cycle skip nodes their filters cannot leave,
         // so a tap beside a footpath still measures along the nearest road.
         const modes: TravelMode[] = ["walk", "cycle", "drive"];
@@ -3150,19 +3325,28 @@
             summaries[legMode].push(
               route ? { seconds: route.seconds, meters: route.meters } : null,
             );
-            if (legMode === mode && route && route.coordinates.length > 1) {
+            if (legMode !== mode) continue;
+            const drawn =
+              route ??
+              shortestPath(
+                graph,
+                nodesByMode.walk[i],
+                nodesByMode.walk[i + 1],
+                "walk",
+              );
+            if (drawn && drawn.coordinates.length > 1) {
               legFeatures.features.push({
                 type: "Feature",
-                geometry: { type: "LineString", coordinates: route.coordinates },
-                properties: { leg: i },
+                geometry: {
+                  type: "LineString",
+                  coordinates: drawn.coordinates,
+                },
+                properties: route ? { leg: i } : { leg: i, missing: true },
               });
             }
           }
         }
-        measureRouteStore.setResults(
-          nodes.map((n) => ({ lat: graph.lat[n], lng: graph.lng[n] })),
-          summaries,
-        );
+        measureRouteStore.setResults(summaries);
         const tryDraw = () => {
           try {
             ensureMeasureRouteLayers(map);
@@ -4338,6 +4522,7 @@
   <div
     class="map-container"
     class:only-my-classes={classHighlightActive}
+    class:tool-open={travelTimeStore.active || measureRouteStore.active}
     bind:this={mapContainerEl}
   >
     {#if eventPlacementStore.active}
@@ -4395,22 +4580,33 @@
             </Marker>
           {/if}
         {/if}
+        {#if travelTimeStore.origin && !travelTimeStore.choosing}
+          {#if travelTimeStore.origin.label !== "Your location"}
+            <Marker
+              lngLat={[travelTimeStore.origin.lng, travelTimeStore.origin.lat]}
+              anchor="bottom"
+            >
+              <TripPin last label={travelTimeStore.origin.label} size="medium" />
+            </Marker>
+          {/if}
+          {#each travelTimeStore.reached.filter((place) => place.minutes <= travelTimeStore.limit) as place (`${place.kind}:${place.name}`)}
+            <Marker lngLat={[place.lng, place.lat]}>
+              <MinutePin
+                {place}
+                crowded={crowdedReach.get(`${place.kind}:${place.name}`)}
+              />
+            </Marker>
+          {/each}
+        {/if}
         {#if measureRouteStore.active}
-          {#each measureRouteStore.waypoints as waypoint, i (i)}
-            {@const snapped =
-              measureRouteStore.snapped.length ===
-              measureRouteStore.waypoints.length
-                ? measureRouteStore.snapped[i]
-                : waypoint}
-            <Marker lngLat={{ lng: snapped.lng, lat: snapped.lat }}>
-              <button
-                type="button"
-                class="measure-waypoint"
-                aria-label={`Remove waypoint ${i + 1}`}
-                onclick={() => measureRouteStore.removeWaypoint(i)}
-              >
-                {i + 1}
-              </button>
+          {#each measureRouteStore.waypoints as point, i (i)}
+            <Marker lngLat={{ lng: point.lng, lat: point.lat }} anchor="bottom">
+              <TripPin
+                number={i + 1}
+                label={point.label}
+                size={measureRouteStore.selected === i ? "chosen" : "medium"}
+                onclick={() => measureRouteStore.select(i)}
+              />
             </Marker>
           {/each}
         {/if}
@@ -5505,29 +5701,6 @@
 
   .edit-dock-action.cancel:hover:not(:disabled) {
     background: var(--theme-accent-fill, #5f0d0f);
-  }
-
-  .measure-waypoint {
-    display: flex;
-    width: 1.5rem;
-    height: 1.5rem;
-    align-items: center;
-    justify-content: center;
-    border: 2px solid white;
-    border-radius: 50%;
-    background-color: #7c3aed;
-    color: white;
-    font-size: 0.75rem;
-    font-weight: 700;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
-    cursor: pointer;
-    position: relative;
-    z-index: 71;
-  }
-
-  .measure-waypoint:focus-visible {
-    outline: 2px solid white;
-    outline-offset: 1px;
   }
 
   /* Numbered intermediate stops while Get Directions is open (#966). */

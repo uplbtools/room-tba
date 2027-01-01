@@ -16,9 +16,9 @@
     adminAuthStore,
     mapEditStore,
     mapToolsStore,
-    mapViewStore,
-    travelTimeStore,
     measureRouteStore,
+    travelTimeStore,
+    mapViewStore,
     editorChromeStore,
     jeepneyStore,
     appBootstrapStore,
@@ -37,11 +37,9 @@
   import MainControls from "@ui/controls/MainControls.svelte";
   import Map from "@ui/Map.svelte";
   import MapAttribution from "@ui/MapAttribution.svelte";
-  import MeasureRoutePanel from "@ui/MeasureRoutePanel.svelte";
   import CameraDebugHud from "@ui/CameraDebugHud.svelte";
   import MapContextMenu from "@ui/map-chrome/MapContextMenu.svelte";
   import MakilingTrailLayer from "@ui/map/MakilingTrailLayer.svelte";
-  import TravelTimeLegend from "@ui/TravelTimeLegend.svelte";
   import Toast from "@ui/Toast.svelte";
   import ContributionRewardWatcher from "@ui/status-bar/ContributionRewardWatcher.svelte";
   import Building3DViewer from "@ui/Building3DViewer.svelte";
@@ -130,7 +128,7 @@
     mobile.current &&
       !landscape.current &&
       mapToolsStore.open &&
-      (mapToolsStore.page === "tools" || mapToolsStore.page === "camera"),
+      ["tools", "camera", "walking", "measure"].includes(mapToolsStore.page),
   );
   /** Web: top bar. Tablets keep the phone's bottom nav beside a side card. */
   const web = new MediaQuery("min-width: 64rem");
@@ -616,10 +614,14 @@
             type="button"
             class="map-back"
             aria-label="Back"
-            onclick={() =>
+            onclick={() => {
+              // Out of a tool ends it, like its X.
+              travelTimeStore.disable();
+              measureRouteStore.disable();
               mapToolsStore.show(
-                mapToolsStore.page === "camera" ? "tools" : "layers",
-              )}
+                mapToolsStore.page === "tools" ? "layers" : "tools",
+              );
+            }}
           >
             <DesignIcon name="back" size={22} />
           </button>
@@ -670,24 +672,9 @@
       <div class="inner-layer">
         <MainControls />
         <div class="bottom-band">
-        <!-- One slot for every map panel: they stack in a column above the
-             bottom nav (or the desktop attribution) and scroll together
-             when they outgrow the space, instead of overlapping. A sheet
-             covers the tool cards: a chip in the filter row stands in
-             for them until it closes. -->
-        {#if ((travelTimeStore.active || measureRouteStore.active) && sidePanelStore.mobileSheetSnap === "closed") || (debugMode && mapViewStore.cameraDebug)}
+        {#if debugMode && mapViewStore.cameraDebug}
           <div class="map-panel-slot" role="group" aria-label="Map panels">
-            {#if sidePanelStore.mobileSheetSnap === "closed"}
-              {#if travelTimeStore.active}
-                <TravelTimeLegend />
-              {/if}
-              {#if measureRouteStore.active}
-                <MeasureRoutePanel />
-              {/if}
-            {/if}
-            {#if debugMode && mapViewStore.cameraDebug}
-              <CameraDebugHud />
-            {/if}
+            <CameraDebugHud />
           </div>
         {/if}
         </div>

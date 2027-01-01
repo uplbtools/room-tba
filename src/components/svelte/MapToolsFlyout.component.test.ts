@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
+import { tick } from "svelte";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
   editorChromeStore,
@@ -153,40 +154,100 @@ describe("MapToolsFlyout", () => {
     expect(screen.getByRole("dialog", { name: "Turn and tilt" })).toBeVisible();
   });
 
-  test("a tool hands the map back for the next tap, and can be turned off", async () => {
+  test("walking time asks where to start, then says what is in reach", async () => {
     const tools = await open("tools", "Map tools");
     await fireEvent.click(
       tools.getByRole("button", { name: "Open Walking time" }),
     );
-    expect(travelTimeStore.active).toBe(true);
-    expect(mapToolsStore.open).toBe(false);
-    mapToolsStore.show("tools");
+    expect(
+      screen.getByRole("heading", { name: "Where are you starting from?" }),
+    ).toBeVisible();
+    travelTimeStore.setOrigin(14.165, 121.242, "Main Library");
+    travelTimeStore.status = "ready";
+    travelTimeStore.reached = [
+      { kind: "building", name: "Near", lat: 0, lng: 0, minutes: 4 },
+      { kind: "dorm", name: "Far", lat: 0, lng: 0, minutes: 9 },
+    ];
+    expect(
+      await screen.findByText("1 building and 1 dorm in reach"),
+    ).toBeVisible();
+    await fireEvent.click(screen.getByRole("tab", { name: "5 min" }));
+    expect(screen.getByText("1 building in reach")).toBeVisible();
     await fireEvent.click(
-      await screen.findByRole("button", { name: "Turn off Walking time" }),
+      screen.getByRole("button", { name: "Change the starting point" }),
     );
+    expect(travelTimeStore.choosing).toBe(true);
+  });
+
+  test("closing a tool ends it; going on to Layers keeps it", async () => {
+    render(MapToolsFlyout);
+    travelTimeStore.enable();
+    mapToolsStore.show("walking");
+    await tick();
+    mapToolsStore.show("layers");
+    await tick();
+    mapToolsStore.close();
+    await tick();
+    expect(travelTimeStore.active).toBe(true);
+    mapToolsStore.show("walking");
+    await tick();
+    await fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(travelTimeStore.active).toBe(false);
   });
 
-  test("measuring keeps walking time once it has a start point", async () => {
+  test("a place off the campus paths says so", async () => {
+    render(MapToolsFlyout);
     travelTimeStore.enable();
-    travelTimeStore.setOrigin(14.165, 121.242);
-    const tools = await open("tools", "Map tools");
+    travelTimeStore.setOrigin(14.3, 121.3);
+    travelTimeStore.status = "outside";
+    mapToolsStore.show("walking");
     await fireEvent.click(
-      tools.getByRole("button", { name: "Open Measure a route" }),
+      await screen.findByRole("button", { name: "Back to campus" }),
     );
-    expect(measureRouteStore.active).toBe(true);
-    expect(travelTimeStore.active).toBe(true);
-    expect(toastStore.message).toBeNull();
+    expect(travelTimeStore.choosing).toBe(true);
   });
 
-  test("measuring turns off a walking time still waiting for its start point", async () => {
-    travelTimeStore.enable();
-    const tools = await open("tools", "Map tools");
+  const leg = (minutes: number) => ({ seconds: minutes * 60, meters: 500 });
+
+  test("measuring adds up the legs and names the one a car can't do", async () => {
+    render(MapToolsFlyout);
+    measureRouteStore.enable();
+    mapToolsStore.show("measure");
+    for (const name of ["A", "B", "C"]) {
+      measureRouteStore.addWaypoint(14.16, 121.24, name);
+    }
+    measureRouteStore.setResults({
+      walk: [leg(7), leg(9)],
+      cycle: [leg(2), leg(3)],
+      drive: [leg(1), null],
+    });
+    expect(
+      await screen.findByRole("heading", { name: "1.0 km, 3 points" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: /16 min\s*Walk/ }),
+    ).toHaveAttribute("aria-pressed", "true");
     await fireEvent.click(
-      tools.getByRole("button", { name: "Open Measure a route" }),
+      screen.getByRole("button", { name: /No route\s*Car/ }),
     );
-    expect(travelTimeStore.active).toBe(false);
-    expect(toastStore.message).toBe("Walking time turned off while measuring");
+    expect(screen.getByText("Cars can’t get from point 2 to 3")).toBeVisible();
+    await fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(measureRouteStore.waypoints).toHaveLength(2);
+  });
+
+  test("a point can be moved by the next tap, or removed", async () => {
+    render(MapToolsFlyout);
+    measureRouteStore.enable();
+    mapToolsStore.show("measure");
+    measureRouteStore.addWaypoint(1, 1, "A");
+    measureRouteStore.addWaypoint(2, 2, "B");
+    measureRouteStore.select(0);
+    await fireEvent.click(await screen.findByRole("button", { name: "Move" }));
+    expect(screen.getByText("Tap the map where it should go")).toBeVisible();
+    measureRouteStore.addWaypoint(3, 3, "C");
+    expect(measureRouteStore.waypoints.map((p) => p.label)).toEqual(["C", "B"]);
+    await fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    expect(measureRouteStore.waypoints.map((p) => p.label)).toEqual(["B"]);
   });
 
   test("More lists every category with counts, help and hotlines", async () => {

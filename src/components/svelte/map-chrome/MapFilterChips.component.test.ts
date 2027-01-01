@@ -94,12 +94,9 @@ describe("MapFilterChips", () => {
     expect(mapViewStore.highlightMyBuildings).toBe(false);
   });
 
-  test("a tool under a sheet keeps its own chip beside a layer", async () => {
+  test("a tool without its panel keeps its own chip beside a layer", async () => {
     render(MapFilterChips);
     measureRouteStore.enable();
-    await tick();
-    expect(names()).toHaveLength(6);
-    sidePanelStore.setMobileSheetSnap("peek");
     mapViewStore.highlightMyBuildings = true;
     await tick();
     expect(names()).toEqual(["Measure route", "My classes", "Clear all"]);

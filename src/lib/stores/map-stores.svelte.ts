@@ -4,6 +4,7 @@ import {
   DEFAULT_TERRAIN_EXAGGERATION,
   TERRAIN_ENABLED,
 } from "@constants/map-terrain";
+import type { WALK_LIMITS } from "@constants/travel-modes";
 import { dismissEphemeralOverlays } from "../overlay-stack.js";
 import { deactivateMapModesExcept } from "./map-modes.js";
 import type { TerrainStatus } from "./store-types.js";
@@ -58,7 +59,9 @@ export type MapPanelPage =
   | "tools"
   | "camera"
   | "classes"
-  | "more";
+  | "more"
+  | "walking"
+  | "measure";
 
 export class MapToolsStore {
   open = $state(false);
@@ -233,31 +236,47 @@ export class TrailStore {
  * by walking minutes from that point. Owns map clicks, so it registers as an
  * exclusive map mode. Engine work happens in Map.svelte; this holds UI state.
  */
+type ToolPoint = { lat: number; lng: number; label: string };
+
+/** A building or dorm within reach of the walking-time start. */
+export type ReachedPlace = {
+  kind: "building" | "dorm";
+  name: string;
+  lat: number;
+  lng: number;
+  minutes: number;
+};
+
 export class TravelTimeStore {
   active: boolean = $state(false);
-  origin: { lat: number; lng: number } | null = $state(null);
-  status: "idle" | "loading" | "ready" | "error" = $state("idle");
+  origin: ToolPoint | null = $state(null);
+  /** Waiting for a place to start from: the next tap on the map is it. */
+  choosing: boolean = $state(false);
+  limit: (typeof WALK_LIMITS)[number] = $state(10);
+  /** "outside": the start is too far from any path we know. */
+  status: "idle" | "loading" | "ready" | "error" | "outside" = $state("idle");
+  reached: ReachedPlace[] = $state([]);
+  /** Bumped to load again after a failure. */
+  attempt: number = $state(0);
 
   enable = () => {
     this.active = true;
-    // Measure route runs beside it: the heatmap stays while waypoints drop.
-    deactivateMapModesExcept("travel-time", "measure");
+    this.choosing = this.origin === null;
+    deactivateMapModesExcept("travel-time");
     dismissEphemeralOverlays();
   };
 
   disable = () => {
     this.active = false;
     this.origin = null;
+    this.choosing = false;
+    this.reached = [];
     this.status = "idle";
   };
 
-  toggle = () => {
-    if (this.active) this.disable();
-    else this.enable();
-  };
-
-  setOrigin = (lat: number, lng: number) => {
-    this.origin = { lat, lng };
+  setOrigin = (lat: number, lng: number, label = "Dropped pin") => {
+    this.origin = { lat, lng, label };
+    this.choosing = false;
   };
 }
 
@@ -275,22 +294,26 @@ const emptySummaries = (): MeasureSummaries => ({
 });
 
 /**
- * Measure-route tool (#848): tap to drop waypoints, legs snap to shortest
- * paths on the walk graph, and the bottom card shows walk/cycle/drive times.
- * Engine work happens in Map.svelte; this holds waypoints + computed legs.
+ * Measure-route tool (#848): each tap adds a point, legs follow the shortest
+ * paths on the walk graph, and the panel shows walk, cycle and car times.
+ * Engine work happens in Map.svelte; this holds the points and their legs.
  */
 export class MeasureRouteStore {
   active: boolean = $state(false);
-  waypoints: { lat: number; lng: number }[] = $state([]);
-  /** Waypoints snapped to graph nodes (same order), set after computing. */
-  snapped: { lat: number; lng: number }[] = $state([]);
+  waypoints: ToolPoint[] = $state([]);
   mode: "walk" | "cycle" | "drive" = $state("walk");
   summaries: MeasureSummaries = $state(emptySummaries());
   loadFailed: boolean = $state(false);
+  /** The point open for changes. */
+  selected: number | null = $state(null);
+  /** The next tap moves that point instead of adding one. */
+  moving: boolean = $state(false);
+  /** The last point is too far from any path we know. */
+  outside: boolean = $state(false);
 
   enable = () => {
     this.active = true;
-    deactivateMapModesExcept("measure", "travel-time");
+    deactivateMapModesExcept("measure");
     dismissEphemeralOverlays();
   };
 
@@ -299,38 +322,47 @@ export class MeasureRouteStore {
     this.clear();
   };
 
-  toggle = () => {
-    if (this.active) this.disable();
-    else this.enable();
-  };
-
-  addWaypoint = (lat: number, lng: number) => {
-    this.waypoints = [...this.waypoints, { lat, lng }];
+  /** A tap: a new point, or the new place of the one being moved. */
+  addWaypoint = (lat: number, lng: number, label = "") => {
+    const point = { lat, lng, label };
+    if (this.moving && this.selected !== null) {
+      this.waypoints = this.waypoints.map((old, i) =>
+        i === this.selected ? point : old,
+      );
+      this.moving = false;
+      return;
+    }
+    this.selected = null;
+    this.waypoints = [...this.waypoints, point];
   };
 
   removeWaypoint = (index: number) => {
     this.waypoints = this.waypoints.filter((_, i) => i !== index);
+    this.select(null);
+  };
+
+  select = (index: number | null) => {
+    this.selected = index;
+    this.moving = false;
   };
 
   undo = () => {
     this.waypoints = this.waypoints.slice(0, -1);
+    this.select(null);
   };
 
   clear = () => {
     this.waypoints = [];
-    this.snapped = [];
     this.summaries = emptySummaries();
+    this.outside = false;
+    this.select(null);
   };
 
   setMode = (mode: "walk" | "cycle" | "drive") => {
     this.mode = mode;
   };
 
-  setResults = (
-    snapped: { lat: number; lng: number }[],
-    summaries: MeasureSummaries,
-  ) => {
-    this.snapped = snapped;
+  setResults = (summaries: MeasureSummaries) => {
     this.summaries = summaries;
     this.loadFailed = false;
   };

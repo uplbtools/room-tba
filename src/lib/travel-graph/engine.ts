@@ -8,7 +8,6 @@
  * milliseconds, so there is no API, no worker, and it works offline.
  */
 
-import type { Feature, FeatureCollection, LineString } from "geojson";
 import {
   CYCLE_EXCLUDED_CLASS,
   CYCLE_KPH,
@@ -297,26 +296,4 @@ export function shortestPath(
     };
   }
   return reconstructPath(graph, dijkstra(graph, from, mode, to), from, to);
-}
-
-/**
- * Isochrone rendering data: every reachable edge as a LineString carrying
- * `minutes` (mean of its endpoint times) for a data-driven color ramp.
- */
-export function isochroneFeatures(
-  graph: TravelGraph,
-  seconds: Float64Array,
-): FeatureCollection<LineString, { minutes: number }> {
-  const features: Feature<LineString, { minutes: number }>[] = [];
-  for (let i = 0; i < graph.edges.length; i++) {
-    const [u, v] = graph.edges[i];
-    const mean = (seconds[u] + seconds[v]) / 2;
-    if (!Number.isFinite(mean)) continue;
-    features.push({
-      type: "Feature",
-      geometry: { type: "LineString", coordinates: edgeCoordinates(graph, i) },
-      properties: { minutes: Math.round((mean / 60) * 10) / 10 },
-    });
-  }
-  return { type: "FeatureCollection", features };
 }

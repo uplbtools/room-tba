@@ -13,6 +13,7 @@
     jeepneyStore,
     locationStore,
     mapEditStore,
+    mapToolsStore,
     modalStore,
     proposalsStore,
     queryStore,
@@ -175,6 +176,11 @@
     queryStore.category === "browse" &&
       queryStore.queryValue === "jeepney" &&
       jeepneyStore.selectedRouteId === null,
+  );
+  /** A map tool has the map to itself. */
+  const mapTool = $derived(
+    mapToolsStore.open &&
+      ["tools", "walking", "measure"].includes(mapToolsStore.page),
   );
   /** A filter's results card leaves the search and its chip in place. */
   const filterOn = $derived(
@@ -370,7 +376,7 @@
             </div>
           </div>
 
-          {#if !mobile.current && !searchFocused && !directionsSearchActive && !(sheetOwnsClose && (queryStore.category !== "browse" || queryStore.queryValue === "jeepney"))}
+          {#if !mobile.current && !searchFocused && !directionsSearchActive && !mapTool && !(sheetOwnsClose && (queryStore.category !== "browse" || queryStore.queryValue === "jeepney"))}
             <MapFilterChips />
           {/if}
 

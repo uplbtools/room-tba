@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, onMount } from "svelte";
+  import { onDestroy, onMount, untrack } from "svelte";
   import { MediaQuery } from "svelte/reactivity";
   import { isMap2DPitch } from "@constants/map-dimension";
   import { portal } from "@lib/portal";
@@ -8,11 +8,13 @@
     mapStore,
     mapToolsStore,
     mapViewStore,
+    measureRouteStore,
     plannerStore,
     queryStore,
     sidebarStore,
     sidePanelStore,
     trailStore,
+    travelTimeStore,
   } from "@lib/store.svelte";
   import type { MapPanelPage } from "@lib/stores/map-stores.svelte";
   import DesignIcon from "@ui/DesignIcon.svelte";
@@ -22,9 +24,11 @@
   import PanelHeader from "@ui/ui/PanelHeader.svelte";
   import CameraPage from "./layers/CameraPage.svelte";
   import LayersPage from "./layers/LayersPage.svelte";
+  import MeasurePage from "./layers/MeasurePage.svelte";
   import MorePage from "./layers/MorePage.svelte";
   import PinKeyPage from "./layers/PinKeyPage.svelte";
   import ToolsPage from "./layers/ToolsPage.svelte";
+  import WalkingPage from "./layers/WalkingPage.svelte";
 
   /**
    * The Layers button and the one floating panel it shares with the filter
@@ -64,6 +68,8 @@
     camera: "Turn and tilt",
     classes: "My classes",
     more: "Show on the map",
+    walking: "Walking time",
+    measure: "Measure a route",
   };
   const detail = $derived(
     mapToolsStore.page === "camera"
@@ -74,7 +80,7 @@
   );
   /** Tools sit where the next class does, unless a place is open there. */
   const onLeft = $derived(
-    (mapToolsStore.page === "tools" || mapToolsStore.page === "camera") &&
+    ["tools", "camera", "walking", "measure"].includes(mapToolsStore.page) &&
       !sidePanelStore.active,
   );
 
@@ -100,6 +106,15 @@
       }
     }
     panel.focus({ preventScroll: true });
+  });
+
+  // A tool ends with its page, however that closes. Going on to Layers keeps
+  // it on the map, named in the filter row.
+  $effect(() => {
+    if (mapToolsStore.open) return;
+    const page = untrack(() => mapToolsStore.page);
+    if (page === "walking") travelTimeStore.disable();
+    if (page === "measure") measureRouteStore.disable();
   });
 
   function close() {
@@ -148,7 +163,8 @@
     }}
   >
     <Card>
-      {#if page !== "more" || phone.current}
+      <!-- These two change their title as they go. -->
+      {#if page !== "walking" && page !== "measure" && (page !== "more" || phone.current)}
         <PanelHeader title={titles[page]} {detail} onclose={close} />
       {/if}
       {#if page === "layers"}
@@ -159,6 +175,10 @@
         <ToolsPage />
       {:else if page === "camera"}
         <CameraPage {tilted} />
+      {:else if page === "walking"}
+        <WalkingPage onclose={close} />
+      {:else if page === "measure"}
+        <MeasurePage onclose={close} />
       {:else if page === "more"}
         <MorePage all={phone.current} />
       {:else}

@@ -196,17 +196,24 @@ describe("app overlays: clear rules and ownership", () => {
     expect(locationStore.routeWaypoints).toBeNull();
   });
 
-  test("tools are stranded while a sheet covers their card", () => {
+  test("a tool belongs to its own page of the map panel", () => {
     travelTimeStore.enable();
+    mapToolsStore.show("walking");
     const overlay = byId("travel-time");
     expect(overlay.ownerOpen()).toBe(true);
-    sidePanelStore.setMobileSheetSnap("peek");
+    mapToolsStore.show("layers");
     expect(overlay.ownerOpen()).toBe(false);
+    overlay.reopen?.();
+    expect(mapToolsStore.page).toBe("walking");
     overlay.clear();
     expect(travelTimeStore.active).toBe(false);
+    mapToolsStore.close();
+  });
 
+  test("walking time and measuring take turns", () => {
+    travelTimeStore.enable();
     measureRouteStore.enable();
-    expect(byId("measure").ownerOpen()).toBe(false);
+    expect(travelTimeStore.active).toBe(false);
     byId("measure").clear();
     expect(measureRouteStore.active).toBe(false);
   });

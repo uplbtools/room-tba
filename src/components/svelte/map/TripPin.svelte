@@ -3,27 +3,54 @@
   import PinBalloon from "./PinBalloon.svelte";
 
   /** A stop on the trip, or its end: numbered once there is more than one. */
-  type Props = { label: string; number?: number; last?: boolean };
+  type Props = {
+    label: string;
+    number?: number;
+    last?: boolean;
+    size?: "chosen" | "medium";
+    /** Set for a point that can be changed. */
+    onclick?: () => void;
+  };
 
-  let { label, number, last = false }: Props = $props();
+  let { label, number, last = false, size = "chosen", onclick }: Props =
+    $props();
 </script>
 
-<div
-  role="img"
-  aria-label={last ? `Going to ${label}` : `Stop ${number}, ${label}`}
+<svelte:element
+  this={onclick ? "button" : "div"}
+  type={onclick ? "button" : undefined}
+  role={onclick ? undefined : "img"}
+  class={["pin", size]}
+  aria-label={onclick
+    ? ["Change point", number, label && `, ${label}`].filter(Boolean).join(" ").replace(" ,", ",")
+    : last
+      ? label
+      : `Stop ${number}, ${label}`}
+  {onclick}
 >
-  <PinBalloon />
+  <PinBalloon {size} />
   <span class="mark">
-    {#if number}{number}{:else}<PinGlyph name="landmark" size={28} />{/if}
+    {#if number}{number}{:else}<PinGlyph name="landmark" size={size === "medium" ? 20 : 28} />{/if}
   </span>
   <span class="label">{label}</span>
-</div>
+</svelte:element>
 
 <style>
-  div {
+  .pin {
     position: relative;
+    display: block;
     z-index: 86;
     pointer-events: none;
+  }
+
+  button.pin {
+    cursor: pointer;
+    pointer-events: auto;
+  }
+
+  button.pin:focus-visible {
+    border-radius: 0.5rem;
+    outline: 3px solid var(--theme-focus);
   }
 
   .mark {
@@ -37,6 +64,11 @@
     font-size: 1.25rem;
     font-weight: 700;
     line-height: 1;
+  }
+
+  .medium .mark {
+    height: 36px;
+    font-size: 1rem;
   }
 
   .label {
