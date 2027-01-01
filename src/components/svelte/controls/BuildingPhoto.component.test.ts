@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import BuildingPhoto from "@ui/controls/BuildingPhoto.svelte";
 import { resetStreetViewLookupCache } from "@lib/street-view-lookup";
 
@@ -14,6 +14,11 @@ const VET_HOSPITAL = {
   panoId: "pano",
 };
 
+// Photos load once they scroll into view; here they all count as seen.
+beforeEach(() => {
+  vi.stubGlobal("IntersectionObserver", undefined);
+});
+
 describe("BuildingPhoto", () => {
   test("renders nothing when no source has an image", () => {
     const { container } = render(BuildingPhoto, {
@@ -22,19 +27,17 @@ describe("BuildingPhoto", () => {
     expect(container.querySelector("img")).toBeNull();
   });
 
-  test("contributor-only building keeps the single plain image", () => {
-    render(BuildingPhoto, {
-      props: {
-        name: "Ghost Hall",
-        panoId: null,
-        imageUrl: "https://r2.example/ghost.jpg",
-      },
+  test("says so when there is no photo, only where asked", () => {
+    const { rerender } = render(BuildingPhoto, {
+      props: { name: "Ghost Hall", panoId: null, showEmpty: true },
     });
-    expect(screen.getByRole("img", { name: "Ghost Hall" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /next photo/i })).toBeNull();
+    expect(screen.getByText("No photo yet")).toBeTruthy();
+    // No upload for this person, so no button that leads nowhere.
+    expect(screen.queryByRole("button")).toBeNull();
+    void rerender({ name: "Ghost Hall", panoId: null, showEmpty: false });
   });
 
-  test("multi-image gallery cycles and credits each photo", async () => {
+  test("shows every photo, each opening the viewer at itself", async () => {
     render(BuildingPhoto, {
       props: {
         ...VET_HOSPITAL,
@@ -42,60 +45,36 @@ describe("BuildingPhoto", () => {
       },
     });
 
-    // Contributor photo first, uncredited.
-    const first = screen.getByRole("img", {
-      name: "Veterinary Teaching Hospital",
+    const photos = screen.getAllByRole("button", {
+      name: /photo \d+ of \d+ full screen/,
     });
-    expect(first.getAttribute("src")).toContain("r2.example");
+    expect(photos.length).toBeGreaterThan(1);
+    // Contributor photo first.
+    expect(photos[0]?.querySelector("img")?.src).toContain("r2.example");
 
-    await fireEvent.click(
-      screen.getByRole("button", {
-        name: /next photo of Veterinary Teaching Hospital/i,
-      }),
-    );
-
-    // Commons photo second (no Street View without a key), with attribution
-    // linking to the file page.
-    const commons = screen.getByRole("img", { name: /Wikimedia Commons/i });
+    await fireEvent.click(photos[1] as HTMLElement);
     expect(
-      new URL(commons.getAttribute("src") ?? "").hostname.endsWith(
-        ".wikimedia.org",
-      ),
-    ).toBe(true);
-    const credit = screen.getByRole("link");
+      await screen.findByText(new RegExp(`, 2 of ${photos.length}$`)),
+    ).toBeTruthy();
+    // No Street View without a key, so this is a Commons photo, credited.
+    const credit = screen.getByRole("link", { hidden: true });
     expect(credit.getAttribute("href")).toContain("commons.wikimedia.org");
 
-    // Wraps back around to the contributor photo.
-    await fireEvent.click(
-      screen.getByRole("button", {
-        name: /previous photo of Veterinary Teaching Hospital/i,
-      }),
-    );
+    // Previous twice wraps around to the last photo.
+    const prev = screen.getByRole("button", {
+      name: "Previous photo",
+      hidden: true,
+    });
+    await fireEvent.click(prev);
+    await fireEvent.click(prev);
     expect(
-      screen
-        .getByRole("img", { name: "Veterinary Teaching Hospital" })
-        .getAttribute("src"),
-    ).toContain("r2.example");
+      screen.getByText(new RegExp(`, ${photos.length} of ${photos.length}$`)),
+    ).toBeTruthy();
   });
 
-  test("dots show where you are, jump to a photo, and replace the counter", async () => {
-    const { container } = render(BuildingPhoto, {
-      props: {
-        ...VET_HOSPITAL,
-        imageUrl: "https://r2.example/freedom-park.jpg",
-      },
-    });
-
-    expect(container.querySelector(".building-photo__counter")).toBeNull();
-    const dots = screen.getAllByRole("button", {
-      name: /^Photo \d+ of \d+$/,
-    });
-    expect(dots.length).toBeGreaterThan(1);
-    expect(dots[0]?.getAttribute("aria-current")).toBe("true");
-
-    await fireEvent.click(dots[1] as HTMLElement);
-    expect(dots[1]?.getAttribute("aria-current")).toBe("true");
-    expect(dots[0]?.getAttribute("aria-current")).toBeNull();
+  test("the grid lists every credit under the photos", () => {
+    render(BuildingPhoto, { props: { ...VET_HOSPITAL, layout: "grid" } });
+    expect(screen.getAllByRole("link").length).toBeGreaterThan(0);
   });
 
   test("tapping the photo opens a full-screen viewer that can be closed", async () => {
@@ -154,33 +133,6 @@ describe("BuildingPhoto", () => {
     } finally {
       window.removeEventListener("keydown", windowKey);
     }
-  });
-
-  test("a sideways swipe changes photo and does not open the viewer", async () => {
-    render(BuildingPhoto, {
-      props: {
-        ...VET_HOSPITAL,
-        imageUrl: "https://r2.example/freedom-park.jpg",
-      },
-    });
-    const trigger = screen.getByRole("button", {
-      name: /view veterinary teaching hospital photo full screen/i,
-    });
-    await fireEvent.pointerDown(trigger, { clientX: 300 });
-    await fireEvent.pointerUp(trigger, { clientX: 120 });
-    await fireEvent.click(trigger);
-
-    expect(
-      screen
-        .getByRole("img", { name: /Wikimedia Commons/i })
-        .getAttribute("src"),
-    ).toContain("wikimedia.org");
-    expect(
-      screen.queryByRole("button", {
-        name: /close photo viewer/i,
-        hidden: true,
-      }),
-    ).toBeNull();
   });
 
   test("dorm, place and org cards read their own manifest kind", () => {
@@ -253,14 +205,16 @@ describe("BuildingPhoto runtime Street View", () => {
     expect(url.searchParams.get("pano")).toBe("canteen-pano");
     // Pano is south of the canteen, so the camera faces north.
     expect(url.searchParams.get("heading")).toBe("0");
-    // One credit line: what it is and when it was taken. Google's own logo
-    // and "© Google" already sit inside the image, so the caption does not
-    // say it a third time.
-    expect(screen.getByText("Street View")).toBeTruthy();
+    // The viewer's one credit line: what it is and when it was taken.
+    // "© Google" already sits inside the image.
+    await fireEvent.click(
+      screen.getByRole("button", { name: /photo full screen/ }),
+    );
+    expect(screen.getByText(/Street View\s*, March 2024/)).toBeTruthy();
     expect(screen.queryByText(/©/)).toBeNull();
-    expect(screen.getByText(/March 2024/)).toBeTruthy();
     const open = screen.getByRole("link", {
-      name: /Open in Google Maps Street View/i,
+      name: "Open in Street View",
+      hidden: true,
     });
     expect(open.getAttribute("href")).toContain("map_action=pano");
     expect(open.getAttribute("href")).toContain("pano=canteen-pano");

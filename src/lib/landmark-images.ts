@@ -192,3 +192,17 @@ export function landmarkImages(input: LandmarkImagesInput): LandmarkImage[] {
 
   return images.slice(0, MAX_IMAGES_PER_LANDMARK);
 }
+
+/**
+ * A photo for a small card or list row: a contributor's or a Commons one.
+ * Never Street View, whose every image is a billed request.
+ */
+export function freePhoto(
+  kind: LandmarkKind,
+  name: string,
+  imageUrl?: string | null,
+): string | null {
+  return (
+    imageUrl || LANDMARK_IMAGES[`${kind}:${name}`]?.commons?.[0]?.url || null
+  );
+}

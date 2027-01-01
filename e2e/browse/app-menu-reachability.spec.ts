@@ -125,13 +125,16 @@ test.describe("desktop top bar", () => {
     expect(box?.y).toBe(0);
   });
 
-  test("keeps the compass, which mobile does not render", async ({ page }) => {
+  test("shows the compass only while the map is turned", async ({ page }) => {
     await page.setViewportSize({ width: 1512, height: 900 });
     await page.goto("/");
     await waitForAppBoot(page);
-    await expect(page.getByRole("button", { name: /north/i })).toBeVisible();
+    const compass = page.getByRole("button", { name: /north/i });
+    await expect(compass).toHaveCount(0);
 
-    await page.setViewportSize({ width: 320, height: 780 });
-    await expect(page.getByRole("button", { name: /north/i })).toHaveCount(0);
+    await page.locator("canvas.maplibregl-canvas").focus();
+    await page.keyboard.press("Shift+ArrowRight");
+    await compass.click();
+    await expect(compass).toHaveCount(0);
   });
 });

@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/svelte";
 import { createRawSnippet } from "svelte";
 import { describe, expect, test, vi } from "vitest";
 import PlaceSheetHeader from "@ui/controls/PlaceSheetHeader.svelte";
-import { queryStore } from "@lib/store.svelte";
+import { queryStore, sidePanelStore } from "@lib/store.svelte";
 
 const actions = createRawSnippet(() => ({
   render: () =>
@@ -36,32 +36,27 @@ describe("PlaceSheetHeader", () => {
     ).toBeTruthy();
   });
 
-  test("the category is plain text, not a chip", () => {
-    const { container } = renderHeader({ label: "Class building" });
-
-    const label = screen.getByText("Class building");
-    expect(label.tagName).toBe("SPAN");
-    // Nothing interactive and no pill class: it must not read as a button.
-    expect(label.closest("button, a")).toBeNull();
-    expect(container.querySelector(".entity-header__badge")).toBeNull();
-    expect(label.className).toContain("place-sheet-header__label");
-  });
-
-  test("facts sit on the one line under the name", () => {
+  test("one plain line says what it is, with no chips", () => {
     renderHeader({ label: "Class building", facts: "42 rooms, 3 classes now" });
 
-    const facts = screen.getByText("42 rooms, 3 classes now");
-    expect(facts.parentElement?.className).toContain(
-      "place-sheet-header__meta",
-    );
-    expect(
-      facts.parentElement?.contains(screen.getByText("Class building")),
-    ).toBe(true);
+    const line = screen.getByText("Class building, 42 rooms, 3 classes now");
+    expect(line.closest("button, a")).toBeNull();
   });
 
-  test("renders no meta line when there is nothing to say", () => {
+  test("Back shows only for a place opened from a list, and names it", () => {
+    renderHeader();
+    expect(screen.queryByRole("button", { name: /^Back/ })).toBeNull();
+    expect(sidePanelStore.back).toBeNull();
+
+    queryStore.browseOrigin = "dorms";
+    renderHeader();
+    expect(sidePanelStore.back?.label).toBe("Back to Dorms");
+    queryStore.browseOrigin = null;
+  });
+
+  test("renders no second line when there is nothing to say", () => {
     const { container } = renderHeader();
-    expect(container.querySelector(".place-sheet-header__meta")).toBeNull();
+    expect(container.querySelector(".title p")).toBeNull();
   });
 
   test("the X closes the open place like the search bar's X did", async () => {

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Share2 from "@lucide/svelte/icons/share-2";
+  import DesignIcon from "@ui/DesignIcon.svelte";
   import MapChromeActionChip from "@ui/map-chrome/MapChromeActionChip.svelte";
   import { toastStore } from "@lib/store.svelte";
   import { shareLink } from "@lib/share-link";
@@ -35,6 +35,6 @@
   ariaBusy={busy}
   onclick={onShare}
 >
-  <Share2 size={14} aria-hidden="true" />
+  <DesignIcon name="share" size={18} />
   Share
 </MapChromeActionChip>

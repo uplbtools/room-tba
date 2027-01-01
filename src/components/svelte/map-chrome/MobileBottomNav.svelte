@@ -76,6 +76,7 @@
     flex-direction: column;
     align-items: center;
     gap: 0.1875rem;
+    box-sizing: border-box;
     width: 100%;
     min-width: 0;
     height: 100%;

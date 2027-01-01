@@ -7,6 +7,8 @@
     /** Regular is 48px tall, small is 44px: the least anyone should tap. */
     size?: "regular" | "small";
     icon?: Snippet;
+    /** Renders a link that looks like the button. */
+    href?: string;
     children: Snippet;
   };
 
@@ -14,16 +16,24 @@
     kind = "primary",
     size = "regular",
     icon,
+    href,
     children,
     type = "button",
     ...rest
   }: Props = $props();
 </script>
 
-<button {type} class="button {kind} {size}" {...rest}>
-  {@render icon?.()}
-  {@render children()}
-</button>
+{#if href}
+  <a {href} class="button {kind} {size}" aria-label={rest["aria-label"]}>
+    {@render icon?.()}
+    {@render children()}
+  </a>
+{:else}
+  <button {type} class="button {kind} {size}" {...rest}>
+    {@render icon?.()}
+    {@render children()}
+  </button>
+{/if}
 
 <style>
   .button {

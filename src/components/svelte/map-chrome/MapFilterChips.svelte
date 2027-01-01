@@ -34,10 +34,11 @@
     | { id: ChipId; label: string; iconUrl: string }
     | { id: ChipId; label: string; LucideIcon: typeof GraduationCap };
 
-  // Ordered by how often a student needs them, like Google Maps' category
-  // row: where class is, where people live, where to eat or shop, how to get
+  // Explore opens the whole campus; then, by how often a student needs them,
+  // like Google Maps' category row: where class is, where people live, where to eat or shop, how to get
   // there. A phone shows the first three or four without scrolling.
   const chips: Chip[] = [
+    { id: "explore", label: "Explore", iconUrl: "/ui/explore.svg" },
     { id: "buildings", label: "Class buildings", iconUrl: "/ui/building.svg" },
     { id: "dorms", label: "Dorms", iconUrl: "/ui/dorm.svg" },
     { id: "services", label: "Food & stores", iconUrl: "/ui/store.svg" },
@@ -127,6 +128,7 @@
     if (queryStore.category !== "browse") return null;
     const v = queryStore.queryValue;
     if (
+      v === "explore" ||
       v === "buildings" ||
       v === "colleges" ||
       v === "organizations" ||

@@ -1,25 +1,21 @@
 <script lang="ts">
-  /**
-   * Overview / Rooms / Photos strip under the place sheet header (GMaps
-   * place tabs). The tabs jump to a section of the same scrolling sheet;
-   * the caller decides how, and raises the sheet when it is only peeking.
-   */
+  /** Two or three choices on one track: place tabs, and how a list is sorted. */
   type Tab = { id: string; label: string };
   type Props = {
     tabs: Tab[];
     active: string;
     onselect: (id: string) => void;
+    label?: string;
   };
-  const { tabs, active, onselect }: Props = $props();
+  const { tabs, active, onselect, label = "Place sections" }: Props = $props();
 </script>
 
-<div class="place-sheet-tabs" role="tablist" aria-label="Place sections">
+<div class="track" role="tablist" aria-label={label}>
   {#each tabs as tab (tab.id)}
     <button
       type="button"
       role="tab"
-      class="place-sheet-tabs__tab"
-      class:place-sheet-tabs__tab--active={active === tab.id}
+      class:active={active === tab.id}
       aria-selected={active === tab.id}
       onclick={() => onselect(tab.id)}
     >
@@ -29,33 +25,39 @@
 </div>
 
 <style>
-  .place-sheet-tabs {
+  .track {
     display: flex;
-    border-bottom: 1px solid var(--theme-border-strong, hsla(0 0% 50% / 0.25));
-    margin: 0 -0.25rem 0.5rem;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border-radius: var(--radius-2xl);
+    background: var(--theme-soft);
   }
 
-  .place-sheet-tabs__tab {
-    flex: 1;
-    min-height: 48px;
-    padding: 0 0.75rem;
-    background: transparent;
-    border: 0;
-    border-bottom: 3px solid transparent;
-    color: var(--theme-text-2, #52525b);
-    font: inherit;
-    font-size: 0.9375rem;
-    font-weight: 500;
+  button {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 2.75rem;
+    border-radius: 0.625rem;
+    color: var(--theme-text-muted);
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.3;
+    text-align: center;
     cursor: pointer;
   }
 
-  .place-sheet-tabs__tab--active {
-    color: var(--theme-accent-text, var(--theme-text, inherit));
-    border-bottom-color: var(--theme-accent-fill, currentColor);
+  button:hover {
+    color: var(--theme-text);
   }
 
-  .place-sheet-tabs__tab:focus-visible {
-    outline: 2px solid var(--theme-accent-fill, currentColor);
-    outline-offset: -2px;
+  .active,
+  .active:hover {
+    background: var(--theme-surface);
+    box-shadow: 0 1px 3px rgb(13 10 9 / 0.14);
+    color: var(--theme-accent-text);
+  }
+
+  button:focus-visible {
+    outline: 3px solid var(--theme-focus);
   }
 </style>

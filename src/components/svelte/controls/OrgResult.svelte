@@ -19,7 +19,6 @@
   import EntityExternalLink from "./EntityExternalLink.svelte";
   import EntityLastUpdated from "../EntityLastUpdated.svelte";
   import EntityShareButton from "./EntityShareButton.svelte";
-  import EntityBackToList from "./EntityBackToList.svelte";
   import PlaceSheetHeader from "./PlaceSheetHeader.svelte";
   import BuildingPhoto from "./BuildingPhoto.svelte";
   import EntityEditorToggle from "@ui/editor/EntityEditorToggle.svelte";
@@ -224,16 +223,9 @@
 
 <div class="entity-detail">
   {#if org}
-    {#if isStudentOrg}
-      <EntityBackToList tab="organizations" label="Back to student orgs" />
-    {:else}
-      <EntityBackToList tab="offices" label="Back to offices & units" />
-    {/if}
-
     <PlaceSheetHeader
       title={org.name}
       label={categoryLabel}
-      labelTone="accent"
       facts={metaFacts}
       closeLabel="Close organization details"
     >

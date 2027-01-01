@@ -11,7 +11,6 @@
   import JeepneyStopPanel from "./JeepneyStopPanel.svelte";
   import JeepneyRouteModal from "@ui/modal/JeepneyRouteModal.svelte";
   import SponsorBanner from "@ui/SponsorBanner.svelte";
-  import ChevronLeft from "@lucide/svelte/icons/chevron-left";
   import ChevronRight from "@lucide/svelte/icons/chevron-right";
   import { MediaQuery } from "svelte/reactivity";
   import { resolvePanelContent } from "@lib/side-panel-content";
@@ -138,7 +137,7 @@
       Map, Planner, Today and You stay reachable while a place is open. The
       nav is hidden while following a route, and its height var is 0 then. */
   const sheetBottomInset =
-    "calc(var(--mobile-bottom-nav-height, 4.5rem) + 0.25rem)";
+    "var(--mobile-bottom-nav-height, 4.5rem)";
 
   /** Place sheets are a preview card that opens full screen, like GMaps. */
   const entitySheet = $derived(
@@ -280,7 +279,7 @@
       ? ".nav__bar"
       : directionsPeek
         ? ".directions__start-row"
-        : ".place-sheet-header__actions, .sk-detail__actions"}
+        : "[data-sheet-peek-end], .place-sheet-header__actions, .sk-detail__actions"}
     topInset="var(--mobile-detail-sheet-top-inset, 0px)"
     bottomInset={sheetBottomInset}
     scrollResetKey={panelIdentity}
@@ -292,21 +291,20 @@
 {:else if panelOpen}
   <div class="drawer" class:is-collapsed={sidePanelStore.collapsed}>
     <div class="drawer-sheet">
-      <button
-        class="drawer-handle"
-        type="button"
-        aria-expanded={!sidePanelStore.collapsed}
-        aria-controls="side-panel-details"
-        aria-label={toggleLabel}
-        title={toggleLabel}
-        onclick={togglePanel}
-      >
-        {#if sidePanelStore.collapsed}
+      {#if sidePanelStore.collapsed}
+        <!-- Placing a pin tucks the panel away; this brings it back. -->
+        <button
+          class="drawer-handle"
+          type="button"
+          aria-expanded="false"
+          aria-controls="side-panel-details"
+          aria-label={toggleLabel}
+          title={toggleLabel}
+          onclick={togglePanel}
+        >
           <ChevronRight size={20} aria-hidden="true" />
-        {:else}
-          <ChevronLeft size={20} aria-hidden="true" />
-        {/if}
-      </button>
+        </button>
+      {/if}
       <div class="drawer-card">
         <div
           bind:this={detailsEl}
@@ -375,10 +373,32 @@
     border: none;
     border-left: none;
     border-radius: var(--radius-2xl);
-    padding: 1rem;
+    padding: 1rem 0;
     background-color: var(--theme-surface, #fff);
     box-shadow: var(--shadow-panel);
     --entity-sheet-bg: var(--theme-surface, #fff);
+  }
+
+  /* As tall as what it holds; a longer page scrolls inside the card. */
+  :global(.app-layout.redesign-desktop) .drawer-card {
+    height: auto;
+    max-height: 100%;
+  }
+
+  :global(.app-layout.redesign-desktop) .side-panel-details {
+    --sheet-pad: 1rem;
+    flex: 0 1 auto;
+    padding-inline: var(--sheet-pad);
+  }
+
+  @media (min-width: 64rem) {
+    :global(.app-layout.redesign-desktop) .drawer-card {
+      padding-block: 1.25rem;
+    }
+
+    :global(.app-layout.redesign-desktop) .side-panel-details {
+      --sheet-pad: 1.25rem;
+    }
   }
 
   :global(.app-layout.redesign-desktop) .drawer-handle {

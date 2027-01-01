@@ -518,23 +518,16 @@
 
 <div class="entity-detail">
   {#if currentRoom.value}
-    {#if parentBuilding}
-      <button
-        class="entity-header__breadcrumb"
-        type="button"
-        onclick={openBuildingResult}
-        aria-label={`Back to ${parentBuilding.name}`}
-      >
-        <ChevronLeft size={14} aria-hidden="true" />
-        <span>{parentBuilding.name}</span>
-      </button>
-    {/if}
     <PlaceSheetHeader
       title={currentRoom.value.code}
       label={roomCategoryLabel(currentRoom.value.category) || null}
       facts={roomFacts}
       context={currentRoom.value.fullName ?? null}
       closeLabel="Close room details"
+      back={parentBuilding && {
+        label: `Back to ${parentBuilding.name}`,
+        onclick: openBuildingResult,
+      }}
     >
       {#if parentBuilding?.lat && parentBuilding.lon}
         <EntityDirectionsChip
@@ -544,18 +537,18 @@
           destinationLabel={parentBuilding.name}
         />
       {/if}
+      <EntitySaveButton
+        place={{
+          category: "room",
+          value: currentRoom.value.code,
+          label: currentRoom.value.code,
+          subtitle:
+            currentRoom.value.fullName ?? parentBuilding?.name ?? null,
+          lat: parentBuilding?.lat ?? null,
+          lon: parentBuilding?.lon ?? null,
+        }}
+      />
       <EntityActionScroll>
-        <EntitySaveButton
-          place={{
-            category: "room",
-            value: currentRoom.value.code,
-            label: currentRoom.value.code,
-            subtitle:
-              currentRoom.value.fullName ?? parentBuilding?.name ?? null,
-            lat: parentBuilding?.lat ?? null,
-            lon: parentBuilding?.lon ?? null,
-          }}
-        />
         <EntityShareButton
           url={roomShareUrl}
           entityLabel={currentRoom.value.code}

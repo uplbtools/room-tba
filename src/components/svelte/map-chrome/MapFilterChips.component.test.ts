@@ -16,7 +16,8 @@ describe("MapFilterChips", () => {
     const names = within(toolbar)
       .getAllByRole("button")
       .map((button) => button.textContent?.trim());
-    expect(names.slice(0, 3)).toEqual([
+    expect(names.slice(0, 4)).toEqual([
+      "Explore",
       "Class buildings",
       "Dorms",
       "Food & stores",

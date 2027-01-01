@@ -84,6 +84,8 @@
   import MapControlsStack from "./map-chrome/MapControlsStack.svelte";
   import MapToolsFlyout from "./MapToolsFlyout.svelte";
   import MobileBottomNav from "./map-chrome/MobileBottomNav.svelte";
+  import { LANDSCAPE_COMPACT_MEDIA } from "@lib/bottom-sheet-snap";
+  import DesignIcon from "./DesignIcon.svelte";
   import { MediaQuery } from "svelte/reactivity";
   import type { RecentSearch } from "@lib/types";
   import { setLiveClasses } from "@lib/amis/live-classes";
@@ -98,6 +100,15 @@
   };
 
   const mobile = new MediaQuery("max-width: 47.99rem");
+  const landscape = new MediaQuery(LANDSCAPE_COMPACT_MEDIA);
+  /** A phone's place sheet: the map above it keeps only Back and Layers. */
+  const placeSheetOpen = $derived(
+    mobile.current &&
+      !landscape.current &&
+      !directionsStore.active &&
+      queryStore.ownsSheetHeader &&
+      queryStore.category !== "browse",
+  );
   /** Web: top bar. Tablets keep the phone's bottom nav beside a side card. */
   const web = new MediaQuery("min-width: 64rem");
   const {
@@ -561,6 +572,7 @@
       {#if mobile.current}
         <div
           class="mobile-map-controls"
+          class:mobile-map-controls--place={placeSheetOpen}
           class:mobile-map-controls--above-sheet={sidePanelStore.mobileSheetSnap ===
             "peek"}
           class:mobile-map-controls--sheet-open={sidePanelStore.mobileSheetSnap ===
@@ -571,6 +583,23 @@
           <MapToolsFlyout />
           <MapControlsStack />
         </div>
+        {#if placeSheetOpen}
+          <button
+            type="button"
+            class="map-back"
+            aria-label={sidePanelStore.back?.label ?? "Back to the map"}
+            onclick={() => {
+              if (sidePanelStore.back) {
+                sidePanelStore.back.onclick();
+                return;
+              }
+              queryStore.clearQuery();
+              sidePanelStore.closePanel();
+            }}
+          >
+            <DesignIcon name="back" size={22} />
+          </button>
+        {/if}
       {:else}
         <div class="desktop-map-controls" bind:this={mapToolsStackEl}>
           <MapToolsFlyout />
@@ -1185,11 +1214,11 @@
   }
 
   .app-layout.redesign-desktop
-    :global(.drawer-card .map-chrome-action-chip),
+    :global(.drawer-card .map-chrome-action-chip:not(.place-sheet-header__actions *)),
   .app-layout.redesign-desktop
-    :global(.drawer-card .map-chrome-action-chip--toolbar),
+    :global(.drawer-card .map-chrome-action-chip--toolbar:not(.place-sheet-header__actions *)),
   .app-layout.redesign-desktop
-    :global(.drawer-card .editor-toggle--toolbar) {
+    :global(.drawer-card .editor-toggle--toolbar:not(.place-sheet-header__actions *)) {
     min-height: var(--map-chip-height, 1.875rem);
     padding: 0.25rem 0.5rem;
     border: none;
@@ -1202,11 +1231,11 @@
   }
 
   .app-layout.redesign-desktop
-    :global(.drawer-card .map-chrome-action-chip:hover:not(:disabled)),
+    :global(.drawer-card .map-chrome-action-chip:not(.place-sheet-header__actions *):hover:not(:disabled)),
   .app-layout.redesign-desktop
-    :global(.drawer-card .map-chrome-action-chip--toolbar:hover:not(:disabled)),
+    :global(.drawer-card .map-chrome-action-chip--toolbar:not(.place-sheet-header__actions *):hover:not(:disabled)),
   .app-layout.redesign-desktop
-    :global(.drawer-card .editor-toggle--toolbar:hover) {
+    :global(.drawer-card .editor-toggle--toolbar:not(.place-sheet-header__actions *):hover) {
     border-color: transparent;
     background: var(--theme-surface, #fff);
     box-shadow:
@@ -1313,24 +1342,23 @@
     color: #fff;
   }
 
-  /* Sheet at peek: the locate button (and the compass, when the map is
-     turned) ride just above the sheet's top edge, Google Maps style, so
-     "where am I" stays one tap away while a place is open. BottomSheet
-     publishes --bottom-sheet-top. The Layers button waits for the map.
-     Sheet expanded: hide the controls — the sheet covers that corner and
-     they would otherwise paint on top of it. Neither applies in phone
-     landscape, where the sheet is a left side panel beside the controls. */
+  /* A sheet is open: the map strip above it is for looking, so the controls
+     wait until it closes. Only Layers stays on a place, top right across from
+     Back. Neither applies in phone landscape, where the sheet is a left side
+     panel beside the controls. */
   @media not all and (orientation: landscape) and (max-height: 500px) {
     .mobile-map-controls--above-sheet {
-      top: calc(var(--bottom-sheet-top, 60dvh) - 0.75rem);
-      bottom: auto;
-      translate: 0 -100%;
-      transition:
-        top var(--motion-duration-sheet, 320ms) ease,
-        opacity var(--motion-duration-micro, 200ms) ease;
+      visibility: hidden;
     }
 
-    .mobile-map-controls--above-sheet > :global(.map-tools-flyout) {
+    .mobile-map-controls--place {
+      top: calc(var(--staging-banner-height, 0px) + 1rem);
+      right: 1rem;
+      bottom: auto;
+      visibility: visible;
+    }
+
+    .mobile-map-controls--place > :global(.map-controls-stack) {
       display: none;
     }
 
@@ -1345,10 +1373,26 @@
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .mobile-map-controls--above-sheet {
-      transition: none;
-    }
+  .map-back {
+    position: fixed;
+    top: calc(var(--staging-banner-height, 0px) + 1rem);
+    left: 1rem;
+    z-index: var(--z-map-tools, 15);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: var(--radius-full);
+    background: var(--theme-surface);
+    color: var(--theme-text);
+    box-shadow: var(--shadow-control);
+    pointer-events: auto;
+    cursor: pointer;
+  }
+
+  .map-back:focus-visible {
+    outline: 3px solid var(--theme-focus);
   }
 
   /* Phone landscape (Jakob audit macro 14): the column of tools, locate, 3D

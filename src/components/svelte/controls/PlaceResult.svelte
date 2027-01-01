@@ -28,7 +28,6 @@
   import PlaceSheetHeader from "./PlaceSheetHeader.svelte";
   import { expandCampusAbbreviations } from "@lib/place-facts";
   import EntityExternalLink from "./EntityExternalLink.svelte";
-  import EntityBackToList from "./EntityBackToList.svelte";
   import BuildingPhoto from "./BuildingPhoto.svelte";
   import EntityLastUpdated from "../EntityLastUpdated.svelte";
   import { getPlaceShareUrl } from "@lib/share-links";
@@ -155,15 +154,9 @@
 
 {#if place}
   <div class="entity-detail">
-    {#if isLandmarkPlaceCategory(place.category)}
-      <EntityBackToList tab="landmarks" label="Back to landmarks" />
-    {:else}
-      <EntityBackToList tab="services" label="Back to establishments" />
-    {/if}
     <PlaceSheetHeader
       title={place.name}
       label={placeCategoryLabel(place.category)}
-      labelTone="green"
       facts={place.hours && place.hours.length <= 60 ? place.hours : null}
       closeLabel="Close place details"
     >
@@ -175,17 +168,17 @@
           destinationLabel={place.name}
         />
       {/if}
+      <EntitySaveButton
+        place={{
+          category: "place",
+          value: place.name,
+          label: place.name,
+          subtitle: placeDirectoryLabel(place.category) || null,
+          lat: place.lat,
+          lon: place.lon,
+        }}
+      />
       <EntityActionScroll>
-        <EntitySaveButton
-          place={{
-            category: "place",
-            value: place.name,
-            label: place.name,
-            subtitle: placeDirectoryLabel(place.category) || null,
-            lat: place.lat,
-            lon: place.lon,
-          }}
-        />
         {#if trailStop}
           {@const stopId = trailStop.id}
           <MapChromeActionChip

@@ -389,7 +389,7 @@
     color: hsl(42, 65%, 32%);
   }
 
-  .map-entity-pin.my-class {
+  .map-entity-pin.my-class:not(.active) {
     z-index: 83;
     box-shadow:
       0 0 0 3px var(--theme-you),

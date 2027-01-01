@@ -130,7 +130,11 @@
   function measurePeekFit() {
     const target =
       peekFitTo && contentEl
-        ? contentEl.querySelector<HTMLElement>(peekFitTo)
+        ? // The first selector that matches, not the first match in the page.
+          (peekFitTo
+            .split(", ")
+            .map((selector) => contentEl?.querySelector<HTMLElement>(selector))
+            .find(Boolean) ?? null)
         : null;
     if (!target || !sheetEl || !contentEl) {
       peekFitPx = null;
@@ -429,16 +433,10 @@
     flex-direction: column;
     min-height: 0;
     overflow: hidden;
-    border: 1px solid var(--map-chrome-border, var(--theme-border-strong, hsl(5 10% 68%)));
-    border-bottom: none;
     /* Grounded: round only the top; flush to the screen bottom edge. */
-    border-radius: 1.5rem 1.5rem 0 0;
+    border-radius: var(--radius-2xl) var(--radius-2xl) 0 0;
     background: var(--theme-surface, #fff);
-    /* An upward shadow so the sheet's top edge reads as a surface lifted over
-       the map, not a line cut through it. */
-    box-shadow:
-      0 -4px 16px rgb(0 0 0 / 0.22),
-      var(--shadow-results, 0 2px 6px rgb(36 37 46 / 0.2));
+    box-shadow: 0 -4px 24px rgb(13 10 9 / 0.14);
     pointer-events: auto;
     touch-action: none;
     will-change: transform;
@@ -453,12 +451,17 @@
   .bottom-sheet__handle {
     display: flex;
     flex: 0 0 auto;
-    align-items: center;
+    align-items: flex-start;
     justify-content: center;
-    width: 100%;
-    min-height: 3rem;
-    margin: 0;
-    padding: 0.5rem 0 0.25rem;
+    position: relative;
+    z-index: 5;
+    /* Takes 16px of the sheet but is 44px to grab: the rest lies over the
+       middle of the title, which is not tappable. */
+    align-self: center;
+    width: 50%;
+    min-height: 2.75rem;
+    margin: 0 0 -1.75rem;
+    padding: 0.375rem 0 0;
     border: none;
     background: transparent;
     cursor: grab;
@@ -473,8 +476,8 @@
      1.2:1 of the sheet in dark mode. */
   .bottom-sheet__grab {
     display: block;
-    width: 2.5rem;
-    height: 0.3125rem;
+    width: 2.25rem;
+    height: 0.25rem;
     border-radius: 999px;
     background: var(--theme-border-strong, #8e8e93);
   }
@@ -513,6 +516,24 @@
     padding: env(safe-area-inset-top, 0px) 0.25rem 0;
   }
 
+  /* A place's own header leaves room for Back beside its name. */
+  .bottom-sheet:has(:global(.place-sheet-header)) .bottom-sheet__bar {
+    position: absolute;
+    top: calc(env(safe-area-inset-top, 0px) + 0.875rem);
+    left: 0.25rem;
+    z-index: 6;
+    min-height: 0;
+    padding: 0;
+  }
+
+  .bottom-sheet-root--full .bottom-sheet:has(:global(.place-sheet-header)) .bottom-sheet__body {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 1rem);
+  }
+
+  .bottom-sheet-root--full :global(.place-sheet-header .title-row) {
+    padding-left: 2.25rem;
+  }
+
   .bottom-sheet__back {
     display: grid;
     place-items: center;
@@ -531,21 +552,14 @@
   }
 
   .bottom-sheet__body {
+    --sheet-pad: 1rem;
     flex: 1 1 auto;
     min-height: 0;
     overflow-x: clip;
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: 0
-      max(
-        var(--map-search-inline-pad, 1rem),
-        env(safe-area-inset-right, 0px)
-      )
-      max(1rem, env(safe-area-inset-bottom, 0px))
-      max(
-        var(--map-search-inline-pad, 1rem),
-        env(safe-area-inset-left, 0px)
-      );
+    padding: 0 var(--sheet-pad)
+      max(1rem, env(safe-area-inset-bottom, 0px));
     -webkit-overflow-scrolling: touch;
   }
 

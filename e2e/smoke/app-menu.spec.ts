@@ -74,7 +74,9 @@ test.describe("You", () => {
     await menu.getByRole("button", { name: "Settings", exact: true }).click();
     await expect(menu.getByRole("heading", { name: "Settings" })).toBeVisible();
     await menu.getByRole("button", { name: "Back" }).click();
-    await expect(menu.getByRole("heading", { name: "You" })).toBeVisible();
+    await expect(
+      menu.getByRole("heading", { name: "You", exact: true }),
+    ).toBeVisible();
   });
 
   test("offline maps, resync and reset share one screen", async ({ page }) => {

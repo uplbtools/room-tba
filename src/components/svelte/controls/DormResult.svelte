@@ -39,7 +39,6 @@
   import EntitySaveButton from "./EntitySaveButton.svelte";
   import PlaceSheetHeader from "./PlaceSheetHeader.svelte";
   import { expandCampusAbbreviations } from "@lib/place-facts";
-  import EntityBackToList from "./EntityBackToList.svelte";
   import EntityExternalLink from "./EntityExternalLink.svelte";
   import BuildingPhoto from "./BuildingPhoto.svelte";
   import { getDormShareUrl } from "@lib/share-links";
@@ -682,7 +681,6 @@
 
 <div class="entity-detail">
   {#if dorm}
-    <EntityBackToList tab="dorms" label="Back to dormitories" />
     <PlaceSheetHeader
       title={dorm.dormName}
       label={dorm.isUpManaged ? "UP-managed dorm" : "Private dorm"}
@@ -702,17 +700,17 @@
           destinationLabel={dorm.dormName}
         />
       {/if}
+      <EntitySaveButton
+        place={{
+          category: "dorm",
+          value: dorm.dormName,
+          label: dorm.dormName,
+          subtitle: dorm.isUpManaged ? "UP-managed dorm" : "Private dorm",
+          lat: dorm.lat,
+          lon: dorm.lon,
+        }}
+      />
       <EntityActionScroll>
-        <EntitySaveButton
-          place={{
-            category: "dorm",
-            value: dorm.dormName,
-            label: dorm.dormName,
-            subtitle: dorm.isUpManaged ? "UP-managed dorm" : "Private dorm",
-            lat: dorm.lat,
-            lon: dorm.lon,
-          }}
-        />
         <EntityShareButton url={dormShareUrl} entityLabel={dorm.dormName} />
         {#if kuboDormCta}
           <EntityExternalLink

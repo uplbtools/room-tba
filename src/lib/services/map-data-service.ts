@@ -1,4 +1,14 @@
-import { and, asc, eq, ilike, like, or, type SQL, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  eq,
+  ilike,
+  isNotNull,
+  like,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import {
   aliasesTable,
   buildingsTable,
@@ -495,6 +505,18 @@ export async function getClassesForRoom(
  * scope are included with count 0 (LEFT JOIN + GROUP BY). One grouped query
  * feeds the room list preview so we avoid N+1 /api/classes calls per row
  * (#342). */
+/** Rooms in each building, for the "21 rooms" line in the building list. */
+export async function getBuildingRoomCounts() {
+  return db
+    .select({
+      buildingId: sql<number>`${roomsTable.buildingId}`,
+      count: sql<number>`count(*)::int`,
+    })
+    .from(roomsTable)
+    .where(isNotNull(roomsTable.buildingId))
+    .groupBy(roomsTable.buildingId);
+}
+
 export async function getRoomClassCounts(
   entityName: "building" | "college" | "division",
   id: number,

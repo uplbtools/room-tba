@@ -79,6 +79,21 @@ export class QueryStore {
    */
   browseOrigin: string | null = $state(null);
 
+  /**
+   * The open list or place has a title and its own X, so the search bar drops
+   * its X (and on phones steps aside entirely).
+   */
+  get ownsSheetHeader() {
+    const { type, category } = this._queryStore;
+    return (
+      type === "result" &&
+      category !== null &&
+      ["browse", "building", "dorm", "place", "room", "organization"].includes(
+        category,
+      )
+    );
+  }
+
   updateQuery = (obj: QueryStoreState) => {
     const previous = this._queryStore;
     this.browseOrigin =
@@ -283,6 +298,8 @@ export class SidePanelStore {
    * sits in the strip above the sheet, whatever height the sheet peeks at.
    */
   mobileSheetTop = $state(0);
+  /** Where the open place's Back goes; its header sets it. */
+  back = $state<{ label: string; onclick: () => void } | null>(null);
 
   openPanel(state: SidePanelMetaData) {
     this.state = state;

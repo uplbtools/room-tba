@@ -1,4 +1,5 @@
 export type CampusBrowseTab =
+  | "explore"
   | "buildings"
   | "dorms"
   | "colleges"
@@ -18,11 +19,11 @@ export function campusBrowseQuery(tab: CampusBrowseTab) {
 }
 
 /**
- * What the search bar reads while a browse list is open. The list is the
- * search result for this label, so the bar's own X closes it (there is no
- * second close button or filter box inside the sheet).
+ * What the search bar reads while a browse list is open. Typing there
+ * searches the whole campus, so the list has no filter box of its own.
  */
 export const CAMPUS_BROWSE_LABELS: Record<CampusBrowseTab, string> = {
+  explore: "Explore campus",
   buildings: "Class buildings",
   dorms: "Dorms",
   colleges: "Colleges",

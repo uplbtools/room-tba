@@ -1,8 +1,6 @@
 <script lang="ts">
-  import ChevronLeft from "@lucide/svelte/icons/chevron-left";
-  import ChevronRight from "@lucide/svelte/icons/chevron-right";
-  import ExternalLink from "@lucide/svelte/icons/external-link";
-  import X from "@lucide/svelte/icons/x";
+  import DesignIcon from "@ui/DesignIcon.svelte";
+  import Button from "@ui/ui/Button.svelte";
   import {
     landmarkImages,
     needsStreetViewLookup,
@@ -27,26 +25,47 @@
     panoId?: string | null;
     /** Capture month, "2026-02". Some campus imagery is a decade old. */
     captured?: string | null;
+    /** A sideways strip (overview) or every photo at once (Photos tab). */
+    layout?: "strip" | "grid";
+    /** Say so when there is no photo, instead of showing nothing. */
+    showEmpty?: boolean;
+    /** Opens the photo upload; leave it out when this person has none. */
+    onsuggest?: () => void;
   };
 
-  const { kind, imageUrl, name, lat, lon, panoId, captured }: Props =
-    $props();
+  const {
+    kind,
+    imageUrl,
+    name,
+    lat,
+    lon,
+    panoId,
+    captured,
+    layout = "strip",
+    showEmpty = false,
+    onsuggest,
+  }: Props = $props();
 
   const googleKey = $derived(import.meta.env.PUBLIC_GOOGLE_MAPS_API_KEY);
 
   // No manifest entry (food spots, stores, newer dorms): one cached metadata
   // request when the sheet opens, so the image only loads for a real pano.
   let lookedUpPano = $state<StreetViewPano | null>(null);
+  let looking = $state(false);
   $effect(() => {
     lookedUpPano = null;
+    looking = false;
     const input = { kind, name, lat, lon, panoId, googleKey };
     if (!needsStreetViewLookup(input)) return;
     let live = true;
+    looking = true;
     void lookupStreetView(
       { lat: Number(lat), lng: Number(lon) },
       googleKey as string,
     ).then((pano) => {
-      if (live) lookedUpPano = pano;
+      if (!live) return;
+      lookedUpPano = pano;
+      looking = false;
     });
     return () => {
       live = false;
@@ -133,35 +152,40 @@
     index = (index + 1) % images.length;
   };
 
-  // Swipe the photo sideways like any carousel; a plain tap opens it full
-  // screen. Vertical drags stay with the sheet (touch-action: pan-y).
-  const SWIPE_PX = 36;
-  let swipeStartX: number | null = null;
-  let swiped = false;
-
-  function onPointerDown(event: PointerEvent) {
-    swipeStartX = event.clientX;
-    swiped = false;
-  }
-
-  function onPointerUp(event: PointerEvent) {
-    if (swipeStartX === null) return;
-    const dx = event.clientX - swipeStartX;
-    swipeStartX = null;
-    if (images.length > 1 && Math.abs(dx) >= SWIPE_PX) {
-      swiped = true;
-      if (dx < 0) next();
-      else prev();
-    }
-  }
-
-  function onPhotoClick() {
-    if (swiped) {
-      swiped = false;
-      return;
-    }
+  function open(i: number) {
+    index = i;
     viewerOpen = true;
   }
+
+  /**
+   * Street View images are billed per request, so one only loads once it is
+   * on screen; `loading="lazy"` starts far too early in a sideways row.
+   */
+  function loadWhenSeen(img: HTMLImageElement, src: string) {
+    if (typeof IntersectionObserver === "undefined") {
+      img.src = src;
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) return;
+      img.src = src;
+      observer.disconnect();
+    });
+    observer.observe(img);
+    return { destroy: () => observer.disconnect() };
+  }
+
+  const credits = $derived([
+    ...new Map(
+      images.flatMap((image) =>
+        image.source === "street-view"
+          ? [["Street View images © Google", null] as const]
+          : image.credit
+            ? [[image.credit, image.creditUrl ?? null] as const]
+            : [],
+      ),
+    ),
+  ]);
 
   let viewerEl = $state<HTMLDialogElement | null>(null);
 
@@ -195,96 +219,36 @@
 </script>
 
 {#if current}
-  <figure class="building-photo">
-    <div class="building-photo__frame">
+  <div class={["photos", layout, images.length === 1 && "single"]}>
+    {#each images as image, i (image.src)}
       <button
         type="button"
-        class="building-photo__open"
-        aria-label="View {name} photo full screen"
-        onpointerdown={onPointerDown}
-        onpointerup={onPointerUp}
-        onpointercancel={() => (swipeStartX = null)}
-        onclick={onPhotoClick}
+        aria-label={images.length === 1
+          ? `View ${name} photo full screen`
+          : `View ${name} photo ${i + 1} of ${images.length} full screen`}
+        onclick={() => open(i)}
       >
         <img
-          class="building-photo__img"
-          src={current.src}
-          alt={current.alt}
-          width="640"
-          height="360"
-          loading="lazy"
+          use:loadWhenSeen={image.src}
+          alt={image.alt}
           decoding="async"
           draggable="false"
           referrerpolicy="strict-origin-when-cross-origin"
         />
       </button>
-      {#if images.length > 1}
-        <button
-          type="button"
-          class="building-photo__nav building-photo__nav--prev"
-          onclick={prev}
-          aria-label="Previous photo of {name}"
-        >
-          <ChevronLeft size={18} aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          class="building-photo__nav building-photo__nav--next"
-          onclick={next}
-          aria-label="Next photo of {name}"
-        >
-          <ChevronRight size={18} aria-hidden="true" />
-        </button>
-      {/if}
-    </div>
-    {#if images.length > 1}
-      <div class="building-photo__dots" role="group" aria-label="Photos">
-        {#each images as _image, i (i)}
-          <button
-            type="button"
-            class="building-photo__dot"
-            class:building-photo__dot--on={i === Math.min(index, images.length - 1)}
-            aria-label="Photo {i + 1} of {images.length}"
-            aria-current={i === Math.min(index, images.length - 1)
-              ? "true"
-              : undefined}
-            onclick={() => (index = i)}
-          ></button>
-        {/each}
-      </div>
-    {/if}
-    {#if creditText || capturedLabel || streetViewHref}
-      <figcaption class="building-photo__credit">
-        <span class="building-photo__credit-text">
-          {#if current.creditUrl}
-            <a
-              href={current.creditUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {creditText}
-            </a>
-          {:else if creditText}
-            <span>{creditText}</span>
-          {/if}
-          {#if capturedLabel}
-            <span class="building-photo__date">{capturedLabel}</span>
-          {/if}
-        </span>
-        {#if streetViewHref}
-          <a
-            class="building-photo__streetview"
-            href={streetViewHref}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Open in Google Maps Street View
-            <ExternalLink size={12} aria-hidden="true" />
-          </a>
+    {/each}
+  </div>
+  {#if layout === "grid"}
+    {#each credits as [text, url] (text)}
+      <p class="credit">
+        {#if url}
+          <a href={url} target="_blank" rel="noopener noreferrer">{text}</a>
+        {:else}
+          {text}
         {/if}
-      </figcaption>
-    {/if}
-  </figure>
+      </p>
+    {/each}
+  {/if}
 
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
   <dialog
@@ -297,220 +261,173 @@
     {#if viewerOpen}
       <button
         type="button"
-        class="building-photo__viewer-close"
+        class="round close"
         aria-label="Close photo viewer"
         onclick={() => (viewerOpen = false)}
       >
-        <X size={22} aria-hidden="true" />
+        <DesignIcon name="close" size={22} />
       </button>
-      <img
-        class="building-photo__viewer-img"
-        src={current.src}
-        alt={current.alt}
-        referrerpolicy="strict-origin-when-cross-origin"
-      />
-      {#if images.length > 1}
-        <button
-          type="button"
-          class="building-photo__viewer-nav building-photo__viewer-nav--prev"
-          onclick={prev}
-          aria-label="Previous photo"
-        >
-          <ChevronLeft size={24} aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          class="building-photo__viewer-nav building-photo__viewer-nav--next"
-          onclick={next}
-          aria-label="Next photo"
-        >
-          <ChevronRight size={24} aria-hidden="true" />
-        </button>
-      {/if}
-      <div class="building-photo__viewer-bar">
-        <span>
-          {creditText ?? name}{capturedLabel ? `, ${capturedLabel}` : ""}
-          {#if images.length > 1}
-            <span class="building-photo__viewer-count"
-              >Photo {Math.min(index, images.length - 1) + 1} of {images.length}</span
-            >
-          {/if}
-        </span>
-        {#if streetViewHref}
-          <a href={streetViewHref} target="_blank" rel="noopener noreferrer">
-            Open in Google Maps Street View
-            <ExternalLink size={14} aria-hidden="true" />
-          </a>
+      <div class="stage">
+        <img
+          src={current.src}
+          alt={current.alt}
+          referrerpolicy="strict-origin-when-cross-origin"
+        />
+        {#if images.length > 1}
+          <button
+            type="button"
+            class="round prev"
+            onclick={prev}
+            aria-label="Previous photo"
+          >
+            <DesignIcon name="back" size={22} />
+          </button>
+          <button
+            type="button"
+            class="round next"
+            onclick={next}
+            aria-label="Next photo"
+          >
+            <DesignIcon name="back" size={22} />
+          </button>
         {/if}
       </div>
+      <p class="caption">
+        <strong>
+          {name}{images.length > 1
+            ? `, ${Math.min(index, images.length - 1) + 1} of ${images.length}`
+            : ""}
+        </strong>
+        {#if creditText || capturedLabel}
+          <span>
+            {#if current.creditUrl}
+              <a
+                href={current.creditUrl}
+                target="_blank"
+                rel="noopener noreferrer">{creditText}</a
+              >{:else}{creditText}{/if}{capturedLabel
+              ? `, ${capturedLabel}`
+              : ""}
+          </span>
+        {/if}
+      </p>
+      {#if streetViewHref}
+        <a
+          class="street"
+          href={streetViewHref}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <DesignIcon name="external" />
+          Open in Street View
+        </a>
+      {/if}
     {/if}
   </dialog>
+{:else if showEmpty && !looking}
+  <div class="empty">
+    <DesignIcon name="image" size={28} />
+    <strong>No photo yet</strong>
+    <p>Been here? Help others recognize it.</p>
+    {#if onsuggest}
+      <Button kind="soft" size="small" onclick={onsuggest}>
+        {#snippet icon()}<DesignIcon name="plus" />{/snippet}
+        Suggest a photo
+      </Button>
+    {/if}
+  </div>
 {/if}
 
 <style>
-  .building-photo {
-    margin: 0;
-  }
-
-  .building-photo__frame {
-    position: relative;
-  }
-
-  .building-photo__open {
+  .photos button {
     display: block;
-    width: 100%;
-    margin: 0;
-    padding: 0;
+    border-radius: var(--radius-xl);
+    background: var(--theme-soft);
     overflow: hidden;
-    border: 1px solid var(--theme-border, hsl(5, 20%, 86%));
-    border-radius: 0.75rem;
-    background: var(--theme-surface-2, #f4f4f5);
-    cursor: zoom-in;
-    /* Sideways swipes belong to the carousel, vertical ones to the sheet. */
-    touch-action: pan-y;
-    -webkit-tap-highlight-color: transparent;
+    cursor: pointer;
   }
 
-  .building-photo__open:focus-visible {
-    outline: 3px solid var(--theme-accent-text, hsl(5, 53%, 32%));
-    outline-offset: 2px;
+  .photos button:focus-visible {
+    outline: 3px solid var(--theme-focus);
+    outline-offset: -3px;
   }
 
-  .building-photo__img {
-    display: block;
+  .photos img {
     width: 100%;
-    height: auto;
-    aspect-ratio: 16 / 9;
-    max-height: 12rem;
+    height: 100%;
     object-fit: cover;
-    user-select: none;
   }
 
-  /* Arrows are a mouse aid: touch swipes, and the dots show where you are. */
-  .building-photo__nav {
-    position: absolute;
-    top: 50%;
-    translate: 0 -50%;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    width: 1.75rem;
-    height: 1.75rem;
-    padding: 0;
-    border: none;
-    border-radius: 50%;
-    background-color: var(--theme-surface-translucent, hsla(0, 0%, 100%, 0.85));
-    color: var(--theme-text, hsl(0, 0%, 20%));
-    cursor: pointer;
-    box-shadow: 0 1px 4px hsla(0, 0%, 0%, 0.3);
-    opacity: 0;
-    transition: opacity 0.15s;
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .building-photo__nav {
-      display: flex;
-    }
-
-    .building-photo__frame:hover .building-photo__nav,
-    .building-photo__nav:focus-visible {
-      opacity: 1;
-    }
-  }
-
-  .building-photo__nav:focus-visible {
-    outline: 2px solid var(--theme-accent-text, hsl(5, 53%, 32%));
-    outline-offset: 1px;
-  }
-
-  .building-photo__nav--prev {
-    left: 0.375rem;
-  }
-
-  .building-photo__nav--next {
-    right: 0.375rem;
-  }
-
-  .building-photo__dots {
+  .strip {
     display: flex;
-    justify-content: center;
-    gap: 0;
-    padding-top: 0.125rem;
+    gap: 0.5rem;
+    margin-inline: calc(-1 * var(--sheet-pad, 1rem));
+    padding-inline: var(--sheet-pad, 1rem);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: var(--sheet-pad, 1rem);
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
   }
 
-  /* 24px hit area around an 8px dot. */
-  .building-photo__dot {
-    position: relative;
-    width: 1.5rem;
-    height: 1.5rem;
-    margin: 0;
-    padding: 0;
-    border: none;
-    background: transparent;
-    cursor: pointer;
+  .strip button {
+    flex: 0 0 84%;
+    height: 9.375rem;
+    scroll-snap-align: start;
   }
 
-  .building-photo__dot::after {
-    content: "";
-    position: absolute;
-    inset: 50% auto auto 50%;
-    width: 0.5rem;
-    height: 0.5rem;
-    translate: -50% -50%;
-    border-radius: 50%;
-    background: var(--theme-border-strong, hsl(0, 0%, 52%));
-    transition:
-      background-color 0.15s,
-      scale 0.15s;
+  :global(.bottom-sheet-root--preview) .strip button {
+    flex-basis: 70%;
+    height: 8.125rem;
   }
 
-  .building-photo__dot--on::after {
-    background: var(--theme-accent-text, hsl(5, 53%, 32%));
-    scale: 1.25;
+  .strip.single button {
+    flex-basis: 100%;
   }
 
-  .building-photo__dot:focus-visible {
-    outline: 2px solid var(--theme-accent-text, hsl(5, 53%, 32%));
-    outline-offset: -2px;
-    border-radius: 50%;
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
   }
 
-  .building-photo__credit {
+  .grid button {
+    height: 6.875rem;
+  }
+
+  .grid button:first-child {
+    grid-column: 1 / -1;
+    height: 11.25rem;
+  }
+
+  .credit {
+    color: var(--theme-text-muted);
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+
+  .empty {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.125rem 0.75rem;
-    justify-content: space-between;
-    padding: 0.125rem 0.125rem 0;
-    color: var(--theme-text-2, #6b6265);
-    font-size: 0.75rem;
-    line-height: 1.35;
-  }
-
-  .building-photo__credit a {
-    color: inherit;
-  }
-
-  .building-photo__credit-text {
-    display: inline-flex;
-    flex-wrap: wrap;
-    gap: 0 0.5rem;
-  }
-
-  .building-photo__streetview {
-    display: inline-flex;
+    flex-direction: column;
     align-items: center;
-    gap: 0.25rem;
-    color: var(--theme-accent-text, hsl(5, 53%, 32%));
+    gap: 0.5rem;
+    padding: 1rem;
+    border: 1.5px dashed var(--theme-line-strong);
+    border-radius: var(--radius-xl);
+    color: var(--theme-text-muted);
+    font-size: 0.875rem;
+    line-height: 1.4;
+    text-align: center;
+  }
+
+  .empty strong {
+    color: var(--theme-text);
+    font-size: 1rem;
     font-weight: 600;
-    text-underline-offset: 2px;
+    line-height: 1.3;
   }
 
-  /* The capture date matters here: campus imagery ranges from 2015 to 2026,
-     and a decade-old photo of a since-renovated building misleads. */
-  .building-photo__date {
-    white-space: nowrap;
-  }
-
+  /* Photos are judged on a dark ground in both themes. */
   .building-photo__viewer {
     width: 100vw;
     max-width: none;
@@ -519,96 +436,127 @@
     margin: 0;
     padding: 0;
     border: 0;
-    background: #0b0b0c;
+    background: #1e1916;
     color: #fff;
     overflow: hidden;
   }
 
-  .building-photo__viewer::backdrop {
-    background: rgb(0 0 0 / 90%);
+  .building-photo__viewer[open] {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
   }
 
-  .building-photo__viewer-img {
-    display: block;
+  .stage {
+    position: relative;
+    display: flex;
+    justify-content: center;
     width: 100%;
-    height: calc(100dvh - 4.5rem);
-    margin-top: 0;
+    min-height: 0;
+  }
+
+  .stage img {
+    width: 100%;
+    max-height: 62dvh;
     object-fit: contain;
   }
 
-  .building-photo__viewer-close,
-  .building-photo__viewer-nav {
+  .round {
     position: absolute;
-    display: grid;
-    place-items: center;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     width: 2.75rem;
     height: 2.75rem;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: rgb(24 24 27 / 78%);
-    color: #fff;
+    border-radius: var(--radius-full);
+    background: #fff;
+    color: #18181b;
     cursor: pointer;
   }
 
-  .building-photo__viewer-close {
-    top: max(0.75rem, env(safe-area-inset-top, 0px));
-    right: 0.75rem;
+  .round:hover {
+    background: #f0eeee;
   }
 
-  .building-photo__viewer-nav {
-    top: calc(50% - 2.25rem);
-  }
-
-  .building-photo__viewer-nav--prev {
-    left: 0.5rem;
-  }
-
-  .building-photo__viewer-nav--next {
-    right: 0.5rem;
-  }
-
-  .building-photo__viewer-close:focus-visible,
-  .building-photo__viewer-nav:focus-visible {
+  .round:focus-visible,
+  .street:focus-visible {
     outline: 3px solid #fff;
     outline-offset: 2px;
   }
 
-  .building-photo__viewer-bar {
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.25rem 1rem;
-    min-height: 4.5rem;
-    padding: 0.75rem 1rem max(0.75rem, env(safe-area-inset-bottom, 0px));
+  .close {
+    top: max(1rem, env(safe-area-inset-top, 0px));
+    right: 1rem;
+    z-index: 1;
+  }
+
+  .prev {
+    top: calc(50% - 1.375rem);
+    left: 0.75rem;
+  }
+
+  .next {
+    top: calc(50% - 1.375rem);
+    right: 0.75rem;
+    rotate: 180deg;
+  }
+
+  .caption {
+    padding-inline: 1rem;
     font-size: 0.875rem;
     line-height: 1.4;
+    text-align: center;
   }
 
-  .building-photo__viewer-bar a {
+  .caption strong,
+  .caption span {
+    display: block;
+  }
+
+  .caption strong {
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  .street {
     display: inline-flex;
     align-items: center;
-    gap: 0.25rem;
-    color: #fff;
+    gap: 0.5rem;
+    height: 3rem;
+    padding: 0 1rem;
+    border-radius: var(--radius-xl);
+    background: #fff;
+    color: #18181b;
     font-weight: 600;
-    text-underline-offset: 2px;
   }
 
-  .building-photo__viewer-count {
-    display: block;
-    color: rgb(255 255 255 / 72%);
-    font-size: 0.75rem;
-  }
+  @media (min-width: 48rem) {
+    .strip button {
+      height: 10rem;
+    }
 
-  @media (prefers-reduced-motion: reduce) {
-    .building-photo__nav,
-    .building-photo__dot::after {
-      transition: none;
+    .stage {
+      width: min(65rem, calc(100vw - 12rem));
+    }
+
+    .stage img {
+      max-height: 68dvh;
+      border-radius: var(--radius-2xl);
+    }
+
+    .close {
+      top: 1.75rem;
+      right: 2rem;
+    }
+
+    .prev {
+      left: -5.5rem;
+    }
+
+    .next {
+      right: -5.5rem;
     }
   }
 </style>

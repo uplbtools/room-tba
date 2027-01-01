@@ -9,18 +9,28 @@
     trailing?: Snippet;
     /** Plain text rows (tips), not places or settings. */
     quiet?: boolean;
+    /** Makes the whole row tappable. */
+    onclick?: () => void;
   };
 
-  let { title, detail, icon, trailing, quiet = false }: Props = $props();
+  let { title, detail, icon, trailing, quiet = false, onclick }: Props = $props();
 </script>
 
-<li class="row" class:quiet>
+{#snippet content()}
   {#if icon}<span class="icon">{@render icon()}</span>{/if}
   <span class="text">
     <span class="title">{title}</span>
     {#if detail}<span class="detail">{detail}</span>{/if}
   </span>
   {@render trailing?.()}
+{/snippet}
+
+<li class:quiet>
+  {#if onclick}
+    <button type="button" class="row" {onclick}>{@render content()}</button>
+  {:else}
+    <div class="row">{@render content()}</div>
+  {/if}
 </li>
 
 <style>
@@ -33,8 +43,23 @@
     padding-block: 0.5rem;
   }
 
-  .row:not(:last-child) {
+  li:not(:last-child) {
     border-bottom: 1px solid var(--theme-line);
+  }
+
+  button {
+    width: 100%;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  button:hover {
+    background: var(--theme-soft);
+  }
+
+  button:focus-visible {
+    outline: 3px solid var(--theme-focus);
+    outline-offset: -3px;
   }
 
   .icon {

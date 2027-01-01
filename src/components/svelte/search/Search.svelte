@@ -30,6 +30,7 @@
   import { replaceAppUrl } from "@lib/overlay-history";
   import { trackOverlay } from "@lib/track-overlay.svelte";
   import { dropdownFadeIn, dropdownFadeOut } from "@lib/motion";
+  import { LANDSCAPE_COMPACT_MEDIA } from "@lib/bottom-sheet-snap";
   import { MediaQuery } from "svelte/reactivity";
 
   import ArrowLeft from "@lucide/svelte/icons/arrow-left";
@@ -166,25 +167,14 @@
     replaceAppUrl((url) => withAppState(url, { q }));
   });
 
-  /**
-   * A phone place sheet carries its own X beside the name, so the search
-   * bar's "Close details" X (same action) and the filter chips step aside:
-   * two X's a few centimetres apart read as two different things, and the
-   * chips row was sliced under the sheet's edge.
-   */
-  const SHEET_CLOSE_CATEGORIES = new Set([
-    "building",
-    "dorm",
-    "place",
-    "room",
-    "organization",
-  ]);
+  // That X, or on a list its own, is the one close control.
   const sheetOwnsClose = $derived(
-    mobile.current &&
-      queryStore.type === "result" &&
-      queryStore.category !== null &&
-      SHEET_CLOSE_CATEGORIES.has(queryStore.category) &&
-      !directionsStore.active,
+    queryStore.ownsSheetHeader && !directionsStore.active,
+  );
+  const landscape = new MediaQuery(LANDSCAPE_COMPACT_MEDIA);
+  /** Phones give the map the strip above an open sheet. */
+  const hiddenBySheet = $derived(
+    mobile.current && !landscape.current && sheetOwnsClose && !searchFocused,
   );
 
   const clearSelectionLabel = $derived(
@@ -245,6 +235,7 @@
   class:mobile-shell={mobile.current}
   class:search-input-focused={searchFocused}
   class:search-mobile-active={mobileSearchActive}
+  class:hidden-by-sheet={hiddenBySheet}
   class:search-suggestions-open={showSearchDropdown}
   class:search-query-active={draftInput.trim() !== ""}
 >
@@ -361,7 +352,7 @@
             </div>
           </div>
 
-          {#if !mobile.current && !searchFocused}
+          {#if !mobile.current && !searchFocused && !(sheetOwnsClose && queryStore.category !== "browse")}
             <MapFilterChips />
           {/if}
 
@@ -1148,6 +1139,10 @@
   .search-root:not(.mobile-shell) .search-shell-main {
     width: var(--map-search-width);
     max-width: none;
+  }
+
+  .search-root.mobile-shell.hidden-by-sheet .search-shell-main {
+    display: none;
   }
 
   /* One search field everywhere: 48px tall, 20px icon, 16px text. */

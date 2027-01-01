@@ -928,6 +928,25 @@ export async function fetchBuildingClassSchedules(
   }
 }
 
+/** Rooms per building id, or null offline so the list leaves them out. */
+export async function fetchBuildingRoomCounts(): Promise<Map<
+  number,
+  number
+> | null> {
+  try {
+    const response = await fetch("/api/rooms/building-counts");
+    if (!response.ok) return null;
+    const payload = (await response.json()) as {
+      data?: { buildingId: number; count: number }[];
+    };
+    return payload.data
+      ? new Map(payload.data.map((row) => [row.buildingId, row.count]))
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 export const getBuildingRooms = getEntityRooms(
   "building",
   getLocalBuildingRooms,

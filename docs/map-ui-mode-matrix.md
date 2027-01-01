@@ -30,7 +30,11 @@ Map, Today and Planner are the primary tabs; You holds the theme, Final exams an
 | Tablet | 768 to 1023px | 340px pill, 20px from the edge; filters beside it | 340px column under the search | bottom nav, 72px |
 | Web    | 1024px and up | 400px field in the top bar | 400px column, 24px from the edge | top bar, 72px |
 
-Filters: Class buildings, Dorms, Food & stores, Jeep & bus, More. Everything else, Events and Landmarks included, is in More.
+Filters: Explore, Class buildings, Dorms, Food & stores, Jeep & bus, More. Everything else, Events and Landmarks included, is in More.
+
+## Lists and places
+
+Explore (`ExplorePanel`) opens the lists; each list (`CampusBrowseList`) and place (`PlaceSheetHeader`) has its own Back and X, so the search field drops its X. On phones the search and filters step aside while one is open, and a place leaves only Back and Layers on the map. "Near you", "Nearest" and walking minutes need a known location; only choosing Nearest asks for it. Cards and list rows use contributor or Commons photos, never Street View, which is billed per image.
 
 ## Browse and map-tools exclusivity
 

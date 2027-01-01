@@ -294,11 +294,15 @@ button.chrome-toggle-btn[aria-expanded="true"] {
 :root
   .app-layout.redesign-desktop
   .drawer-card
-  .map-chrome-action-chip.map-chrome-action-chip--primary,
+  .map-chrome-action-chip.map-chrome-action-chip--primary:not(
+    .place-sheet-header__actions > *
+  ),
 :root
   .app-layout.redesign-desktop
   .drawer-card
-  .map-chrome-action-chip.map-chrome-action-chip--primary:hover:not(:disabled) {
+  .map-chrome-action-chip.map-chrome-action-chip--primary:not(
+    .place-sheet-header__actions > *
+  ):hover:not(:disabled) {
   min-height: 2rem;
   padding: 0.375rem 0.75rem;
   border-radius: 999px;
