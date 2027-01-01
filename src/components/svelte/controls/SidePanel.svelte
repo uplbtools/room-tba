@@ -88,6 +88,7 @@
     !directionsStore.active &&
       jeepneyStore.selectedStopIndex === null &&
       (queryStore.category === "classes" ||
+        queryStore.category === "class" ||
         (queryStore.category === "browse" &&
           queryStore.queryValue !== "jeepney")),
   );

@@ -58,7 +58,7 @@ function addDays(dateKey: string, days: number): string {
 }
 
 /** "7:00 AM" from minutes since midnight. */
-function formatClock(minutes: number): string {
+export function formatClock(minutes: number): string {
   const hour24 = Math.floor(minutes / 60) % 24;
   const minute = minutes % 60;
   const period = hour24 >= 12 ? "PM" : "AM";
@@ -68,6 +68,15 @@ function formatClock(minutes: number): string {
 
 export function formatTimeRange(startMin: number, endMin: number): string {
   return `${formatClock(startMin)} – ${formatClock(endMin)}`;
+}
+
+/** "4:00–5:00 PM", "10:00 AM–1:00 PM": the half of the day said once. */
+export function formatShortTimeRange(startMin: number, endMin: number): string {
+  const start = formatClock(startMin);
+  const end = formatClock(endMin);
+  return start.slice(-2) === end.slice(-2)
+    ? `${start.slice(0, -3)}–${end}`
+    : `${start}–${end}`;
 }
 
 /** When to leave for a class that starts `startMin`, after one ending `prevEndMin`. */

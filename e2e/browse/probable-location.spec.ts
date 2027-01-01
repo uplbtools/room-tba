@@ -33,7 +33,7 @@ test.describe("probable location for Room TBA sections", () => {
       }),
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Know where this class is?" }),
+      page.getByRole("button", { name: "Suggest a room" }),
     ).toHaveCount(1);
 
     // Exactly one hint: the assigned section (AB, in E2E-101) gets none.

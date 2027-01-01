@@ -56,10 +56,10 @@ describeIntegration("building class schedules", () => {
   });
 
   test("returns the schedules of one building's rooms only", async () => {
-    const { getBuildingClassSchedules } = await import(
+    const { getBuildingClasses } = await import(
       "@lib/services/map-data-service"
     );
-    const rows = await getBuildingClassSchedules(buildingId, termId);
+    const rows = await getBuildingClasses(buildingId, termId);
 
     expect(rows).toHaveLength(2);
     expect(rows.flat().sort()).toEqual(
@@ -68,10 +68,10 @@ describeIntegration("building class schedules", () => {
   });
 
   test("another term has none", async () => {
-    const { getBuildingClassSchedules } = await import(
+    const { getBuildingClasses } = await import(
       "@lib/services/map-data-service"
     );
-    expect(await getBuildingClassSchedules(buildingId, -1)).toEqual([]);
+    expect(await getBuildingClasses(buildingId, -1)).toEqual([]);
   });
 });
 

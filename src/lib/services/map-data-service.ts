@@ -554,13 +554,16 @@ export async function getRoomClassCounts(
 /** Schedule strings of every class held in a building, for "classes now" on
  * its sheet. Rooms with nothing scheduled contribute nothing; TBA rows come
  * through as-is and are skipped by the reader. */
-export async function getBuildingClassSchedules(
-  buildingId: number,
-  termId?: number,
-): Promise<(string[] | null)[]> {
+export async function getBuildingClasses(buildingId: number, termId?: number) {
   try {
     const data = await db
-      .select({ schedule: classesTable.schedule })
+      .select({
+        roomId: roomsTable.id,
+        courseCode: classesTable.courseCode,
+        section: classesTable.section,
+        type: classesTable.type,
+        schedule: classesTable.schedule,
+      })
       .from(classesTable)
       .innerJoin(roomsTable, eq(roomsTable.id, classesTable.roomId))
       .where(
@@ -569,10 +572,10 @@ export async function getBuildingClassSchedules(
           termId != null ? eq(classesTable.termId, termId) : undefined,
         ),
       );
-    return data.map((row) => row.schedule);
+    return data;
   } catch (e) {
     console.error("Error: ", e);
-    throw new Error("Failed to fetch building class schedules", { cause: e });
+    throw new Error("Failed to fetch building classes", { cause: e });
   }
 }
 

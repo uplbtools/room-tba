@@ -15,7 +15,7 @@
   import { getAppActions, getAppData } from "@lib/context";
   import MapChromeActionChip from "@ui/map-chrome/MapChromeActionChip.svelte";
   import type { BuildingData, RoomData } from "@lib/types";
-  import ResultDisplay from "./ResultDisplay.svelte";
+  import BuildingRooms from "./BuildingRooms.svelte";
   import BuildingPhoto from "./BuildingPhoto.svelte";
   import EntityShareButton from "./EntityShareButton.svelte";
   import EntitySaveButton from "./EntitySaveButton.svelte";
@@ -36,7 +36,8 @@
     getBuildingRooms,
     fetchRoomClassCounts,
     fetchEntityRoomsRemote,
-    fetchBuildingClassSchedules,
+    fetchBuildingClasses,
+    type BuildingClass,
   } from "@lib/local/data/utils";
   import { isDateWithinTerm } from "@lib/term-calendar";
   import {
@@ -218,7 +219,7 @@
   // "42 rooms, 3 classes now": the at-a-glance line under the name. The
   // schedule comes from the local copy (null until classes were synced), and
   // the minute tick keeps "now" honest while the sheet stays open.
-  let classSchedules = $state<(string[] | null)[] | null>(null);
+  let classes = $state.raw<BuildingClass[] | null>(null);
   let nowTick = $state(Date.now());
   $effect(() => {
     const timer = setInterval(() => (nowTick = Date.now()), 60_000);
@@ -227,14 +228,12 @@
   $effect(() => {
     const id = building?.id;
     const termId = termStore.activeTermId;
-    classSchedules = null;
+    classes = null;
     if (id == null) return;
     let live = true;
-    void fetchBuildingClassSchedules(id, termId ?? undefined).then(
-      (rows) => {
-        if (live) classSchedules = rows;
-      },
-    );
+    void fetchBuildingClasses(id, termId ?? undefined).then((rows) => {
+      if (live) classes = rows;
+    });
     return () => {
       live = false;
     };
@@ -248,8 +247,11 @@
       roomCount: buildingRooms?.length ?? null,
       // Only while the term is in session: on a break nothing is "on now".
       classesNow:
-        classSchedules && classSchedules.length > 0 && termInSession
-          ? countClassesNow(classSchedules, new Date(nowTick))
+        classes && classes.length > 0 && termInSession
+          ? countClassesNow(
+              classes.map((row) => row.schedule),
+              new Date(nowTick),
+            )
           : null,
       classesThisTerm: classCounts
         ? [...classCounts.values()].reduce((sum, n) => sum + n, 0)
@@ -997,7 +999,11 @@
       </section>
     {:else if activeTab === "rooms"}
       {#if buildingRooms}
-        <ResultDisplay filteredRooms={buildingRooms} {classCounts} />
+        <BuildingRooms
+          rooms={buildingRooms}
+          classes={classes?.length && termInSession ? classes : null}
+          now={new Date(nowTick)}
+        />
       {:else}
         <EntitySkeleton
           variant="rooms"

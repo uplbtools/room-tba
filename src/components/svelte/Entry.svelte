@@ -107,7 +107,8 @@
       !landscape.current &&
       !directionsStore.active &&
       queryStore.ownsSheetHeader &&
-      queryStore.category !== "browse",
+      queryStore.category !== "browse" &&
+      queryStore.category !== "class",
   );
   /** Web: top bar. Tablets keep the phone's bottom nav beside a side card. */
   const web = new MediaQuery("min-width: 64rem");
@@ -587,7 +588,9 @@
           <button
             type="button"
             class="map-back"
-            aria-label={sidePanelStore.back?.label ?? "Back to the map"}
+            aria-label={sidePanelStore.back
+              ? `Back to ${sidePanelStore.back.label}`
+              : "Back to the map"}
             onclick={() => {
               if (sidePanelStore.back) {
                 sidePanelStore.back.onclick();

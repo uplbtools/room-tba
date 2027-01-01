@@ -88,9 +88,15 @@ export class QueryStore {
     return (
       type === "result" &&
       category !== null &&
-      ["browse", "building", "dorm", "place", "room", "organization"].includes(
-        category,
-      )
+      [
+        "browse",
+        "building",
+        "dorm",
+        "place",
+        "room",
+        "organization",
+        "class",
+      ].includes(category)
     );
   }
 

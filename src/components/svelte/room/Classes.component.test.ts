@@ -77,9 +77,7 @@ describe("Classes", () => {
     expect(screen.getByText(/no room needed/)).toBeVisible();
     expect(screen.queryByText(/No assigned room/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Open room" })).toBeNull();
-    expect(
-      screen.queryByRole("button", { name: "Know where this class is?" }),
-    ).toBeNull();
+    expect(screen.queryByRole("button", { name: "Suggest a room" })).toBeNull();
   });
 
   test("shows a room guess and the suggest action for a TBA lecture", () => {
@@ -98,7 +96,7 @@ describe("Classes", () => {
       screen.getByText("Not in AMIS yet. Last held in BS C-125."),
     ).toBeVisible();
     expect(
-      screen.getByRole("button", { name: "Know where this class is?" }),
+      screen.getByRole("button", { name: "Suggest a room" }),
     ).toBeVisible();
   });
 

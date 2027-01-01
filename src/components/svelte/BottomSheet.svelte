@@ -530,8 +530,12 @@
     padding-top: calc(env(safe-area-inset-top, 0px) + 1rem);
   }
 
-  .bottom-sheet-root--full :global(.place-sheet-header .title-row) {
+  .bottom-sheet-root--full :global(.place-sheet-header .title-row:not(:has(.parent))) {
     padding-left: 2.25rem;
+  }
+
+  .bottom-sheet:has(:global(.place-sheet-header .parent)) .bottom-sheet__bar {
+    display: none;
   }
 
   .bottom-sheet__back {

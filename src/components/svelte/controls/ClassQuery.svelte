@@ -4,8 +4,9 @@
   import EntityPagination from "./EntityPagination.svelte";
   import Classes from "@ui/room/Classes.svelte";
   import FinalExamsList from "@ui/room/FinalExamsList.svelte";
-  import { fetchClassPage } from "@lib/classes-api";
-  import { CLASS_BROWSE_SCOPE_NOTE } from "@lib/amis/room-scheduled-types";
+  import { fetchAllClasses, fetchClassPage } from "@lib/classes-api";
+  import CourseSections from "./CourseSections.svelte";
+  import PanelHeader from "@ui/ui/PanelHeader.svelte";
   import {
     fetchFinalExams,
     FINALS_SCOPE_NOTE,
@@ -14,6 +15,7 @@
   import { normalizeCourseCode } from "@lib/final-exams/normalize";
   import { queryStore, sidePanelStore, termStore } from "@lib/store.svelte";
   import type { ClassMapValue, FinalExamRow } from "@lib/types";
+  import TermSelector from "@ui/TermSelector.svelte";
 
   const PAGE_SIZE = 25;
 
@@ -28,7 +30,6 @@
   let classesError = $state<string | null>(null);
 
   let finalExams = $state<FinalExamRow[]>([]);
-  let finalsLoading = $state(false);
 
   onMount(() => {
     termStore.init();
@@ -67,12 +68,18 @@
 
     classesLoading = true;
     classesError = null;
-    void fetchClassPage({
-      termId,
-      courseCodePrefix: prefix,
-      limit: PAGE_SIZE,
-      cursor,
-    })
+    // One course shows whole, every lecture with its labs; a looser search
+    // ("CMSC") pages.
+    void (
+      looksLikeCourseCode(prefix)
+        ? fetchAllClasses({ termId, courseCodePrefix: prefix })
+        : fetchClassPage({
+            termId,
+            courseCodePrefix: prefix,
+            limit: PAGE_SIZE,
+            cursor,
+          })
+    )
       .then((result) => {
         classes = result.rows;
         classNextCursor = result.nextCursor;
@@ -94,14 +101,11 @@
     const termId = termStore.activeTermId;
     if (!code || termId == null || !looksLikeCourseCode(code)) {
       finalExams = [];
-      finalsLoading = false;
       return;
     }
 
-    finalsLoading = true;
     void fetchFinalExams({ courseCode: code, termId }).then((rows) => {
       finalExams = rows;
-      finalsLoading = false;
     });
   });
 
@@ -118,6 +122,21 @@
     prevCursors = stack;
   }
 
+  /** "CMSC 12" also matches CMSC 124 by prefix; the page is for one course. */
+  const exact = $derived(
+    classesLoading
+      ? []
+      : classes.filter(
+          (row) => normalizeCourseCode(row.courseCode ?? "") === courseQuery,
+        ),
+  );
+
+  function close() {
+    queryStore.clearQuery();
+    queryStore.inputValue = "";
+    sidePanelStore.closePanel();
+  }
+
   function openBrowseAll() {
     queryStore.updateQuery({
       category: "classes",
@@ -129,17 +148,15 @@
 </script>
 
 <div class="entity-detail class-query-container">
-  <header class="entity-header">
-    <div class="entity-header__title-row">
-      <h2 class="entity-header__title">
-        {courseQuery || queryStore.queryValue}
-      </h2>
-      {#if termStore.activeTerm?.label}
-        <span class="entity-header__badge">{termStore.activeTerm.label}</span>
-      {/if}
-    </div>
-    <p class="entity-panel-note">{CLASS_BROWSE_SCOPE_NOTE}</p>
-  </header>
+  {#if exact.length > 0}
+    <CourseSections title={courseQuery} classes={exact} onclose={close} />
+  {:else}
+    <PanelHeader
+      title={courseQuery || queryStore.queryValue}
+      detail={termStore.activeTerm?.label}
+      onclose={close}
+    />
+  {/if}
 
   <div class="results-list">
     {#if !courseQuery}
@@ -172,7 +189,7 @@
           Retry →
         </button>
       </div>
-    {:else if classes.length > 0}
+    {:else if classes.length > 0 && exact.length === 0}
       <Classes {classes} />
       {#if classHasMore || prevCursors.length > 0}
         <EntityPagination
@@ -184,7 +201,7 @@
           onNext={goNextClassPage}
         />
       {/if}
-    {:else if looksLikeCourseCode(courseQuery)}
+    {:else if exact.length === 0 && looksLikeCourseCode(courseQuery)}
       <div class="no-results">
         <p>
           No sections listed for {courseQuery}{termStore.activeTerm?.label
@@ -202,22 +219,17 @@
     {/if}
   </div>
 
-  {#if courseQuery && looksLikeCourseCode(courseQuery)}
+  {#if courseQuery}
+    <TermSelector />
+  {/if}
+  {#if finalExams.length > 0}
     <section
       class="entity-list-section finals-section"
       aria-label="Final exams"
     >
       <h3 class="entity-section-heading">Final exams</h3>
+      <FinalExamsList exams={finalExams} showRoom />
       <p class="entity-panel-note">{FINALS_SCOPE_NOTE}</p>
-      {#if finalsLoading}
-        <EntitySkeleton variant="exams" label="Loading final exams…" />
-      {:else if finalExams.length > 0}
-        <FinalExamsList exams={finalExams} showRoom />
-      {:else}
-        <p class="status">
-          No final exam listed for {courseQuery} yet.
-        </p>
-      {/if}
     </section>
   {/if}
 </div>

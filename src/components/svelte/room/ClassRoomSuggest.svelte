@@ -1,4 +1,6 @@
 <script lang="ts">
+  import DesignIcon from "@ui/DesignIcon.svelte";
+  import Button from "@ui/ui/Button.svelte";
   import {
     getStoredProposalForEntity,
     submitEntityProposal,
@@ -60,14 +62,10 @@
 {#if sent}
   <p class="class-room-suggest__sent">Your room suggestion is waiting for review.</p>
 {:else}
-  <button
-    type="button"
-    class="class-room-suggest__toggle"
-    aria-expanded={open}
-    onclick={toggle}
-  >
-    Know where this class is?
-  </button>
+  <Button kind="secondary" aria-expanded={open} onclick={toggle}>
+    {#snippet icon()}<DesignIcon name="edit" />{/snippet}
+    Suggest a room
+  </Button>
   {#if open}
     <form
       class="class-room-suggest__form"
@@ -126,20 +124,6 @@
 {/if}
 
 <style>
-  .class-room-suggest__toggle {
-    margin-top: 0.25rem;
-    border: none;
-    background: none;
-    padding: 0.25rem 0;
-    min-height: 1.75rem;
-    font-size: 0.6875rem;
-    font-weight: 600;
-    color: var(--theme-accent-text, hsl(5, 53%, 32%));
-    text-decoration: underline;
-    text-underline-offset: 2px;
-    cursor: pointer;
-  }
-
   .class-room-suggest__form {
     margin-top: 0.375rem;
     display: flex;

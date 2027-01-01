@@ -7,24 +7,32 @@
     /** Set when the card or sheet is labelled by this title. */
     titleId?: string;
     onback?: () => void;
+    /** The page this one belongs to, named over the title. */
+    parent?: { label: string; onclick: () => void };
     onclose?: () => void;
   };
 
-  let { title, detail, titleId, onback, onclose }: Props = $props();
+  let { title, detail, titleId, onback, parent, onclose }: Props = $props();
 </script>
 
 <header>
   {#if onback}
-    <button type="button" aria-label="Back" onclick={onback}>
+    <button type="button" class="icon" aria-label="Back" onclick={onback}>
       <DesignIcon name="back" size={24} />
     </button>
   {/if}
   <div>
-    <h2 id={titleId}>{title}</h2>
+    {#if parent}
+      <button type="button" class="parent" onclick={parent.onclick}>
+        <DesignIcon name="back" size={16} />
+        {parent.label}
+      </button>
+    {/if}
+    <h2 id={titleId} class:big={parent}>{title}</h2>
     {#if detail}<p>{detail}</p>{/if}
   </div>
   {#if onclose}
-    <button type="button" aria-label="Close" onclick={onclose}>
+    <button type="button" class="icon" aria-label="Close" onclick={onclose}>
       <DesignIcon name="close" size={24} />
     </button>
   {/if}
@@ -55,8 +63,33 @@
     line-height: 1.4;
   }
 
+  /* 18px of the sheet, 44px to tap. */
+  .parent {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-bottom: 0.125rem;
+    color: var(--theme-accent-text);
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.3;
+    cursor: pointer;
+  }
+
+  .parent::after {
+    content: "";
+    position: absolute;
+    inset: -0.8125rem -0.25rem;
+  }
+
+  .parent:hover {
+    text-decoration: underline;
+  }
+
   /* The icon is 24px; the margin gives back the rest of its 44px tap area. */
-  button {
+  .icon {
+    flex-shrink: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -67,7 +100,14 @@
     cursor: pointer;
   }
 
-  button:hover {
+  @media (min-width: 64rem) {
+    .big {
+      font-size: 1.625rem;
+      line-height: 1.2;
+    }
+  }
+
+  .icon:hover {
     background: var(--theme-soft);
   }
 

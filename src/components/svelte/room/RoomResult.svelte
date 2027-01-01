@@ -34,8 +34,6 @@
   import ImageUpload from "@ui/editor/ImageUpload.svelte";
   import { fieldSaveActionLabel } from "@lib/editor/field-action-label";
   import { entityEditorSavedMessage } from "@lib/editor/field-action-label";
-  import ChevronLeft from "@lucide/svelte/icons/chevron-left";
-  import Box from "@lucide/svelte/icons/box";
   import EntityShareButton from "../controls/EntityShareButton.svelte";
   import EntitySaveButton from "../controls/EntitySaveButton.svelte";
   import PlaceSheetHeader from "../controls/PlaceSheetHeader.svelte";
@@ -43,7 +41,6 @@
   import EntityLastUpdated from "../EntityLastUpdated.svelte";
   import MapChromeActionChip from "../map-chrome/MapChromeActionChip.svelte";
   import { getRoomShareUrl } from "@lib/share-links";
-  import { ROOM_SCHEDULE_SCOPE_NOTE } from "@lib/amis/room-scheduled-types";
   import { fetchFinalExams, FINALS_SCOPE_NOTE } from "@lib/final-exams";
   import {
     ROOM_CATEGORIES,
@@ -51,7 +48,12 @@
     roomCategoryLabel,
   } from "@constants/room-categories";
   import type { FinalExamRow, RoomData } from "@lib/types";
-  import Classes from "./Classes.svelte";
+  import RoomSchedule from "./RoomSchedule.svelte";
+  import DesignIcon from "@ui/DesignIcon.svelte";
+  import Button from "@ui/ui/Button.svelte";
+  import Notice from "@ui/ui/Notice.svelte";
+  import { floorName, roomStatus } from "@lib/room-day";
+  import { isDateWithinTerm } from "@lib/term-calendar";
   import FinalExamsList from "./FinalExamsList.svelte";
   import FollowPrompt from "@ui/community/FollowPrompt.svelte";
   import TermSelector from "@ui/TermSelector.svelte";
@@ -505,15 +507,39 @@
   }
 
   /** "Floor 2, College of Human Ecology": the room's facts in one line. */
-  const roomFacts = $derived.by(() => {
-    const room = currentRoom.value;
-    if (!room) return null;
-    const bits = [
-      room.floor != null ? `Floor ${room.floor}` : null,
-      room.collegeName,
-    ].filter(Boolean);
-    return bits.length > 0 ? bits.join(", ") : null;
+  const roomFacts = $derived(
+    [
+      currentRoom.value?.fullName,
+      floorName(currentRoom.value?.floor),
+    ]
+      .filter(Boolean)
+      .join(", ") || null,
+  );
+  /** The room's own note first, then how to reach the building. */
+  const findingNotes = $derived(
+    [
+      currentRoom.value?.description,
+      currentRoom.value?.directions,
+      parentBuilding?.directions,
+    ]
+      .filter((note): note is string => Boolean(note?.trim()))
+      .map(expandCampusAbbreviations),
+  );
+
+  let nowTick = $state(Date.now());
+  $effect(() => {
+    const timer = setInterval(() => (nowTick = Date.now()), 30_000);
+    return () => clearInterval(timer);
   });
+  const inSession = $derived.by(() => {
+    const term = termStore.activeTerm;
+    return term ? isDateWithinTerm(term, new Date(nowTick)) : false;
+  });
+  const status = $derived(
+    inSession && !roomClassesStore.loading && roomClassesStore.classes.length > 0
+      ? roomStatus(roomClassesStore.classes, new Date(nowTick))
+      : null,
+  );
 </script>
 
 <div class="entity-detail">
@@ -522,10 +548,9 @@
       title={currentRoom.value.code}
       label={roomCategoryLabel(currentRoom.value.category) || null}
       facts={roomFacts}
-      context={currentRoom.value.fullName ?? null}
       closeLabel="Close room details"
       back={parentBuilding && {
-        label: `Back to ${parentBuilding.name}`,
+        label: parentBuilding.name,
         onclick: openBuildingResult,
       }}
     >
@@ -563,7 +588,7 @@
                 editMode: canPublish,
               })}
           >
-            <Box size={14} aria-hidden="true" />
+            <DesignIcon name="3d" size={18} />
             Move in 3D
           </MapChromeActionChip>
           <EntityGoogleMapsLink
@@ -814,9 +839,13 @@
       </section>
     {/if}
 
+    {#if status}
+      <Notice icon="clock" title={status.title} detail={status.detail} />
+    {/if}
+
     {#if currentRoom.value.imageUrl}
       <img
-        class="entity-image"
+        class="photo"
         src={currentRoom.value.imageUrl}
         alt={currentRoom.value.code}
         width="800"
@@ -826,99 +855,56 @@
       />
     {/if}
 
-    {#if currentRoom.value.description}
-      <p class="entity-directions__text">
-        {expandCampusAbbreviations(currentRoom.value.description)}
-      </p>
-    {/if}
-
-    <section class="entity-directions" aria-label="Directions">
-      <div class="entity-directions__segment">
-        <p class="entity-directions__label">How to find this room</p>
-        {#if currentRoom.value.directions}
-          <p class="entity-directions__text">
-            {expandCampusAbbreviations(currentRoom.value.directions)}
-          </p>
-        {:else}
-          <p class="entity-directions__empty">
-            No directions listed.
-          </p>
-        {/if}
-      </div>
-
-      {#if parentBuilding}
-        <div class="entity-directions__segment">
-          <p class="entity-directions__label">How to find the building</p>
-          {#if parentBuilding.directions}
-            <p class="entity-directions__text">
-              {expandCampusAbbreviations(parentBuilding.directions)}
-            </p>
-          {:else}
-            <p class="entity-directions__empty">No building directions.</p>
-          {/if}
-        </div>
-      {/if}
+    <section class="info" aria-labelledby="room-how-to-find" data-sheet-peek-end>
+      <h3 id="room-how-to-find">How to find it</h3>
+      {#each findingNotes as note (note)}
+        <p>{note}</p>
+      {:else}
+        <p>No directions yet.</p>
+      {/each}
     </section>
+    <div class="peek-only">
+      <Button
+        kind="secondary"
+        onclick={() => sidePanelStore.requestSheetSnap("expanded")}
+      >
+        {#snippet icon()}<DesignIcon name="list" />{/snippet}
+        See all classes here
+      </Button>
+    </div>
 
-    {#if currentRoom.value}
-      <EntityLastUpdated
-        updatedAt={currentRoom.value.updatedAt}
-        entityType="room"
-        entityId={currentRoom.value.id}
-        entityName={currentRoom.value.code}
-      />
-    {/if}
-
-    {#if parentBuilding?.lat && parentBuilding.lon}
-      <div class="entity-footer">
-        <EntityPrintableMapLink
-          lat={parentBuilding.lat}
-          lon={parentBuilding.lon}
-          name={parentBuilding.name}
-          inline
-        />
-      </div>
-    {/if}
-
-    <section
-      class="entity-list-section entity-schedule"
-      aria-label="Classes in this room"
-    >
-      <div class="entity-schedule__header">
-        <h3 class="entity-section-heading">
-          Classes in this room
-          {#if !roomClassesStore.loading}
-            <span class="entity-schedule__count"
-              >({roomClassesStore.classes.length})</span
-            >
-          {/if}
-        </h3>
+    <section class="info classes" aria-labelledby="room-classes">
+      <div class="heading">
+        <h3 id="room-classes">Classes in this room</h3>
         {#if roomClassesStore.classes.length > 0}
           <button
             type="button"
-            class="entity-footer__link entity-footer__link--button"
+            class="link"
             onclick={() => modalStore.openModal("schedule-expand")}
           >
-            Open schedule
+            See the week
           </button>
         {/if}
       </div>
-      <TermSelector />
-      <p class="entity-schedule__scope">{ROOM_SCHEDULE_SCOPE_NOTE}</p>
       {#if roomClassesStore.loading}
         <EntitySkeleton variant="classes" label="Loading classes…" />
       {:else if roomClassesStore.classes.length > 0}
-        <Classes
+        <RoomSchedule
           classes={roomClassesStore.classes}
-          currentRoomCode={currentRoom.value?.code ?? null}
+          now={new Date(nowTick)}
+          {inSession}
         />
       {:else}
-        <p class="entity-schedule__empty">
+        <p>
           No classes listed for this room{activeTermLabel
             ? ` in ${activeTermLabel}`
             : ""}.
         </p>
       {/if}
+      <TermSelector />
+      <p>
+        From class schedules only. A room may still be used for other things.
+      </p>
     </section>
 
     {#if finalExamsLoading || finalExams.length > 0}
@@ -946,6 +932,24 @@
       </section>
     {/if}
 
+    <EntityLastUpdated
+      updatedAt={currentRoom.value.updatedAt}
+      entityType="room"
+      entityId={currentRoom.value.id}
+      entityName={currentRoom.value.code}
+    />
+
+    {#if parentBuilding?.lat && parentBuilding.lon}
+      <div class="entity-footer">
+        <EntityPrintableMapLink
+          lat={parentBuilding.lat}
+          lon={parentBuilding.lon}
+          name={parentBuilding.name}
+          inline
+        />
+      </div>
+    {/if}
+
     <!-- Last child of the panel, and only once the schedule has actually
          landed: the reader has their answer, and nothing above this can be
          pushed around by it appearing. Asks at most once, ever. -->
@@ -965,6 +969,68 @@
   @import "../controls/entity-detail.css";
   @import "../editor/entity-editor.css";
   @import "../map-chrome/map-chrome.css";
+
+  .info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .classes {
+    gap: 0.75rem;
+  }
+
+  .heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .info > p {
+    color: var(--theme-text-muted);
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+
+  .link {
+    margin-block: -0.75rem;
+    padding-block: 0.75rem;
+    color: var(--theme-accent-text);
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.3;
+    cursor: pointer;
+  }
+
+  .link:hover {
+    text-decoration: underline;
+  }
+
+  .link:focus-visible {
+    outline: 3px solid var(--theme-focus);
+  }
+
+  .photo {
+    width: 100%;
+    height: 10rem;
+    border-radius: var(--radius-xl);
+    object-fit: cover;
+  }
+
+  .peek-only {
+    display: none;
+  }
+
+  :global(.bottom-sheet-root--preview) .peek-only {
+    display: grid;
+  }
 
   /* The unabbreviated name (#875) reads as the room's real name, so it sits
      a shade darker than the college affiliation line below it. */

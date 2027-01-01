@@ -154,3 +154,66 @@ export function groupClassesByOffering(
     )
     .sort((a, b) => a.courseCode.localeCompare(b.courseCode));
 }
+
+/** One enrollment: a lecture and the labs or recitations to pick from. */
+export type ClassUnit = {
+  courseCode: string;
+  courseTitle: string | null;
+  section: string;
+  /** The lecture's rows, or the only rows of a class with no lecture. */
+  main: ClassMapValue[];
+  /** Each lab or recitation section, with its rows. */
+  choices: { section: string; rows: ClassMapValue[] }[];
+};
+
+const bySection = (a: { section: string }, b: { section: string }) =>
+  a.section.localeCompare(b.section, undefined, { numeric: true });
+
+/** A course's sections as the lectures students pick, labs under each. */
+export function groupByLecture(classes: ClassMapValue[]): ClassUnit[] {
+  const rows = [...new Map(classes.map((row) => [row.id, row])).values()];
+  const known = new Map<string, string[]>();
+  for (const row of rows) {
+    if (classType(row) !== "LEC" || !row.section) continue;
+    const code = row.courseCode ?? "";
+    known.set(code, [...(known.get(code) ?? []), row.section]);
+  }
+
+  const units = new Map<string, ClassUnit>();
+  const unit = (row: ClassMapValue, section: string): ClassUnit => {
+    const key = `${row.courseCode}::${section}`;
+    let found = units.get(key);
+    if (!found) {
+      found = {
+        courseCode: row.courseCode ?? "Class",
+        courseTitle: row.courseTitle,
+        section,
+        main: [],
+        choices: [],
+      };
+      units.set(key, found);
+    }
+    return found;
+  };
+
+  for (const row of rows) {
+    const section = row.section?.trim().toUpperCase() ?? "";
+    const lectures = known.get(row.courseCode ?? "") ?? [];
+    const parent =
+      classType(row) === "LEC" ? null : resolveParentLecture(row, lectures);
+    const owner = unit(row, parent ?? section);
+    // A lab that shares its lecture's section name is part of the lecture.
+    if (!parent || parent === section) {
+      owner.main.push(row);
+      continue;
+    }
+    const choice = owner.choices.find((entry) => entry.section === section);
+    if (choice) choice.rows.push(row);
+    else owner.choices.push({ section, rows: [row] });
+  }
+
+  for (const entry of units.values()) entry.choices.sort(bySection);
+  return [...units.values()].sort(
+    (a, b) => a.courseCode.localeCompare(b.courseCode) || bySection(a, b),
+  );
+}

@@ -22,10 +22,10 @@
     /** Longer name or context under the title (a room's full name). */
     context?: string | null;
     closeLabel: string;
-    /** Where Back goes, when that is not the list this place came from. */
+    /** The page this one belongs to (a room's building), named over the title. */
     back?: { label: string; onclick: () => void } | null;
     /** Directions, Save, then the scrolling pills (EntityActionScroll). */
-    children: Snippet;
+    children?: Snippet;
   };
 
   let {
@@ -46,7 +46,7 @@
     const origin = queryStore.browseOrigin as CampusBrowseTab | null;
     return (
       origin && {
-        label: `Back to ${CAMPUS_BROWSE_LABELS[origin]}`,
+        label: CAMPUS_BROWSE_LABELS[origin],
         onclick: () => openCampusBrowse(queryStore, sidePanelStore, origin),
       }
     );
@@ -92,18 +92,25 @@
   bind:this={headerEl}
 >
   <div class="title-row">
-    {#if goBack}
+    {#if goBack && !back}
       <button
         type="button"
         class="icon-button back"
-        aria-label={goBack.label}
+        aria-label={`Back to ${goBack.label}`}
         onclick={goBack.onclick}
       >
         <DesignIcon name="back" size={24} />
       </button>
     {/if}
     <div class="title">
-      <h2>
+      {#if back}
+        <button type="button" class="parent" onclick={back.onclick}>
+          <DesignIcon name="back" size={16} />
+          <span class="sr-only">Back to</span>
+          {back.label}
+        </button>
+      {/if}
+      <h2 class:big={back}>
         {title}
         {@render titleSuffix?.()}
       </h2>
@@ -122,7 +129,7 @@
     </button>
   </div>
   <div class="place-sheet-header__actions">
-    {@render children()}
+    {@render children?.()}
   </div>
 </header>
 
@@ -161,6 +168,36 @@
     font-weight: 700;
     line-height: 1.25;
     overflow-wrap: anywhere;
+  }
+
+  /* 18px of the sheet, 44px to tap. */
+  .parent {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-bottom: 0.125rem;
+    color: var(--theme-accent-text);
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.3;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .parent::after {
+    content: "";
+    position: absolute;
+    inset: -0.8125rem -0.25rem;
+  }
+
+  .parent:hover {
+    text-decoration: underline;
+  }
+
+  .parent:focus-visible {
+    outline: 3px solid var(--theme-focus);
+    outline-offset: 2px;
   }
 
   p {
@@ -311,6 +348,11 @@
   }
 
   @media (min-width: 64rem) {
+    .big {
+      font-size: 1.625rem;
+      line-height: 1.2;
+    }
+
     .place-sheet-header {
       gap: 0.875rem;
     }

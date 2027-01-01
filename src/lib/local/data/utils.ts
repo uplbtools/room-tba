@@ -1,3 +1,4 @@
+import type { RoomClass } from "@lib/room-day";
 import type { DBData } from "@lib/context";
 import type {
   AnnouncementData,
@@ -870,10 +871,13 @@ export async function getLocalRoomClassCounts(
  * "classes now" fact. Null when classes were never synced (#415): the sheet
  * then falls back to the per-room term counts it already fetched.
  */
-export async function getLocalBuildingClassSchedules(
+/** A class and the room it meets in. */
+export type BuildingClass = RoomClass & { roomId: number };
+
+async function getLocalBuildingClasses(
   buildingId: number,
   termId?: number,
-): Promise<(string[] | null)[] | null> {
+): Promise<BuildingClass[] | null> {
   try {
     const localDB = await getDB();
     await localDB.waitReady;
@@ -885,15 +889,16 @@ export async function getLocalBuildingClassSchedules(
     const scoped = termId != null;
     const data = (await localDB.query(
       `
-      SELECT c.schedule
+      SELECT r.id AS "roomId", c.course_code AS "courseCode", c.section,
+        c.type, c.schedule
       FROM classes AS c
       JOIN rooms AS r ON r.id = c.room_id
       WHERE r.building_id = $1
       ${scoped ? "AND c.term_id = $2" : ""}
       `,
       scoped ? [buildingId, termId] : [buildingId],
-    )) as Results<{ schedule: string[] | null }>;
-    return data.rows.map((row) => row.schedule);
+    )) as Results<BuildingClass>;
+    return data.rows;
   } catch (e) {
     console.error("Error: ", e);
     return null;
@@ -901,15 +906,15 @@ export async function getLocalBuildingClassSchedules(
 }
 
 /**
- * Every class schedule in a building: the local copy when classes were
- * synced, else one /api/rooms/class-schedules request. Null when neither
- * answers, so the sheet shows only what it knows.
+ * Every class in a building: the local copy when classes were synced, else
+ * one /api/rooms/class-schedules request. Null when neither answers, so the
+ * sheet shows only what it knows.
  */
-export async function fetchBuildingClassSchedules(
+export async function fetchBuildingClasses(
   buildingId: number,
   termId?: number,
-): Promise<(string[] | null)[] | null> {
-  const local = await getLocalBuildingClassSchedules(buildingId, termId);
+): Promise<BuildingClass[] | null> {
+  const local = await getLocalBuildingClasses(buildingId, termId);
   if (local !== null) return local;
 
   const params = new URLSearchParams({ building_id: String(buildingId) });
@@ -919,10 +924,8 @@ export async function fetchBuildingClassSchedules(
       `/api/rooms/class-schedules?${params.toString()}`,
     );
     if (!response.ok) return null;
-    const payload = (await response.json()) as {
-      data?: (string[] | null)[];
-    };
-    return Array.isArray(payload?.data) ? payload.data : null;
+    const payload = (await response.json()) as { classes?: BuildingClass[] };
+    return Array.isArray(payload?.classes) ? payload.classes : null;
   } catch {
     return null;
   }

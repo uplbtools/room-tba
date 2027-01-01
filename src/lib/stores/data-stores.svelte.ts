@@ -161,6 +161,11 @@ export class RoomClassesStore {
       return;
     }
 
+    // Before the local lookup too: opening the local database can take
+    // seconds, and "No classes listed" meanwhile would be a wrong answer.
+    this.classes = [];
+    this.loading = true;
+
     // Cache-first (#415): paint PGlite rows immediately, then refresh from API.
     // Room schedules stay room-scoped — do not hydrate LEC/LAB siblings from
     // other rooms (see AGENTS.md / cadf0843).

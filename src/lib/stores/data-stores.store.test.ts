@@ -52,6 +52,14 @@ describe("RoomClassesStore", () => {
     );
   });
 
+  test("is loading while the local lookup runs, not empty", async () => {
+    const store = new RoomClassesStore();
+    const done = store.load("NL", 1252);
+    expect(store.loading).toBe(true);
+    await done;
+    expect(store.loading).toBe(false);
+  });
+
   test("paints PGlite rows immediately then refreshes from API (#415)", async () => {
     const localRows = [sample(1)];
     const apiRows = [sample(1), sample(2)];

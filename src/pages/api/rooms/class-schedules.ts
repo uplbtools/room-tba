@@ -1,10 +1,10 @@
 import type { APIRoute } from "astro";
 import { cachedJson, json } from "@lib/api/json";
-import { getBuildingClassSchedules } from "@lib/services/map-data-service";
+import { getBuildingClasses } from "@lib/services/map-data-service";
 
 export const prerender = false;
 
-/** Every class schedule in one building: the building sheet's "classes now". */
+/** Every class in one building: "classes now" and what is on in each room. */
 export const GET = (async ({ url }) => {
   const buildingId = Number(url.searchParams.get("building_id"));
   const termIdRaw = url.searchParams.get("term_id");
@@ -19,8 +19,10 @@ export const GET = (async ({ url }) => {
   }
 
   try {
-    const data = await getBuildingClassSchedules(buildingId, termId);
-    return cachedJson({ data, success: true }, 200, {
+    const classes = await getBuildingClasses(buildingId, termId);
+    // `data` is for app copies still cached on phones from before `classes`.
+    const data = classes.map((row) => row.schedule);
+    return cachedJson({ data, classes, success: true }, 200, {
       "Access-Control-Allow-Origin": "*",
     });
   } catch {

@@ -50,7 +50,7 @@ describe("PlaceSheetHeader", () => {
 
     queryStore.browseOrigin = "dorms";
     renderHeader();
-    expect(sidePanelStore.back?.label).toBe("Back to Dorms");
+    expect(sidePanelStore.back?.label).toBe("Dorms");
     queryStore.browseOrigin = null;
   });
 
