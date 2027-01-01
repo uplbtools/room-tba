@@ -1,3 +1,7 @@
+<script lang="ts" module>
+  let leftForRoom: { id: number; tab: string } | null = null;
+</script>
+
 <script lang="ts">
   import { suggest } from "@lib/suggest";
   import { contributeStore } from "@lib/store.svelte";
@@ -33,7 +37,7 @@
   import ImageUpload from "@ui/editor/ImageUpload.svelte";
   import { fieldSaveActionLabel } from "@lib/editor/field-action-label";
   import { entityEditorSavedMessage } from "@lib/editor/field-action-label";
-  import { tick } from "svelte";
+  import { tick, untrack } from "svelte";
   import {
     getBuildingRooms,
     fetchRoomClassCounts,
@@ -139,9 +143,23 @@
   ];
   let activeTab = $state("overview");
   let tabsEl = $state<HTMLElement | null>(null);
+  const buildingId = $derived(building?.id);
+  // A building opens on its overview; Back from one of its rooms returns to
+  // the tab that led there.
   $effect(() => {
-    void building?.id;
-    activeTab = "overview";
+    const id = buildingId;
+    if (id === undefined) return;
+    if (leftForRoom?.id !== id) leftForRoom = null;
+    activeTab = leftForRoom?.tab ?? "overview";
+    return () => {
+      const left = { id, tab: untrack(() => activeTab) };
+      // A moment later: while it goes, the store still reads as it was.
+      queueMicrotask(() => {
+        if (queryStore.category === "room") leftForRoom = left;
+        // The sheet can remount on the way back; only leaving forgets.
+        else if (queryStore.category !== "building") leftForRoom = null;
+      });
+    };
   });
 
   // The tabs stick under the sticky place header, which shrinks once the

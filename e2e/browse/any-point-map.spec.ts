@@ -127,7 +127,9 @@ test.describe("directions and printable map from any point", () => {
     await start.blur();
     const at = await mapCanvasPoint(page, 0.7, 0.42);
     await page.mouse.click(at.x, at.y);
-    await expect(start).toHaveValue("Dropped pin");
+    // Named after the building it lands on, if any.
+    await expect(start).toHaveValue(/\S/);
+    await expect(start).not.toHaveValue("Your location");
     await expect(page.getByText("Waiting for your location")).toBeHidden();
   });
 });

@@ -1514,7 +1514,10 @@
     .map-attrib-corner {
       left: 0.5rem;
       right: auto;
-      bottom: calc(var(--mobile-bottom-nav-height, 4.5rem) + 0.25rem);
+      bottom: calc(
+        var(--mobile-bottom-nav-height, 4.5rem) + var(--edit-bar-height, 0px) +
+          0.25rem
+      );
       max-width: calc(100vw - 4.5rem);
     }
     .app-layout:has(:global(.map-card > *)) .map-attrib-corner {
@@ -1806,7 +1809,10 @@
   @media (min-width: 48rem) and (max-width: 63.99rem) {
     .map-attrib-corner {
       right: auto;
-      bottom: calc(var(--mobile-bottom-nav-height, 4.5rem) + 0.25rem);
+      bottom: calc(
+        var(--mobile-bottom-nav-height, 4.5rem) + var(--edit-bar-height, 0px) +
+          0.25rem
+      );
       left: 1rem;
     }
   }

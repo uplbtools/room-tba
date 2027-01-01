@@ -19,6 +19,9 @@ function entityMarker(page: Page, entityLabel: string): Locator {
 
 /** Collapse the entity details sheet so map pins are visible for drag. */
 async function revealMapForPinDrag(page: Page) {
+  // A phone's full-screen place has its own way back.
+  const back = page.getByRole("button", { name: "Back to map" });
+  if (await back.isVisible().catch(() => false)) await back.click();
   // Desktop drawer handle and mobile bottom-sheet handle carry different
   // labels; either way, collapse an expanded details surface off the map.
   const collapse = page.getByRole("button", {
@@ -139,7 +142,29 @@ export async function waitForEntityPin(page: Page, entityLabel: string) {
 async function dragMarkerLocator(page: Page, marker: Locator) {
   await marker.waitFor({ state: "attached", timeout: 20_000 });
   await marker.scrollIntoViewIfNeeded();
-  const box = await marker.boundingBox();
+  let box = await marker.boundingBox();
+  const view = page.viewportSize();
+  // On phones the pin can rest under the search bar or past the edge: move
+  // the map, in steps if it is far, until it sits in the open.
+  const phone = await isMobileViewport(page);
+  for (let step = 0; phone && view && step < 4; step += 1) {
+    await page.waitForTimeout(1200); // The camera settles first.
+    box = await marker.boundingBox();
+    if (!box) break;
+    const from = { x: view.width / 2, y: view.height / 2 };
+    const by = { x: from.x - box.x, y: from.y - box.y };
+    if (Math.abs(by.x) < 60 && Math.abs(by.y) < 100) break;
+    const limit = (value: number, most: number) =>
+      Math.max(-most, Math.min(most, value));
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(
+      from.x + limit(by.x, view.width / 2 - 20),
+      from.y + limit(by.y, view.height / 2 - 140),
+      { steps: 10 },
+    );
+    await page.mouse.up();
+  }
   if (!box || box.width < 1 || box.height < 1) return false;
 
   const startX = box.x + box.width / 2;
