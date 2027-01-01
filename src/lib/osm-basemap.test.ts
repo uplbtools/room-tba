@@ -54,7 +54,7 @@ describe("neighborRings", () => {
     [0, 0],
   ];
 
-  test("turns tile polygons into meters around the center", () => {
+  it("turns tile polygons into meters around the center", () => {
     const [block] = neighborRings(
       { type: "Polygon", coordinates: [square] },
       12,
@@ -65,7 +65,7 @@ describe("neighborRings", () => {
     expect(block?.ring[2]?.y).toBeCloseTo(111.32);
   });
 
-  test("guesses a height, and skips what is not a building outline", () => {
+  it("guesses a height, and skips what is not a building outline", () => {
     expect(
       neighborRings(
         { type: "MultiPolygon", coordinates: [[square], [square]] },

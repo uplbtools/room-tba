@@ -2,7 +2,7 @@
   import EntitySkeleton from "@ui/EntitySkeleton.svelte";
   import { onMount } from "svelte";
   import EntityPagination from "./EntityPagination.svelte";
-  import Classes from "@ui/room/Classes.svelte";
+  import ClassRows from "@ui/room/ClassRows.svelte";
   import FinalExamsList from "@ui/room/FinalExamsList.svelte";
   import { fetchAllClasses, fetchClassPage } from "@lib/classes-api";
   import CourseSections from "./CourseSections.svelte";
@@ -190,7 +190,7 @@
         </button>
       </div>
     {:else if classes.length > 0 && exact.length === 0}
-      <Classes {classes} />
+      <ClassRows {classes} />
       {#if classHasMore || prevCursors.length > 0}
         <EntityPagination
           rangeStart={classRangeStart}

@@ -99,6 +99,7 @@ export class QueryStore {
         "college",
         "division",
         "events",
+        "classes",
         "class",
       ].includes(category)
     );

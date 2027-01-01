@@ -187,6 +187,7 @@
   /** A filter's results card leaves the search and its chip in place. */
   const filterOn = $derived(
     queryStore.category === "events" ||
+      queryStore.category === "classes" ||
       (queryStore.category === "browse" &&
         (sidePanelStore.summary || jeepList)),
   );

@@ -107,7 +107,7 @@
       !directionsStore.active &&
       (droppedPinStore.at !== null ||
         (queryStore.ownsSheetHeader &&
-          !["browse", "class", "events"].includes(queryStore.category ?? ""))),
+          !["browse", "class", "classes", "events"].includes(queryStore.category ?? ""))),
   );
   /** A jeepney route or stop: Back climbs out one page at a time. */
   const jeepPageOpen = $derived(
@@ -598,6 +598,7 @@
           class:mobile-map-controls--trip={directionsStore.navigating ||
             directionsStore.pickingOnMap ||
             queryStore.category === "events" ||
+            queryStore.category === "classes" ||
             (queryStore.category === "browse" &&
               (sidePanelStore.summary ||
                 (queryStore.queryValue === "jeepney" && !jeepPageOpen)))}
