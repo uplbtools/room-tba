@@ -5,6 +5,18 @@ export function campusSearchBox(page: Page): Locator {
   return page.getByRole("searchbox", { name: /search campus/i });
 }
 
+/** On phones an open place takes the search bar's spot; closing it gives the
+ * search bar and the editor tools back. */
+export async function closePlaceSheet(page: Page) {
+  const close = page
+    .getByRole("button", { name: /^close .+ details$/i })
+    .first();
+  if (await close.isVisible().catch(() => false)) {
+    await close.click();
+    await close.waitFor({ state: "hidden", timeout: 10_000 });
+  }
+}
+
 /** Skip landing modal auto-open for this browser context (call before first goto). */
 export async function suppressLandingModal(page: Page) {
   await page.addInitScript(() => {

@@ -1684,7 +1684,7 @@
       <p>{footprintNote}</p>
     {/if}
   {/if}
-  {#if adminAuthStore.canPublish && !loading && !errorMsg}
+  {#if adminAuthStore.canPublish && !errorMsg}
     {@render editor()}
   {/if}
 {/snippet}

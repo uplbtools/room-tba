@@ -12,7 +12,9 @@ test.describe("place full-screen view @mobile", () => {
     page.locator(".bottom-sheet .place-sheet-header h2");
 
   async function openFullScreen(page: Page) {
-    await title(page).click();
+    // Anywhere on the preview works; the line under the name is clear of the
+    // drag handle's tap area.
+    await page.locator(".bottom-sheet .place-sheet-header p").first().click();
     await expect(fullScreen(page)).toBeVisible();
   }
 

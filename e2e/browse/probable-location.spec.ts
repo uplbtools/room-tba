@@ -22,6 +22,10 @@ test.describe("probable location for Room TBA sections", () => {
       timeout: 10_000,
     });
 
+    // The list leads to the course; its section with no room has the hint.
+    await page.getByRole("button", { name: /^E2E 101 C/ }).click();
+    await page.getByRole("button", { name: "Open E2E 101 C" }).click();
+
     await expect(
       page
         .getByText("Not in AMIS yet. Other sections meet in E2E-101.")

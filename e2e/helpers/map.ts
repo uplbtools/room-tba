@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
-import { expandDetailsSheet } from "./app";
+import { closePlaceSheet, expandDetailsSheet } from "./app";
 
 const DRAG_DELTA_PX = 120;
 const DRAG_STEPS = 16;
@@ -44,6 +44,9 @@ async function isMobileViewport(page: Page) {
 
 async function enableMapEditViaEditorShelf(page: Page) {
   const editorTools = page.getByRole("button", { name: /open editor tools/i });
+  if (!(await editorTools.isVisible().catch(() => false))) {
+    await closePlaceSheet(page);
+  }
   await editorTools.click({ timeout: 10_000 });
 
   const shelfRoot = page.getByRole("dialog", { name: "Editor tools" });

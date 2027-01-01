@@ -10,8 +10,8 @@ export type GroupablePin = {
 
 /** Nearer than a pin and its ring, two of the same kind touch. */
 const SAME_TONE_PX = 28;
-/** Half a pin: the one behind can't be read or tapped. */
-const OTHER_TONE_PX = 14;
+/** Most of a pin: the one behind is hard to read or tap. */
+const OTHER_TONE_PX = 20;
 
 const middle = (rect: LabelRect) => ({
   x: (rect.left + rect.right) / 2,

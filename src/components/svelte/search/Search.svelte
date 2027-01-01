@@ -1246,6 +1246,8 @@
       position: fixed;
       top: calc(var(--staging-banner-height, 0px) + 0.84375rem);
       left: 27.25rem;
+      /* Over the top bar it sits in, like the search field. */
+      z-index: 1;
     }
   }
 </style>

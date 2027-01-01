@@ -110,7 +110,7 @@ describe("browse helper call sites keep the side panel wired", () => {
       helper: "openCampusBrowse",
     },
     {
-      file: "src/components/svelte/controls/EntityBackToList.svelte",
+      file: "src/components/svelte/controls/PlaceSheetHeader.svelte",
       helper: "openCampusBrowse",
     },
     {

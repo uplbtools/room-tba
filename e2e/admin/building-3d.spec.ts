@@ -11,7 +11,7 @@ test.describe("building 3D viewer", () => {
     const view3d = page.getByRole("button", { name: /3d|view building/i });
     if (await view3d.isVisible({ timeout: 5000 }).catch(() => false)) {
       await view3d.click();
-      await expect(page.getByText(/edit positions/i)).not.toBeVisible();
+      await expect(page.getByText(/edit(ing)? positions/i)).not.toBeVisible();
     }
   });
 
@@ -23,7 +23,7 @@ test.describe("building 3D viewer", () => {
     const view3d = page.getByRole("button", { name: /3d|view building/i });
     if (await view3d.isVisible({ timeout: 5000 }).catch(() => false)) {
       await view3d.click();
-      await expect(page.getByText(/edit positions/i)).toBeVisible({
+      await expect(page.getByText(/edit(ing)? positions/i)).toBeVisible({
         timeout: 10_000,
       });
     }
@@ -41,7 +41,7 @@ test.describe("building 3D viewer", () => {
     const moveIn3D = page.getByRole("button", { name: /move in 3d/i });
     if (await moveIn3D.isVisible({ timeout: 5000 }).catch(() => false)) {
       await moveIn3D.click();
-      await expect(page.getByText(/edit positions/i)).toBeVisible({
+      await expect(page.getByText(/edit(ing)? positions/i)).toBeVisible({
         timeout: 10_000,
       });
     }

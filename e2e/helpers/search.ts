@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { E2E_FIXTURES } from "../../scripts/e2e-reset-db";
-import { campusSearchBox } from "./app";
+import { campusSearchBox, closePlaceSheet } from "./app";
 
 export function searchSuggestions(page: Page): Locator {
   return page.getByRole("listbox", { name: /search suggestions/i });
@@ -11,7 +11,9 @@ export async function searchAndSelect(
   query: string,
   optionPattern: RegExp,
 ) {
-  await campusSearchBox(page).fill(query);
+  const box = campusSearchBox(page);
+  if (!(await box.isVisible().catch(() => false))) await closePlaceSheet(page);
+  await box.fill(query);
   // Target the entity suggestion (button.suggestion) specifically, not the
   // "Search for classes of <query> in rooms" fallback — a bare <button> whose
   // text also matches optionPattern and which sets category="class" (no
