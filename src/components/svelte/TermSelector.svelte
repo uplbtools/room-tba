@@ -1,4 +1,5 @@
 <script lang="ts">
+  import DesignIcon from "./DesignIcon.svelte";
   import { onMount } from "svelte";
   import CalendarDays from "@lucide/svelte/icons/calendar-days";
   import ChevronDown from "@lucide/svelte/icons/chevron-down";
@@ -173,19 +174,22 @@
         <div
           bind:this={panelEl}
           id="term-picker-inline"
-          class="term-picker-panel map-chrome-popover"
+          class="term-picker-panel"
           style={panelStyle}
           use:portal
           role="listbox"
           aria-label="Academic term for class schedules"
         >
+          <p class="term-picker-title">
+            <strong>Choose a semester</strong>
+            Class schedules will change to match
+          </p>
           {#each termStore.terms as term (term.id)}
             {@const isActive = termStore.activeTermId === term.id}
             {@const dateRange = formatTermDateRange(term)}
             <button
               type="button"
               class="term-picker-option"
-              class:term-picker-option--active={isActive}
               role="option"
               aria-selected={isActive}
               onclick={() => selectTerm(term)}
@@ -196,9 +200,7 @@
                   <span class="term-picker-option__meta">{dateRange}</span>
                 {/if}
               </span>
-              {#if term.classCount > 0}
-                <span class="term-picker-option__count">{term.classCount}</span>
-              {/if}
+              {#if isActive}<DesignIcon name="check" />{/if}
             </button>
           {/each}
           <button
@@ -237,19 +239,22 @@
         <div
           bind:this={panelEl}
           id="term-picker-chip"
-          class="term-picker-panel map-chrome-popover"
+          class="term-picker-panel"
           style={panelStyle}
           use:portal
           role="listbox"
           aria-label="Academic term for class schedules"
         >
+          <p class="term-picker-title">
+            <strong>Choose a semester</strong>
+            Class schedules will change to match
+          </p>
           {#each termStore.terms as term (term.id)}
             {@const isActive = termStore.activeTermId === term.id}
             {@const dateRange = formatTermDateRange(term)}
             <button
               type="button"
               class="term-picker-option"
-              class:term-picker-option--active={isActive}
               role="option"
               aria-selected={isActive}
               onclick={() => selectTerm(term)}
@@ -260,9 +265,7 @@
                   <span class="term-picker-option__meta">{dateRange}</span>
                 {/if}
               </span>
-              {#if term.classCount > 0}
-                <span class="term-picker-option__count">{term.classCount} {term.classCount === 1 ? "class" : "classes"}</span>
-              {/if}
+              {#if isActive}<DesignIcon name="check" />{/if}
             </button>
           {/each}
           <button
@@ -379,79 +382,70 @@
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
-    padding: 0.375rem;
-    max-height: min(16rem, calc(100vh - 6rem));
-    overflow-x: visible;
+    max-height: min(22rem, calc(100vh - 6rem));
+    padding: 0.875rem 1rem 0.5rem;
+    border-radius: var(--radius-2xl);
+    background: var(--theme-surface);
+    box-shadow: var(--shadow-panel);
+    color: var(--theme-text);
     overflow-y: auto;
+  }
+
+  .term-picker-title {
+    padding-bottom: 0.25rem;
+    color: var(--theme-text-muted);
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+
+  .term-picker-title strong {
+    display: block;
+    color: var(--theme-text);
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.3;
   }
 
   .term-picker-option {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.625rem;
-    width: 100%;
-    min-width: 0;
+    gap: 0.75rem;
     box-sizing: border-box;
-    padding: 0.5rem 0.625rem;
-    border: 1px solid transparent;
-    border-radius: 0.625rem;
-    background: var(--theme-surface, hsl(0, 0%, 98%));
-    cursor: pointer;
+    width: 100%;
+    min-height: 2.75rem;
+    padding-block: 0.5rem;
+    border-bottom: 1px solid var(--theme-line);
     text-align: left;
-    font: inherit;
-    transition:
-      background-color 0.15s ease,
-      border-color 0.15s ease;
+    cursor: pointer;
   }
 
-  .term-picker-option:hover,
+  .term-picker-option:hover .term-picker-option__label {
+    color: var(--theme-accent-text);
+  }
+
   .term-picker-option:focus-visible {
-    border-color: var(--theme-accent-border, hsl(5, 40%, 72%));
-    background-color: var(--theme-accent-soft, hsl(5, 53%, 98%));
-  }
-
-  .term-picker-option--active {
-    border-color: var(--theme-accent-text, hsl(5, 53%, 32%));
-    background-color: var(--theme-accent-soft, hsl(5, 53%, 96%));
-    color: var(--theme-accent-text, hsl(5, 53%, 22%));
+    outline: 3px solid var(--theme-focus);
+    outline-offset: -3px;
   }
 
   .term-picker-option__copy {
     display: flex;
-    min-width: 0;
-    flex: 1 1 auto;
+    flex: 1;
     flex-direction: column;
-    gap: 0.125rem;
+    min-width: 0;
   }
 
   .term-picker-option__label {
-    font-size: 0.8125rem;
-    font-weight: 700;
-    line-height: 1.2;
-    white-space: normal;
-    overflow: visible;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.3;
   }
 
   .term-picker-option__meta {
-    font-size: 0.6875rem;
-    font-weight: 600;
-    color: var(--theme-text-2, hsl(0, 0%, 45%));
-  }
-
-  .term-picker-option__count {
-    flex: 0 0 auto;
-    font-size: 0.6875rem;
-    font-weight: 700;
-    color: var(--theme-text-2, hsl(0, 0%, 42%));
-    white-space: nowrap;
-    text-align: right;
-  }
-
-  .term-picker-option--active .term-picker-option__count,
-  .term-picker-option--active .term-picker-option__meta {
-    color: var(--theme-accent-text, hsl(5, 53%, 32%));
+    color: var(--theme-text-muted);
+    font-size: 0.75rem;
+    line-height: 1.4;
   }
 
   .term-picker-calendar-link {

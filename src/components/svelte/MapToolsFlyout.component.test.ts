@@ -7,7 +7,6 @@ import {
   mapToolsStore,
   mapViewStore,
   measureRouteStore,
-  modalStore,
   plannerStore,
   queryStore,
   sidebarStore,
@@ -195,6 +194,13 @@ describe("MapToolsFlyout", () => {
     expect(travelTimeStore.active).toBe(false);
   });
 
+  test("a link to a place that is gone offers two ways on", async () => {
+    const missing = await open("missing", "We can’t find this place");
+    await fireEvent.click(missing.getByRole("button", { name: "Explore" }));
+    expect(queryStore.queryValue).toBe("explore");
+    queryStore.clearQuery();
+  });
+
   test("a place off the campus paths says so", async () => {
     render(MapToolsFlyout);
     travelTimeStore.enable();
@@ -273,8 +279,11 @@ describe("MapToolsFlyout", () => {
     await fireEvent.click(
       await screen.findByRole("button", { name: "Emergency hotlines" }),
     );
-    expect(modalStore.open).toBe(true);
-    modalStore.closeModal();
+    expect(
+      screen.getByRole("dialog", { name: "Emergency hotlines" }),
+    ).toBeVisible();
+    await fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(mapToolsStore.page).toBe("more");
     leavePhone();
   });
 });

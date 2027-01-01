@@ -7,21 +7,21 @@
     registerEphemeralOverlayDismisser,
     openEphemeralOverlay,
   } from "@lib/overlay-stack";
-  import CornerRightUp from "@lucide/svelte/icons/corner-right-up";
-  import Crosshair from "@lucide/svelte/icons/crosshair";
-  import Printer from "@lucide/svelte/icons/printer";
   import {
     directionsStore,
     locationStore,
     mapStore,
-    mapViewStore,
     queryStore,
     sidePanelStore,
+    toastStore,
   } from "@lib/store.svelte";
-  import { droppedPinStore } from "@lib/dropped-pin.svelte";
+  import { copyTextToClipboard } from "@lib/clipboard";
+  import { getAppData } from "@lib/context";
+  import { droppedPinStore, formatPinCoords } from "@lib/dropped-pin.svelte";
+  import { nameOfSpot } from "@lib/nearby";
+  import DesignIcon from "@ui/DesignIcon.svelte";
   import { getTransitMapPath } from "@lib/route-links";
   import DroppedPinPanel from "@ui/controls/DroppedPinPanel.svelte";
-  import "./map-chrome.css";
 
   type MenuState = { x: number; y: number; lat: number; lng: number };
 
@@ -42,16 +42,19 @@
     );
   }
 
+  const openMenu = (state: MenuState) =>
+    openEphemeralOverlay(() => {
+      menu = state;
+    });
+
   /**
-   * Long-press or right-click on empty map, Google Maps style: drop a pin and
-   * open the Dropped pin sheet. While planning directions the spot is more
-   * likely a start or end, so the small from/to menu (#964) opens instead.
+   * A held finger drops a pin and opens its sheet. While planning directions
+   * the spot is more likely a start or end, so the menu opens instead, as it
+   * does for a right-click.
    */
   function pressAt(state: MenuState) {
     if (directionsStore.active) {
-      openEphemeralOverlay(() => {
-        menu = state;
-      });
+      openMenu(state);
       return;
     }
     openEphemeralOverlay(() => {
@@ -77,7 +80,10 @@
       // explicit call so a future listener reshuffle cannot regress it.
       event.originalEvent.preventDefault();
       if (onMarker(event.originalEvent.target)) return;
-      pressAt({
+      const fromMouse =
+        (event.originalEvent as PointerEvent).pointerType !== "touch" &&
+        window.matchMedia("(hover: hover)").matches;
+      (fromMouse ? openMenu : pressAt)({
         x: event.originalEvent.clientX,
         y: event.originalEvent.clientY,
         lat: event.lngLat.lat,
@@ -191,6 +197,21 @@
     menu = null;
   }
 
+  const appData = getAppData();
+  const near = $derived(menu && nameOfSpot(appData(), menu, 250));
+
+  async function copyCoordinates() {
+    if (!menu) return;
+    const coords = formatPinCoords(menu);
+    close();
+    try {
+      await copyTextToClipboard(coords);
+      toastStore.show(`Copied ${coords}.`, "success");
+    } catch {
+      toastStore.show("Couldn’t copy the coordinates.", "error");
+    }
+  }
+
   $effect(() => {
     if (!menu || !panelEl) return;
     return trapFocus(panelEl, { onEscape: close });
@@ -210,7 +231,7 @@
 {#if menu && clamped}
   <div
     bind:this={panelEl}
-    class="map-context-menu map-chrome-popover"
+    class="map-context-menu"
     style={`left: ${clamped.left}px; top: ${clamped.top}px;`}
     role="dialog"
     aria-label="Map options"
@@ -222,43 +243,41 @@
       }
     }}
   >
-    <button
-      type="button"
-      class="map-context-menu__item"
-      onclick={directionsFromHere}
-    >
-      <Crosshair size={15} aria-hidden="true" />
-      Directions from here
-    </button>
-    <button
-      type="button"
-      class="map-context-menu__item"
-      onclick={directionsToHere}
-    >
-      <CornerRightUp size={15} aria-hidden="true" />
+    {#if near}<p>Near {near}</p>{/if}
+    <button type="button" onclick={directionsToHere}>
+      <DesignIcon name="directions" size={18} />
       Directions to here
     </button>
+    <button type="button" onclick={directionsFromHere}>
+      <DesignIcon name="start" size={18} />
+      Directions from here
+    </button>
+    {#if !directionsStore.active}
+      <button
+        type="button"
+        onclick={() => {
+          const at = menu;
+          close();
+          if (at) pressAt(at);
+        }}
+      >
+        <DesignIcon name="pin" size={18} />
+        Drop a pin
+      </button>
+    {/if}
     <a
-      class="map-context-menu__item"
       href={getTransitMapPath({ lat: menu.lat, lon: menu.lng })}
       target="_blank"
       rel="noreferrer"
       onclick={close}
     >
-      <Printer size={15} aria-hidden="true" />
-      Printable jeep map from here
+      <DesignIcon name="map-line" size={18} />
+      Printable jeep map
     </a>
-    <label class="map-context-menu__toggle">
-      <input
-        type="checkbox"
-        checked={mapViewStore.cameraDebug}
-        onchange={mapViewStore.toggleCameraDebug}
-      />
-      Show camera details
-    </label>
-    <p class="map-chrome-popover-footnote">
-      {menu.lat.toFixed(5)}, {menu.lng.toFixed(5)}
-    </p>
+    <button type="button" onclick={copyCoordinates}>
+      <DesignIcon name="copy" size={18} />
+      Copy {formatPinCoords(menu)}
+    </button>
   </div>
 {/if}
 
@@ -266,43 +285,45 @@
   .map-context-menu {
     position: fixed;
     z-index: var(--z-chrome-popover, 17);
-    width: min(15rem, calc(100vw - 1rem));
-    padding: 0.375rem;
+    display: grid;
+    width: 15.625rem;
+    padding-block: 0.25rem;
+    border-radius: var(--radius-xl);
+    background: var(--theme-surface);
+    box-shadow: var(--shadow-panel);
+    color: var(--theme-text);
   }
 
-  .map-context-menu__item,
-  .map-context-menu__toggle {
+  p {
+    padding: 0.75rem 0.875rem 0.375rem;
+    color: var(--theme-text-muted);
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  a,
+  button {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    padding: 0.5rem 0.375rem;
-    border-radius: 0.5rem;
-    font-size: 0.8125rem;
+    gap: 0.75rem;
+    min-height: 2.75rem;
+    padding-inline: 0.875rem;
+    font-size: 0.875rem;
     font-weight: 600;
-    color: var(--theme-text, hsl(0, 0%, 13%));
+    line-height: 1.3;
+    text-align: left;
     cursor: pointer;
   }
 
-  .map-context-menu__item {
-    width: 100%;
-    border: none;
-    background: none;
-    font: inherit;
-    font-size: 0.8125rem;
-    font-weight: 600;
-    text-align: left;
-    text-decoration: none;
+  a:hover,
+  button:hover {
+    background: var(--theme-soft);
   }
 
-  .map-context-menu__item:focus-visible,
-  .map-context-menu__item:hover,
-  .map-context-menu__toggle:hover {
-    background-color: var(--theme-accent-soft, hsl(5, 20%, 95%));
-  }
-
-  .map-context-menu__toggle input {
-    accent-color: hsl(5, 53%, 32%);
-    width: 0.9375rem;
-    height: 0.9375rem;
+  a:focus-visible,
+  button:focus-visible {
+    outline: 3px solid var(--theme-focus);
+    outline-offset: -3px;
   }
 </style>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { MediaQuery } from "svelte/reactivity";
   import {
     mapViewStore,
     plannerBuildingsStore,
@@ -7,9 +8,13 @@
   import { mapOverlays } from "@lib/stores/map-overlays.svelte";
   import { routeToday } from "@lib/today-route";
   import DesignIcon from "./DesignIcon.svelte";
+  import LocationNotice from "./LocationNotice.svelte";
   import NextClassCard from "./NextClassCard.svelte";
   import Button from "./ui/Button.svelte";
   import Card from "./ui/Card.svelte";
+
+  /** Phones show it under the search instead. */
+  const wide = new MediaQuery("min-width: 48rem");
 
   let { height = $bindable(0) }: { height?: number } = $props();
 
@@ -24,6 +29,7 @@
 </script>
 
 <aside class="map-card" aria-label="Campus overview" bind:offsetHeight={height}>
+  {#if wide.current}<LocationNotice />{/if}
   {#if showingClasses}
     <Card aria-label="My classes">
       <h2>
@@ -41,6 +47,11 @@
 </aside>
 
 <style>
+  .map-card {
+    display: grid;
+    gap: 0.75rem;
+  }
+
   h2 {
     font-size: 1.25rem;
     font-weight: 700;

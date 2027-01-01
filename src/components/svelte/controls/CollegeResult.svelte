@@ -1,4 +1,13 @@
 <script lang="ts">
+  import Row from "@ui/ui/Row.svelte";
+  import DesignIcon from "@ui/DesignIcon.svelte";
+  import MapChromeActionChip from "@ui/map-chrome/MapChromeActionChip.svelte";
+  import { pointsBounds } from "@lib/map-fit";
+  import { mapStore, sidePanelStore } from "@lib/store.svelte";
+  import EntityActionScroll from "./EntityActionScroll.svelte";
+  import EntityShareButton from "./EntityShareButton.svelte";
+  import PlaceSheetHeader from "./PlaceSheetHeader.svelte";
+  import { collegeLabel } from "@lib/directory-labels";
   import EntitySkeleton from "@ui/EntitySkeleton.svelte";
   import {
     adminAuthStore,
@@ -26,9 +35,6 @@
   } from "@lib/local/data/utils";
   import type { CollegeData, RoomData } from "@lib/types";
   import ResultDisplay from "./ResultDisplay.svelte";
-  import EntityShareCopyLink from "./EntityShareCopyLink.svelte";
-  import EntityBackToList from "./EntityBackToList.svelte";
-  import EntityExternalLink from "./EntityExternalLink.svelte";
   import EntityLastUpdated from "../EntityLastUpdated.svelte";
   import { getCollegeShareUrl } from "@lib/share-links";
   import EntityEditorToggle from "@ui/editor/EntityEditorToggle.svelte";
@@ -328,37 +334,73 @@
   const allFieldsUnchanged = $derived.by(() => {
     return nameDraft.trim() === (college?.collegeName ?? "");
   });
+
+  const acronym = $derived(
+    college && collegeLabel(college.collegeName, college.websiteLink).acronym,
+  );
+  const roomFacts = $derived(
+    collegeRooms && collegeRooms.length > 0
+      ? `${collegeRooms.length} ${collegeRooms.length === 1 ? "room" : "rooms"}`
+      : null,
+  );
+  /** Where its rooms are, to frame them on the map. */
+  const roomBuildings = $derived.by(() => {
+    const names = new Set((collegeRooms ?? []).map((room) => room.building?.name));
+    return (appData().buildings ?? []).filter((row) => names.has(row.buildingName));
+  });
+  function showOnMap() {
+    const map = mapStore.mapInstance;
+    const bounds = pointsBounds(
+      roomBuildings.map((row): [number, number] => [row.lon, row.lat]),
+    );
+    if (!map || !bounds) return;
+    if (!window.matchMedia("(min-width: 48rem)").matches) {
+      sidePanelStore.collapse();
+    }
+    map.fitBounds(bounds, { padding: 96, maxZoom: 17, duration: 900 });
+  }
 </script>
 
 <div class="entity-detail college-query-wrapper">
   {#if college}
-    <header class="entity-header">
-      <EntityBackToList tab="colleges" label="Back to colleges" />
-      <h2 class="entity-header__title">{college.collegeName}</h2>
-      <div class="entity-actions">
-        <EntityShareCopyLink
+    <PlaceSheetHeader
+      title={college.collegeName}
+      facts={[acronym, roomFacts].filter(Boolean).join(", ") || null}
+      closeLabel="Close college details"
+      back={null}
+    >
+      {#if roomBuildings.length > 0}
+        <MapChromeActionChip primary toolbar onclick={showOnMap}>
+          <DesignIcon name="map-line" />
+          Show on map
+        </MapChromeActionChip>
+      {/if}
+      {#if college.websiteLink}
+        <a
+          class="map-chrome-action-chip map-chrome-action-chip--toolbar"
+          href={college.websiteLink}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <DesignIcon name="external" />
+          Website
+        </a>
+      {/if}
+      <EntityActionScroll>
+        <EntityShareButton
           url={collegeShareUrl}
           entityLabel={college.collegeName}
         />
         <EntityEditorToggle
           expanded={editing}
           {canPublish}
-          publishOpenLabel="Edit college"
+          publishOpenLabel="Edit"
           variant="toolbar"
           onclick={() => (editing = !editing)}
         />
-      </div>
-    </header>
+      </EntityActionScroll>
+    </PlaceSheetHeader>
 
-    {#if college.websiteLink}
-      <div class="entity-dorm-details__links">
-        <EntityExternalLink
-          href={college.websiteLink}
-          label="Website"
-          ariaLabel={`Open ${college.collegeName} website (opens in new tab)`}
-        />
-      </div>
-    {/if}
 
     <EntityLastUpdated
       updatedAt={college.updatedAt}
@@ -433,20 +475,15 @@
       </section>
     {/if}
 
-    <section class="entity-list-section" aria-label="College divisions">
-      <h3 class="entity-section-heading">Divisions</h3>
+    <section class="entity-list-section" aria-label="Institutes and departments">
+      <h3 class="entity-section-heading">Institutes and departments</h3>
       {#if collegeDivisions.length > 0}
-        <ul class="entity-nav-list">
+        <ul>
           {#each collegeDivisions as item (item.id)}
-            <li>
-              <button
-                type="button"
-                class="entity-nav-chip"
-                onclick={() => openDivision(item.divisionName)}
-              >
-                {item.divisionName}
-              </button>
-            </li>
+            <Row
+              title={item.divisionName}
+              onclick={() => openDivision(item.divisionName)}
+            />
           {/each}
         </ul>
       {:else}
@@ -461,7 +498,7 @@
     <ResultDisplay
       filteredRooms={collegeRooms}
       {classCounts}
-      sectionTitle="Rooms under this college"
+      sectionTitle="Rooms"
       emptyMessage="No rooms found for this college."
       groupByBuilding
     />

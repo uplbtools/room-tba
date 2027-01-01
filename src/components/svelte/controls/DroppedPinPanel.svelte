@@ -1,52 +1,48 @@
 <script lang="ts">
   import { onDestroy, tick } from "svelte";
-  import Copy from "@lucide/svelte/icons/copy";
-  import CornerRightUp from "@lucide/svelte/icons/corner-right-up";
-  import Crosshair from "@lucide/svelte/icons/crosshair";
-  import MapPinPlus from "@lucide/svelte/icons/map-pin-plus";
-  import Printer from "@lucide/svelte/icons/printer";
-  import MapChromeActionChip from "@ui/map-chrome/MapChromeActionChip.svelte";
-  import EntityPanelClose from "./EntityPanelClose.svelte";
   import { copyTextToClipboard } from "@lib/clipboard";
+  import { getAppData } from "@lib/context";
+  import { directionsTo } from "@lib/directions-to";
   import { droppedPinStore, formatPinCoords } from "@lib/dropped-pin.svelte";
+  import { nameOfSpot } from "@lib/nearby";
   import { getTransitMapPath } from "@lib/route-links";
   import {
     additionProposalStore,
     directionsStore,
     editorChromeStore,
-    locationStore,
     sidePanelStore,
     toastStore,
   } from "@lib/store.svelte";
+  import DesignIcon from "@ui/DesignIcon.svelte";
+  import Button from "@ui/ui/Button.svelte";
+  import PanelHeader from "@ui/ui/PanelHeader.svelte";
+  import Row from "@ui/ui/Row.svelte";
 
-  /**
-   * Google Maps' "Dropped pin" sheet: what a long-press or right-click on
-   * empty map opens. Coordinates, then what you can do with the spot.
-   */
-
+  /** What pressing and holding an empty spot opens: what you can do there. */
+  const appData = getAppData();
   const at = $derived(droppedPinStore.at);
   const coords = $derived(at ? formatPinCoords(at) : "");
+  const near = $derived(at && nameOfSpot(appData(), at, 250));
 
   // The pin belongs to this sheet: closing or replacing the sheet lifts it.
   onDestroy(() => droppedPinStore.clear());
 
   function pin() {
     if (!at) return null;
-    return { lat: at.lat, lng: at.lng, label: "Dropped pin", dropped: true };
+    return {
+      lat: at.lat,
+      lng: at.lng,
+      label: near ? `Near ${near}` : "Dropped pin",
+      dropped: true,
+    };
   }
 
-  function directionsToHere() {
+  function directionsHere() {
     const target = pin();
     if (!target) return;
     // Directions takes over the sheet; this one (and its pin) step aside.
     sidePanelStore.closePanel();
-    // Same start as the Directions chip on a place: the rider's GPS fix.
-    locationStore.requestLocation();
-    const gps = locationStore.coords;
-    void directionsStore.open(
-      target,
-      gps ? { lat: gps[1], lng: gps[0], label: "Your location" } : null,
-    );
+    void directionsTo(target);
   }
 
   function directionsFromHere() {
@@ -61,7 +57,7 @@
       await copyTextToClipboard(coords);
       toastStore.show(`Copied ${coords}.`, "success");
     } catch {
-      toastStore.show("Couldn't copy the coordinates.", "error");
+      toastStore.show("Couldn’t copy the coordinates.", "error");
     }
   }
 
@@ -74,72 +70,79 @@
     await tick();
     additionProposalStore.setDraftPin(spot);
   }
-
-  function close() {
-    sidePanelStore.closePanel();
-  }
 </script>
 
 {#if at}
-  <div class="entity-detail dropped-pin">
-    <header class="entity-header">
-      <div class="dropped-pin__title-row">
-        <h2 class="entity-header__title">Dropped pin</h2>
-        <EntityPanelClose ariaLabel="Close dropped pin" onclick={close} />
-      </div>
-      <p class="dropped-pin__coords">{coords}</p>
-      <div class="entity-actions">
-        <MapChromeActionChip toolbar onclick={directionsToHere}>
-          <CornerRightUp size={14} aria-hidden="true" />
-          Directions to here
-        </MapChromeActionChip>
-        <MapChromeActionChip toolbar onclick={copyCoordinates}>
-          <Copy size={14} aria-hidden="true" />
-          Copy coordinates
-        </MapChromeActionChip>
-        <MapChromeActionChip toolbar onclick={addMissingPlace}>
-          <MapPinPlus size={14} aria-hidden="true" />
-          Add a missing place here
-        </MapChromeActionChip>
-        <MapChromeActionChip toolbar onclick={directionsFromHere}>
-          <Crosshair size={14} aria-hidden="true" />
-          Directions from here
-        </MapChromeActionChip>
-        <a
-          class="map-chrome-action-chip map-chrome-action-chip--toolbar dropped-pin__link"
-          href={getTransitMapPath({ lat: at.lat, lon: at.lng })}
-          target="_blank"
-          rel="noreferrer"
-        >
-          <Printer size={14} aria-hidden="true" />
-          Printable jeep map
-        </a>
-      </div>
-    </header>
-  </div>
+  <section aria-label="Dropped pin">
+    <PanelHeader
+      title="Dropped pin"
+      detail={near ? `Near ${near}. ${coords}` : coords}
+      onclose={sidePanelStore.closePanel}
+    />
+    <div class="main">
+      <Button onclick={directionsHere}>
+        {#snippet icon()}<DesignIcon name="directions" />{/snippet}
+        Directions here
+      </Button>
+      <Button kind="secondary" onclick={directionsFromHere}>
+        {#snippet icon()}<DesignIcon name="flag" />{/snippet}
+        From here
+      </Button>
+    </div>
+    <ul data-sheet-peek-end>
+      <Row title="Printable jeep map">
+        {#snippet icon()}<DesignIcon name="map-line" size={22} />{/snippet}
+        {#snippet trailing()}
+          <Button
+            kind="soft"
+            size="small"
+            href={getTransitMapPath({ lat: at.lat, lon: at.lng })}
+            target="_blank"
+            aria-label="Open printable jeep map"
+          >
+            Open
+          </Button>
+        {/snippet}
+      </Row>
+      <Row title="Something missing here?" detail="Add a place to the map">
+        {#snippet icon()}<DesignIcon name="plus" size={22} />{/snippet}
+        {#snippet trailing()}
+          <Button
+            kind="soft"
+            size="small"
+            aria-label="Add a missing place here"
+            onclick={addMissingPlace}
+          >
+            Add
+          </Button>
+        {/snippet}
+      </Row>
+      <Row title="Copy coordinates">
+        {#snippet icon()}<DesignIcon name="copy" size={22} />{/snippet}
+        {#snippet trailing()}
+          <Button
+            kind="soft"
+            size="small"
+            aria-label="Copy coordinates"
+            onclick={copyCoordinates}
+          >
+            Copy
+          </Button>
+        {/snippet}
+      </Row>
+    </ul>
+  </section>
 {/if}
 
 <style>
-  @import "./entity-detail.css";
+  section {
+    display: grid;
+    gap: 0.75rem;
+  }
 
-  .dropped-pin__title-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
+  .main {
+    display: grid;
+    grid-template-columns: 1fr auto;
     gap: 0.5rem;
-  }
-
-  .dropped-pin__coords {
-    margin: 0.125rem 0 0.5rem;
-    color: var(--theme-text-2, hsl(0, 0%, 32%));
-    font-size: 0.875rem;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .dropped-pin__link {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    text-decoration: none;
   }
 </style>

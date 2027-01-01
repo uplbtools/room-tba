@@ -1,4 +1,7 @@
 <script lang="ts">
+  import Button from "@ui/ui/Button.svelte";
+  import Row from "@ui/ui/Row.svelte";
+  import DesignIcon from "@ui/DesignIcon.svelte";
   import EntityActionScroll from "./EntityActionScroll.svelte";
   import {
     adminAuthStore,
@@ -8,16 +11,12 @@
     toastStore,
   } from "@lib/store.svelte";
   import { getAppActions, getAppData } from "@lib/context";
-  import Mail from "@lucide/svelte/icons/mail";
-  import Phone from "@lucide/svelte/icons/phone";
-  import Building2 from "@lucide/svelte/icons/building-2";
   import EntityGoogleMapsLink from "./EntityGoogleMapsLink.svelte";
   import EntityPrintableMapLink from "./EntityPrintableMapLink.svelte";
   import EntityStreetAddress from "./EntityStreetAddress.svelte";
   import EntityDirectionsChip from "./EntityDirectionsChip.svelte";
   import Maximize2 from "@lucide/svelte/icons/maximize-2";
   import X from "@lucide/svelte/icons/x";
-  import TriangleAlert from "@lucide/svelte/icons/triangle-alert";
   import { CAMPUS_CURFEW } from "@constants/campus-curfew";
   import type { DormData } from "@lib/types";
   import {
@@ -171,11 +170,11 @@
   // dorm nobody had recorded a policy for advertised one it might not have.
   const genderLabel = $derived(
     dorm?.gender === "male"
-      ? "Male-exclusive"
+      ? "men only"
       : dorm?.gender === "female"
-        ? "Female-exclusive"
+        ? "women only"
         : dorm?.gender === "coed"
-          ? "Co-ed"
+          ? "co-ed"
           : null,
   );
 
@@ -683,7 +682,7 @@
   {#if dorm}
     <PlaceSheetHeader
       title={dorm.dormName}
-      label={dorm.isUpManaged ? "UP-managed dorm" : "Private dorm"}
+      label={dorm.isUpManaged ? "UP dorm" : "Private dorm"}
       facts={dormFacts}
       closeLabel="Close dorm details"
     >
@@ -705,7 +704,7 @@
           category: "dorm",
           value: dorm.dormName,
           label: dorm.dormName,
-          subtitle: dorm.isUpManaged ? "UP-managed dorm" : "Private dorm",
+          subtitle: dorm.isUpManaged ? "UP dorm" : "Private dorm",
           lat: dorm.lat,
           lon: dorm.lon,
         }}
@@ -859,93 +858,116 @@
     {/if}
 
     {#if !editing && showDormDetails}
-      <section class="entity-dorm-details" aria-label="Details and amenities">
-        <h3 class="entity-section-heading">Details & amenities</h3>
-
-        {#if dorm.managingOffice}
-          <div class="entity-detail-row">
-            <Building2 size={14} />
-            <div class="entity-detail-row__content">
-              <span class="entity-detail-row__label">Managing office</span>
-              <span class="entity-detail-row__value">{dorm.managingOffice}</span
-              >
-            </div>
+      {#if dorm.isUpManaged}
+        <section class="curfew" aria-labelledby="dorm-curfew-heading">
+          <h3 id="dorm-curfew-heading">Curfew and permits</h3>
+          <div>
+            <strong>{CAMPUS_CURFEW.hours.replace("–", " to ")}</strong>
+            <p>No loitering on campus during these hours.</p>
           </div>
-        {/if}
-
-        {#if dorm.contactEmail}
-          <div class="entity-detail-row">
-            <Mail size={14} />
-            <div class="entity-detail-row__content">
-              <span class="entity-detail-row__label">Email</span>
-              <a
-                href="mailto:{dorm.contactEmail}"
-                class="entity-detail-row__value entity-detail-row__value--link"
-              >
-                {dorm.contactEmail}
-              </a>
-            </div>
-          </div>
-        {/if}
-
-        {#if contactPhones.length > 0}
-          <div class="entity-detail-row">
-            <Phone size={14} />
-            <div class="entity-detail-row__content">
-              <span class="entity-detail-row__label">Phone</span>
-              <span class="entity-detail-row__value"
-                >{contactPhones.join(", ")}</span
-              >
-            </div>
-          </div>
-        {/if}
-
-        {#if amenities.length > 0}
-          <div class="entity-tag-block">
-            <span class="entity-detail-row__label">Amenities</span>
-            <div class="entity-tag-list">
-              {#each amenities as amenity}
-                <span class="entity-tag-chip">{amenity}</span>
-              {/each}
-            </div>
-          </div>
-        {/if}
-
-        {#if dorm.isUpManaged}
-          <section class="entity-curfew" aria-labelledby="dorm-curfew-heading">
-            <h3 id="dorm-curfew-heading" class="entity-section-heading">
-              Curfew &amp; permits
-            </h3>
-            <p>
-              Curfew is {CAMPUS_CURFEW.hours}. {CAMPUS_CURFEW.latePermit}
-              <a href="/wiki/campus-curfew">Read the full policy.</a>
-            </p>
-          </section>
-        {/if}
-
-        {#if dorm.isUpManaged || dorm.facebookLink || (!dorm.isUpManaged && dorm.priceRange)}
-          <div class="entity-dorm-details__links">
-            {#if dorm.isUpManaged}
-              <EntityExternalLink
-                href="https://uplbosa.org"
-                label="UPLB OSA website"
-                ariaLabel="Open UPLB OSA website (opens in new tab)"
-              />
-            {:else if dorm.priceRange}
-              <span class="price-disclaimer">
-                <TriangleAlert size={12} />
-                Verify price with owner
-              </span>
-            {/if}
-            {#if dorm.facebookLink}
-              <EntityExternalLink
-                href={dorm.facebookLink}
-                label="Facebook"
-                ariaLabel="Open {dorm.dormName} Facebook page (opens in new tab)"
-              />
-            {/if}
-          </div>
-        {/if}
+          <ul>
+            <Row title="Back by 12 midnight" detail="You need a late permit">
+              {#snippet icon()}<DesignIcon name="clock" size={22} />{/snippet}
+            </Row>
+            <Row
+              title="Back after 12 midnight"
+              detail="You need an overnight permit"
+            >
+              {#snippet icon()}<DesignIcon name="clock" size={22} />{/snippet}
+            </Row>
+            <Row
+              title="Leaving during curfew"
+              detail="Only with an authorized guardian"
+            >
+              {#snippet icon()}<DesignIcon name="info" size={22} />{/snippet}
+            </Row>
+          </ul>
+          <Button kind="secondary" href="/wiki/campus-curfew">
+            {#snippet icon()}<DesignIcon name="external" />{/snippet}
+            Read the full policy
+          </Button>
+        </section>
+      {/if}
+      <section class="curfew" aria-labelledby="dorm-contact-heading">
+        <h3 id="dorm-contact-heading">Contact and details</h3>
+        <ul>
+          {#if dorm.managingOffice}
+            <Row title={dorm.managingOffice} detail="Managing office">
+              {#snippet icon()}<DesignIcon name="office" size={22} />{/snippet}
+            </Row>
+          {/if}
+          {#each contactPhones as phone (phone)}
+            <Row title={phone} detail="Phone">
+              {#snippet icon()}<DesignIcon name="info" size={22} />{/snippet}
+              {#snippet trailing()}
+                <Button
+                  kind="soft"
+                  size="small"
+                  href={`tel:${phone.replace(/[^+\d]/g, "")}`}
+                  aria-label={`Call ${phone}`}
+                >
+                  Call
+                </Button>
+              {/snippet}
+            </Row>
+          {/each}
+          {#if dorm.contactEmail}
+            <Row title={dorm.contactEmail} detail="Email">
+              {#snippet icon()}<DesignIcon name="share" size={22} />{/snippet}
+              {#snippet trailing()}
+                <Button
+                  kind="soft"
+                  size="small"
+                  href={`mailto:${dorm.contactEmail}`}
+                  aria-label={`Email ${dorm.contactEmail}`}
+                >
+                  Write
+                </Button>
+              {/snippet}
+            </Row>
+          {/if}
+          {#if dorm.facebookLink}
+            <Row title="Facebook page">
+              {#snippet icon()}<DesignIcon name="external" size={22} />{/snippet}
+              {#snippet trailing()}
+                <Button
+                  kind="soft"
+                  size="small"
+                  href={dorm.facebookLink ?? ""}
+                  target="_blank"
+                  aria-label={`Open the ${dorm.dormName} Facebook page`}
+                >
+                  Open
+                </Button>
+              {/snippet}
+            </Row>
+          {/if}
+          {#if dorm.isUpManaged}
+            <Row title="UPLB OSA website" detail="Applications and housing">
+              {#snippet icon()}<DesignIcon name="external" size={22} />{/snippet}
+              {#snippet trailing()}
+                <Button
+                  kind="soft"
+                  size="small"
+                  href="https://uplbosa.org"
+                  target="_blank"
+                  aria-label="Open the UPLB OSA website"
+                >
+                  Open
+                </Button>
+              {/snippet}
+            </Row>
+          {:else if dorm.priceRange}
+            <Row title={dorm.priceRange} detail="Check the price with the owner">
+              {#snippet icon()}<DesignIcon name="info" size={22} />{/snippet}
+            </Row>
+          {/if}
+          {#if amenities.length > 0}
+            <Row title={amenities.join(", ")} detail="What it has">
+              {#snippet icon()}<DesignIcon name="check" size={22} />{/snippet}
+            </Row>
+          {/if}
+        </ul>
       </section>
     {/if}
     {#if !editing && dorm.lat && dorm.lon}
@@ -967,6 +989,34 @@
   @import "./entity-detail.css";
   @import "../editor/entity-editor.css";
   @import "../map-chrome/map-chrome.css";
+
+  .curfew {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .curfew h3 {
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .curfew div {
+    padding: 0.625rem 0.75rem;
+    border-radius: var(--radius-xl);
+    background: var(--theme-soft);
+  }
+
+  .curfew strong {
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+
+  .curfew p {
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+
 
   .price-disclaimer {
     display: inline-flex;

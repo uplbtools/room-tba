@@ -1,39 +1,38 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { describe, expect, test, vi } from "vitest";
+import {
+  EMERGENCY_HOTLINE_CATEGORIES,
+  emergencyHotlineTel,
+} from "@constants/emergency-hotlines";
 import HotlinesModal from "./HotlinesModal.svelte";
 import { mountAtWidth } from "@test/layout-assertions";
 
 describe("HotlinesModal", () => {
-  test("renders every category and callable number at 320px", () => {
+  test("911 and the closest help first; every number on request, at 320px", async () => {
     mountAtWidth(320);
     render(HotlinesModal);
-
     expect(
-      screen.getByRole("heading", { name: "Emergency hotlines" }),
-    ).toBeVisible();
-    for (const category of [
-      "National",
-      "Medical",
-      "University",
-      "Local",
-      "Student-led",
-    ]) {
-      expect(screen.getByRole("heading", { name: category })).toBeVisible();
-    }
-
-    const links = screen.getAllByRole("link");
-    expect(links.length).toBeGreaterThan(10);
-    for (const link of links)
-      expect(link.getAttribute("href")).toMatch(/^tel:(\+63\d{9,10}|911)$/);
-  });
-
-  test("shows every number in one format", () => {
-    render(HotlinesModal);
+      screen.getByRole("link", {
+        name: "Call National Emergency Hotline, 911",
+      }),
+    ).toHaveAttribute("href", "tel:911");
     expect(
       screen.getByRole("link", {
         name: "Call University Health Service, (049) 536 3247",
       }),
     ).toBeVisible();
+    expect(screen.queryByText("Serve the People Brigade")).toBeNull();
+
+    await fireEvent.click(
+      screen.getByRole("button", { name: "See all hotlines" }),
+    );
+    const numbers = EMERGENCY_HOTLINE_CATEGORIES.flatMap((category) =>
+      category.entries.flatMap((entry) => [...entry.numbers]),
+    );
+    const links = screen.getAllByRole("link");
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(
+      numbers.map(emergencyHotlineTel),
+    );
   });
 
   test("Save contacts downloads a vCard built on the device", async () => {

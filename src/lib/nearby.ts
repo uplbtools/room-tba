@@ -65,3 +65,17 @@ export function nearestSpots(
     .sort((a, b) => a.meters - b.meters)
     .slice(0, limit);
 }
+
+/** The closest known place within `meters`, to say where a spot is. */
+export function nameOfSpot(
+  data: AppContextData,
+  at: { lat: number; lng: number },
+  meters: number,
+): string | undefined {
+  const spot = nearestSpots(
+    campusSpots(data),
+    { lat: at.lat, lon: at.lng },
+    1,
+  )[0];
+  return spot && spot.meters < meters ? spot.name : undefined;
+}

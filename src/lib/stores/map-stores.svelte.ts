@@ -61,7 +61,9 @@ export type MapPanelPage =
   | "classes"
   | "more"
   | "walking"
-  | "measure";
+  | "measure"
+  | "hotlines"
+  | "missing";
 
 export class MapToolsStore {
   open = $state(false);

@@ -8,11 +8,13 @@
     number?: number;
     last?: boolean;
     size?: "chosen" | "medium";
+    /** A spot rather than a place. */
+    spot?: boolean;
     /** Set for a point that can be changed. */
     onclick?: () => void;
   };
 
-  let { label, number, last = false, size = "chosen", onclick }: Props =
+  let { label, number, last = false, size = "chosen", spot = false, onclick }: Props =
     $props();
 </script>
 
@@ -30,7 +32,7 @@
 >
   <PinBalloon {size} />
   <span class="mark">
-    {#if number}{number}{:else}<PinGlyph name="landmark" size={size === "medium" ? 20 : 28} />{/if}
+    {#if number}{number}{:else if spot}<span class="spot"></span>{:else}<PinGlyph name="landmark" size={size === "medium" ? 20 : 28} />{/if}
   </span>
   <span class="label">{label}</span>
 </svelte:element>
@@ -64,6 +66,13 @@
     font-size: 1.25rem;
     font-weight: 700;
     line-height: 1;
+  }
+
+  .spot {
+    width: 1rem;
+    height: 1rem;
+    border-radius: 50%;
+    background: currentColor;
   }
 
   .medium .mark {

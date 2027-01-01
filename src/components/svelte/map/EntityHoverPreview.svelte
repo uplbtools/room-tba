@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { freePhoto } from "@lib/landmark-images";
   import { portal } from "@lib/portal";
   import { entityHoverPreviewStore } from "@lib/entity-hover-preview.svelte";
 
@@ -8,7 +9,7 @@
   // Card floats ABOVE the anchor (centered), flipping below near the top edge.
   const style = $derived.by(() => {
     if (!anchor) return "display: none;";
-    const half = 120; // ~half the 14rem card width
+    const half = 130; // Half the card.
     const left = Math.min(
       Math.max(anchor.x, half + 8),
       window.innerWidth - half - 8,
@@ -28,127 +29,85 @@
       : null,
   );
 
+  const image = $derived.by(() => {
+    if (!preview) return null;
+    if (preview.kind === "event") return preview.imageUrl;
+    if (preview.kind === "organization") return null;
+    return freePhoto(preview.kind, preview.name, null);
+  });
+  const meta = $derived(
+    preview?.kind === "building"
+      ? buildingBadge
+      : preview?.kind === "dorm"
+        ? dormBadge
+        : preview?.category,
+  );
+  const hint = $derived(
+    !preview || preview.kind === "event"
+      ? null
+      : preview.kind === "building" || preview.kind === "dorm"
+        ? preview.directions
+        : preview.description,
+  );
+
   const dormBadge = $derived(
     preview?.kind === "dorm"
       ? preview.isUpManaged
-        ? "UP-managed dorm"
+        ? "UP dorm"
         : "Private dorm"
       : null,
   );
 </script>
 
 {#if preview && anchor}
-  <div class="entity-hover-preview" {style} aria-hidden="true" use:portal>
-    {#if preview.kind === "event" && preview.imageUrl}
-      <img
-        class="entity-hover-preview__image"
-        src={preview.imageUrl}
-        alt=""
-        width="320"
-        height="180"
-        loading="lazy"
-        decoding="async"
-      />
+  <div class="preview" {style} aria-hidden="true" use:portal>
+    {#if image}
+      <img src={image} alt="" loading="lazy" decoding="async" />
     {/if}
-    <div class="entity-hover-preview__body">
-      <p class="entity-hover-preview__title">
-        {preview.kind === "event" ? preview.title : preview.name}
-      </p>
-      {#if preview.kind === "building" && buildingBadge}
-        <p class="entity-hover-preview__meta">{buildingBadge}</p>
-      {:else if preview.kind === "dorm" && dormBadge}
-        <p class="entity-hover-preview__meta">{dormBadge}</p>
-      {:else if preview.kind === "event" && preview.category}
-        <p class="entity-hover-preview__meta">{preview.category}</p>
-      {:else if preview.kind === "organization" && preview.category}
-        <p class="entity-hover-preview__meta">{preview.category}</p>
-      {:else if preview.kind === "place" && preview.category}
-        <p class="entity-hover-preview__meta">{preview.category}</p>
-      {/if}
-      {#if preview.kind === "building" && preview.directions}
-        <p class="entity-hover-preview__hint">
-          {preview.directions.slice(0, 120)}{preview.directions.length > 120
-            ? "…"
-            : ""}
-        </p>
-      {:else if preview.kind === "dorm" && preview.directions}
-        <p class="entity-hover-preview__hint">
-          {preview.directions.slice(0, 120)}{preview.directions.length > 120
-            ? "…"
-            : ""}
-        </p>
-      {:else if preview.kind === "event"}
-        <p class="entity-hover-preview__hint">Tap to open event details</p>
-      {:else if preview.kind === "organization" && preview.description}
-        <p class="entity-hover-preview__hint">
-          {preview.description.slice(0, 120)}{preview.description.length > 120
-            ? "…"
-            : ""}
-        </p>
-      {:else if preview.kind === "place" && preview.description}
-        <p class="entity-hover-preview__hint">
-          {preview.description.slice(0, 120)}{preview.description.length > 120
-            ? "…"
-            : ""}
-        </p>
-      {:else if preview.kind === "organization" || preview.kind === "place"}
-        <p class="entity-hover-preview__hint">Tap to open details</p>
-      {/if}
+    <div>
+      <strong>{preview.kind === "event" ? preview.title : preview.name}</strong>
+      {#if meta}<p class="quiet">{meta}</p>{/if}
+      {#if hint}<p>{hint.length > 90 ? `${hint.slice(0, 88)}…` : hint}</p>{/if}
     </div>
   </div>
 {/if}
 
 <style>
-  .entity-hover-preview {
+  .preview {
     position: fixed;
     z-index: var(--z-chrome-popover, 17);
-    width: min(14rem, calc(100vw - 16px));
-    border: 1px solid
-      var(--map-chrome-border, var(--theme-border-strong, hsl(5 10% 68%)));
-    border-radius: 0.625rem;
-    background: var(
-      --map-chrome-panel-bg,
-      var(--theme-surface, hsl(5 18% 96%))
-    );
-    box-shadow: var(--map-chrome-panel-shadow);
+    width: 16.25rem;
+    border-radius: var(--radius-xl);
+    background: var(--theme-surface);
+    box-shadow: var(--shadow-panel);
+    color: var(--theme-text);
+    font-size: 0.875rem;
+    line-height: 1.4;
     pointer-events: none;
     overflow: hidden;
   }
 
-  .entity-hover-preview__image {
+  img {
     display: block;
     width: 100%;
-    aspect-ratio: 16 / 9;
+    height: 7.25rem;
+    background: var(--theme-soft);
     object-fit: cover;
-    background: var(--theme-surface-2, hsl(0, 0%, 92%));
   }
 
-  .entity-hover-preview__body {
-    padding: 0.5rem 0.625rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.125rem;
+  div > div {
+    display: grid;
+    gap: 0.25rem;
+    padding: 0.75rem 0.875rem;
   }
 
-  .entity-hover-preview__title {
-    margin: 0;
-    font-size: 0.8125rem;
-    font-weight: 700;
-    line-height: 1.25;
-    color: var(--theme-text, hsl(0, 0%, 12%));
-  }
-
-  .entity-hover-preview__meta {
-    margin: 0;
-    font-size: 0.6875rem;
+  strong {
+    font-size: 1rem;
     font-weight: 600;
-    color: var(--theme-accent-text, hsl(5, 53%, 25%));
+    line-height: 1.3;
   }
 
-  .entity-hover-preview__hint {
-    margin: 0;
-    font-size: 0.6875rem;
-    line-height: 1.35;
-    color: var(--theme-text-2, hsl(0, 0%, 22%));
+  .quiet {
+    color: var(--theme-text-muted);
   }
 </style>

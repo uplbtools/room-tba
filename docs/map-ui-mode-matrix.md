@@ -14,6 +14,8 @@ Source of truth for which map chrome is visible in each mode.
 | Measure route active (#848)   | yes             | yes          | yes          | closed default    | chip rows + App menu | hidden                | status bar | bottom band     |
 | Directions active             | From / To card | yes | yes | closed default | hidden while active | hidden | status bar | bottom band |
 
+A held finger drops a pin (`DroppedPinPanel`); a right-click opens a small menu that can. `LocationNotice` says when the location is still being found or only roughly right. The map panel also carries the hotlines (`HotlineList`, shared with the modal in You) and "We can’t find this place" for dead links.
+
 Jeepneys (`transit/`): `RouteList` (Near you, On campus, Out of town) draws every campus route at once, each with its own color and dash (`constants/transit-display.ts`). An open route (`RoutePage`) has the map to itself; an open stop (`StopPage`) brings the others back. On phones Back climbs stop, stops, route, list. Forestry boards at its terminals only, a different one each way.
 
 Directions: the From / To card takes the search field's place on phones and tablets and sits under the top bar on web. The sheet below it holds quick choices for an empty end, then the chosen way with its steps and the other ways. Phones and tablets get Start; web gets Copy link. "Pick on the map" moves the map under a fixed pin. On the way, the banner shows the step and the sheet has one button that moves the trip on, because GPS can lag.

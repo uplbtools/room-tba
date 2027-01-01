@@ -12,6 +12,23 @@ import DroppedPinPanel from "./DroppedPinPanel.svelte";
 const copy = vi.hoisted(() => vi.fn(async (_text: string) => {}));
 vi.mock("@lib/clipboard", () => ({ copyTextToClipboard: copy }));
 
+vi.mock("@lib/context", () => ({
+  getAppData: () => () => ({
+    loaded: true,
+    buildings: [
+      {
+        buildingName: "Main Library",
+        buildingType: "admin",
+        lat: 14.1652,
+        lon: 121.2414,
+        imageUrl: null,
+      },
+    ],
+    dorms: [],
+    places: [],
+  }),
+}));
+
 describe("DroppedPinPanel", () => {
   beforeEach(() => {
     droppedPinStore.drop(14.165123, 121.241384);
@@ -31,7 +48,9 @@ describe("DroppedPinPanel", () => {
     expect(
       screen.getByRole("heading", { name: "Dropped pin" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("14.16512, 121.24138")).toBeInTheDocument();
+    expect(
+      screen.getByText("Near Main Library. 14.16512, 121.24138"),
+    ).toBeInTheDocument();
   });
 
   test("copy coordinates puts lat, lng on the clipboard", async () => {
@@ -59,16 +78,16 @@ describe("DroppedPinPanel", () => {
     );
   });
 
-  test("directions to here plans a trip to the pin", async () => {
+  test("directions here plans a trip to the pin", async () => {
     render(DroppedPinPanel);
     await fireEvent.click(
-      screen.getByRole("button", { name: /directions to here/i }),
+      screen.getByRole("button", { name: "Directions here" }),
     );
     expect(directionsStore.active).toBe(true);
     expect(directionsStore.destination).toMatchObject({
       lat: 14.165123,
       lng: 121.241384,
-      label: "Dropped pin",
+      label: "Near Main Library",
     });
   });
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { droppedPinStore } from "@lib/dropped-pin.svelte";
   import DesignIcon from "@ui/DesignIcon.svelte";
   import { onMount } from "svelte";
   import { debounce } from "es-toolkit";
@@ -23,6 +24,7 @@
   import Suggestions from "./Suggestions.svelte";
   import DirectionsRouteChips from "@ui/directions/DirectionsRouteChips.svelte";
   import NavigationBanner from "@ui/directions/NavigationBanner.svelte";
+  import LocationNotice from "@ui/LocationNotice.svelte";
   import MapFilterChips from "@ui/map-chrome/MapFilterChips.svelte";
   import { observeBlockHeight } from "@lib/layout-css-vars";
   import { registerSearchFocus } from "@lib/search-focus";
@@ -184,8 +186,9 @@
   );
   /** A filter's results card leaves the search and its chip in place. */
   const filterOn = $derived(
-    queryStore.category === "browse" &&
-      (sidePanelStore.summary || jeepList),
+    queryStore.category === "events" ||
+      (queryStore.category === "browse" &&
+        (sidePanelStore.summary || jeepList)),
   );
   const web = new MediaQuery("min-width: 64rem");
   const landscape = new MediaQuery(LANDSCAPE_COMPACT_MEDIA);
@@ -193,7 +196,7 @@
   const hiddenBySheet = $derived(
     mobile.current &&
       !landscape.current &&
-      sheetOwnsClose &&
+      (sheetOwnsClose || droppedPinStore.at !== null) &&
       !filterOn &&
       !searchFocused,
   );
@@ -376,7 +379,7 @@
             </div>
           </div>
 
-          {#if !mobile.current && !searchFocused && !directionsSearchActive && !mapTool && !(sheetOwnsClose && (queryStore.category !== "browse" || queryStore.queryValue === "jeepney"))}
+          {#if !mobile.current && !searchFocused && !directionsSearchActive && !mapTool && !(sheetOwnsClose && !filterOn && (queryStore.category !== "browse" || queryStore.queryValue === "jeepney"))}
             <MapFilterChips />
           {/if}
 
@@ -410,6 +413,7 @@
         <div class="map-search-chrome__mobile-chips">
           <MapFilterChips />
         </div>
+        <LocationNotice />
       {/if}
 
       {#if showSearchDropdown}

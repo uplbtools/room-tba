@@ -34,7 +34,7 @@
     sidePanelStore,
     sidebarStore,
     termStore,
-    toastStore,
+    mapToolsStore,
     transitStore,
   } from "@lib/store.svelte";
 
@@ -61,10 +61,7 @@
         sidePanelStore.closePanel();
       },
       onNotFound: () => {
-        toastStore.show(
-          "Place not found. The link may be old or mistyped.",
-          "error",
-        );
+        mapToolsStore.show("missing");
       },
       getQuerySnapshot: () => ({
         type: queryStore.type,

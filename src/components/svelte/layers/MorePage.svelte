@@ -2,7 +2,7 @@
   import { getAppData } from "@lib/context";
   import { directoryCounts } from "@lib/directory-counts";
   import { MAP_FILTERS, MORE_FILTERS, openMapFilter } from "@lib/map-filters";
-  import { editorChromeStore, mapToolsStore, modalStore } from "@lib/store.svelte";
+  import { editorChromeStore, mapToolsStore } from "@lib/store.svelte";
   import DesignIcon from "@ui/DesignIcon.svelte";
   import Button from "@ui/ui/Button.svelte";
 
@@ -61,10 +61,7 @@
 </Button>
 <Button
   kind="secondary"
-  onclick={() => {
-    mapToolsStore.close();
-    modalStore.openModal("hotlines");
-  }}
+  onclick={() => mapToolsStore.show("hotlines")}
 >
   {#snippet icon()}<DesignIcon name="info" />{/snippet}
   Emergency hotlines

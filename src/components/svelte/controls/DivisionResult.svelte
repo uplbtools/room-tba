@@ -1,4 +1,11 @@
 <script lang="ts">
+  import DesignIcon from "@ui/DesignIcon.svelte";
+  import MapChromeActionChip from "@ui/map-chrome/MapChromeActionChip.svelte";
+  import { pointsBounds } from "@lib/map-fit";
+  import { mapStore, sidePanelStore } from "@lib/store.svelte";
+  import EntityActionScroll from "./EntityActionScroll.svelte";
+  import EntityShareButton from "./EntityShareButton.svelte";
+  import PlaceSheetHeader from "./PlaceSheetHeader.svelte";
   import EntitySkeleton from "@ui/EntitySkeleton.svelte";
   import {
     adminAuthStore,
@@ -26,9 +33,6 @@
     fetchEntityRoomsRemote,
   } from "@lib/local/data/utils";
   import ResultDisplay from "./ResultDisplay.svelte";
-  import EntityShareCopyLink from "./EntityShareCopyLink.svelte";
-  import EntityBackToList from "./EntityBackToList.svelte";
-  import EntityExternalLink from "./EntityExternalLink.svelte";
   import EntityLastUpdated from "../EntityLastUpdated.svelte";
   import { getDivisionShareUrl } from "@lib/share-links";
   import EntityEditorToggle from "@ui/editor/EntityEditorToggle.svelte";
@@ -363,53 +367,75 @@
       ? "Parent college saved."
       : "Division name saved.";
   }
+
+  const roomFacts = $derived(
+    divisionRooms && divisionRooms.length > 0
+      ? `${divisionRooms.length} ${divisionRooms.length === 1 ? "room" : "rooms"}`
+      : null,
+  );
+  /** Where its rooms are, to frame them on the map. */
+  const roomBuildings = $derived.by(() => {
+    const names = new Set((divisionRooms ?? []).map((room) => room.building?.name));
+    return (appData().buildings ?? []).filter((row) => names.has(row.buildingName));
+  });
+  function showOnMap() {
+    const map = mapStore.mapInstance;
+    const bounds = pointsBounds(
+      roomBuildings.map((row): [number, number] => [row.lon, row.lat]),
+    );
+    if (!map || !bounds) return;
+    if (!window.matchMedia("(min-width: 48rem)").matches) {
+      sidePanelStore.collapse();
+    }
+    map.fitBounds(bounds, { padding: 96, maxZoom: 17, duration: 900 });
+  }
 </script>
 
 <div class="entity-detail division-query-wrapper">
   {#if division}
-    <header class="entity-header">
-      <EntityBackToList tab="divisions" label="Back to divisions" />
-      <h2 class="entity-header__title">{division.divisionName}</h2>
-      {#if parentCollege}
-        <p class="entity-header__context">
-          Part of
-          <button
-            type="button"
-            class="entity-header__context-link"
-            onclick={() => openCollege(parentCollege.collegeName)}
-          >
-            {parentCollege.collegeName}
-          </button>
-        </p>
-      {:else}
-        <p class="entity-header__context entity-header__context--muted">
-          No parent college assigned
-        </p>
+    <PlaceSheetHeader
+      title={division.divisionName}
+      facts={roomFacts}
+      closeLabel="Close institute details"
+      back={parentCollege
+        ? {
+            label: parentCollege.collegeName,
+            onclick: () => openCollege(parentCollege.collegeName),
+          }
+        : null}
+    >
+      {#if roomBuildings.length > 0}
+        <MapChromeActionChip primary toolbar onclick={showOnMap}>
+          <DesignIcon name="map-line" />
+          Show on map
+        </MapChromeActionChip>
       {/if}
-      <div class="entity-actions">
-        <EntityShareCopyLink
+      {#if division.websiteLink}
+        <a
+          class="map-chrome-action-chip map-chrome-action-chip--toolbar"
+          href={division.websiteLink}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <DesignIcon name="external" />
+          Website
+        </a>
+      {/if}
+      <EntityActionScroll>
+        <EntityShareButton
           url={divisionShareUrl}
           entityLabel={division.divisionName}
         />
         <EntityEditorToggle
           expanded={editing}
           {canPublish}
-          publishOpenLabel="Edit division"
+          publishOpenLabel="Edit"
           variant="toolbar"
           onclick={() => (editing = !editing)}
         />
-      </div>
-    </header>
+      </EntityActionScroll>
+    </PlaceSheetHeader>
 
-    {#if division.websiteLink}
-      <div class="entity-dorm-details__links">
-        <EntityExternalLink
-          href={division.websiteLink}
-          label="Website"
-          ariaLabel={`Open ${division.divisionName} website (opens in new tab)`}
-        />
-      </div>
-    {/if}
 
     <EntityLastUpdated
       updatedAt={division.updatedAt}
@@ -499,7 +525,7 @@
     <ResultDisplay
       filteredRooms={divisionRooms}
       {classCounts}
-      sectionTitle="Rooms under this division"
+      sectionTitle="Rooms"
       emptyMessage="No rooms found for this division."
       groupByBuilding
     />

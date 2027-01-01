@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   directionsStore,
   mapStore,
-  mapViewStore,
   queryStore,
   sidePanelStore,
 } from "@lib/store.svelte";
@@ -51,6 +50,23 @@ function fakeMap() {
   };
 }
 
+vi.mock("@lib/context", () => ({
+  getAppData: () => () => ({
+    loaded: true,
+    buildings: [
+      {
+        buildingName: "Main Library",
+        buildingType: "admin",
+        lat: 14.1652,
+        lon: 121.2414,
+        imageUrl: null,
+      },
+    ],
+    dorms: [],
+    places: [],
+  }),
+}));
+
 describe("MapContextMenu drops a pin on empty map", () => {
   afterEach(() => {
     mapStore.mapInstance = undefined;
@@ -59,7 +75,7 @@ describe("MapContextMenu drops a pin on empty map", () => {
     queryStore.clearQuery();
   });
 
-  test("right-click drops a pin and opens the Dropped pin sheet", async () => {
+  test("a held finger drops a pin and opens the Dropped pin sheet", async () => {
     const map = fakeMap();
     mapStore.mapInstance = map.instance;
     queryStore.updateQuery({
@@ -80,6 +96,23 @@ describe("MapContextMenu drops a pin on empty map", () => {
     expect(screen.queryByRole("dialog", { name: "Map options" })).toBeNull();
   });
 
+  test("a right-click with a mouse opens the menu first, with a pin one tap away", async () => {
+    const original = window.matchMedia;
+    window.matchMedia = (query) => ({
+      ...original(query),
+      matches: query.includes("hover: hover"),
+    });
+    const map = fakeMap();
+    mapStore.mapInstance = map.instance;
+    render(MapContextMenu);
+    map.fire(14.16512, 121.24138);
+    expect(droppedPinStore.at).toBeNull();
+    expect(await screen.findByText("Near Main Library")).toBeVisible();
+    await fireEvent.click(screen.getByRole("button", { name: "Drop a pin" }));
+    expect(droppedPinStore.at).toEqual({ lat: 14.16512, lng: 121.24138 });
+    window.matchMedia = original;
+  });
+
   test("a press on a marker is not empty map", () => {
     const map = fakeMap();
     mapStore.mapInstance = map.instance;
@@ -97,15 +130,11 @@ describe("MapContextMenu drops a pin on empty map", () => {
 
 describe("MapContextMenu while planning directions", () => {
   beforeEach(() => {
-    localStorage.removeItem("camera-debug");
-    mapViewStore.cameraDebug = false;
     directionsStore.openFrom({ lat: 14.16, lng: 121.24, label: "Start" });
   });
 
   afterEach(() => {
     mapStore.mapInstance = undefined;
-    mapViewStore.cameraDebug = false;
-    localStorage.removeItem("camera-debug");
     directionsStore.close();
   });
 
@@ -119,21 +148,9 @@ describe("MapContextMenu while planning directions", () => {
     expect(
       await screen.findByRole("dialog", { name: "Map options" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("14.16512, 121.24138")).toBeInTheDocument();
-  });
-
-  test("checkbox reflects and toggles the camera debug flag", async () => {
-    const map = fakeMap();
-    mapStore.mapInstance = map.instance;
-    render(MapContextMenu);
-    map.fire(14.165, 121.243);
-
-    const checkbox = await screen.findByRole("checkbox", {
-      name: /show camera details/i,
-    });
-    expect((checkbox as HTMLInputElement).checked).toBe(false);
-    await fireEvent.click(checkbox);
-    expect(mapViewStore.cameraDebug).toBe(true);
+    expect(
+      screen.getByRole("button", { name: "Copy 14.16512, 121.24138" }),
+    ).toBeInTheDocument();
   });
 
   test("Escape closes the menu; unmount unsubscribes", async () => {
@@ -168,7 +185,7 @@ describe("MapContextMenu while planning directions", () => {
     map.fire(14.16512, 121.24138);
 
     const link = await screen.findByRole("link", {
-      name: /printable jeep map from here/i,
+      name: "Printable jeep map",
     });
     expect(link.getAttribute("href")).toBe(
       "/api/transit-map?lat=14.16512&lon=121.24138",

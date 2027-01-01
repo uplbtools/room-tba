@@ -17,7 +17,9 @@
     travelTimeStore,
   } from "@lib/store.svelte";
   import type { MapPanelPage } from "@lib/stores/map-stores.svelte";
+  import { openMapFilter } from "@lib/map-filters";
   import DesignIcon from "@ui/DesignIcon.svelte";
+  import HotlineList from "@ui/HotlineList.svelte";
   import MapChromeFabTrigger from "@ui/map-chrome/MapChromeFabTrigger.svelte";
   import Button from "@ui/ui/Button.svelte";
   import Card from "@ui/ui/Card.svelte";
@@ -70,17 +72,21 @@
     more: "Show on the map",
     walking: "Walking time",
     measure: "Measure a route",
+    hotlines: "Emergency hotlines",
+    missing: "We can’t find this place",
   };
   const detail = $derived(
     mapToolsStore.page === "camera"
       ? mouse.current
         ? "Or hold the right mouse button and drag"
         : "Or use two fingers on the map"
-      : undefined,
+      : mapToolsStore.page === "hotlines"
+        ? "These numbers work even when you’re offline"
+        : undefined,
   );
   /** Tools sit where the next class does, unless a place is open there. */
   const onLeft = $derived(
-    ["tools", "camera", "walking", "measure"].includes(mapToolsStore.page) &&
+    ["tools", "camera", "walking", "measure", "hotlines", "missing"].includes(mapToolsStore.page) &&
       !sidePanelStore.active,
   );
 
@@ -165,7 +171,14 @@
     <Card>
       <!-- These two change their title as they go. -->
       {#if page !== "walking" && page !== "measure" && (page !== "more" || phone.current)}
-        <PanelHeader title={titles[page]} {detail} onclose={close} />
+        <PanelHeader
+          title={titles[page]}
+          {detail}
+          onback={page === "hotlines"
+            ? () => mapToolsStore.show("more")
+            : undefined}
+          onclose={close}
+        />
       {/if}
       {#if page === "layers"}
         <LayersPage {tilted} />
@@ -175,6 +188,28 @@
         <ToolsPage />
       {:else if page === "camera"}
         <CameraPage {tilted} />
+      {:else if page === "hotlines"}
+        <HotlineList />
+      {:else if page === "missing"}
+        <p>
+          The link may be old or mistyped, or the place was removed from the
+          map.
+        </p>
+        <div class="pair">
+          <Button
+            onclick={() => {
+              mapToolsStore.close();
+              document.querySelector<HTMLElement>("#search")?.focus();
+            }}
+          >
+            {#snippet icon()}<DesignIcon name="search" />{/snippet}
+            Search for it
+          </Button>
+          <Button kind="secondary" onclick={() => openMapFilter("explore")}>
+            {#snippet icon()}<DesignIcon name="explore" />{/snippet}
+            Explore
+          </Button>
+        </div>
       {:else if page === "walking"}
         <WalkingPage onclose={close} />
       {:else if page === "measure"}
@@ -222,6 +257,12 @@
     color: var(--theme-text-muted);
     font-size: 0.875rem;
     line-height: 1.4;
+  }
+
+  .pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
   }
 
   .left {

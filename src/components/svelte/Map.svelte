@@ -84,7 +84,6 @@
   import {
     resolveRouteGeometry,
     type JeepneyRoute,
-    type JeepneyStop,
     type ResolvedRouteGeometry,
     type RouteGeometrySource,
     type StoredRouteGeometry,
@@ -123,8 +122,9 @@
     onThemeChange,
   } from "@lib/theme";
   import TripPin from "./map/TripPin.svelte";
+  import { droppedPinStore } from "@lib/dropped-pin.svelte";
   import MinutePin from "./map/MinutePin.svelte";
-  import { campusSpots, nearestSpots } from "@lib/nearby";
+  import { nameOfSpot } from "@lib/nearby";
   import { reachedPaths } from "@lib/travel-graph/reach";
   import {
     ENDPOINT_SNAP_TOLERANCE_METERS,
@@ -158,7 +158,6 @@
     completeMapMoveUndo,
     getMapEditShortcutAction,
     recordMapMove,
-    type MapMoveCoordinates,
     type VersionedMapMove,
   } from "@lib/map-move-history";
   import {
@@ -1159,6 +1158,7 @@
           ],
           {
             padding: visibleMapPadding(map),
+            maxZoom: 17,
             duration: 1200,
           },
         );
@@ -3037,10 +3037,23 @@
   });
 
   /** The place a tap lands on, when it is clearly one. */
-  function placeAt(lat: number, lng: number): string | undefined {
-    const spot = nearestSpots(campusSpots(data()), { lat, lon: lng }, 1)[0];
-    return spot && spot.meters < 40 ? spot.name : undefined;
-  }
+  const placeAt = (lat: number, lng: number) =>
+    nameOfSpot(data(), { lat, lng }, 40);
+
+  // A dropped pin comes into the strip of map its sheet leaves open.
+  $effect(() => {
+    const map = mapStore.mapInstance;
+    const at = droppedPinStore.at;
+    if (!map || !at) return;
+    const frame = requestAnimationFrame(() =>
+      map.easeTo({
+        center: [at.lng, at.lat],
+        padding: calculatePadding(untrack(() => md.current)),
+        duration: 500,
+      }),
+    );
+    return () => cancelAnimationFrame(frame);
+  });
 
   // #847: walking time. While it waits for a start, the next tap is it.
   $effect(() => {
@@ -4579,6 +4592,14 @@
               />
             </Marker>
           {/if}
+        {/if}
+        {#if droppedPinStore.at}
+          <Marker
+            lngLat={[droppedPinStore.at.lng, droppedPinStore.at.lat]}
+            anchor="bottom"
+          >
+            <TripPin last spot label="Dropped pin" />
+          </Marker>
         {/if}
         {#if travelTimeStore.origin && !travelTimeStore.choosing}
           {#if travelTimeStore.origin.label !== "Your location"}

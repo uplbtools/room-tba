@@ -78,7 +78,7 @@ describe("DormResult Kubo link", () => {
       ]),
     );
     mountAtWidth(320);
-    const { container } = renderDormResult(
+    renderDormResult(
       dorm({ facebookLink: "https://www.facebook.com/arablepremier" }),
     );
 
@@ -102,11 +102,11 @@ describe("DormResult Kubo link", () => {
     expect(actions).not.toBeNull();
     expectNoHorizontalOverflow(actions!);
 
-    const links = container.querySelector<HTMLElement>(
-      ".entity-dorm-details__links",
-    );
-    expect(links).not.toBeNull();
-    expectNoHorizontalOverflow(links!);
+    expect(
+      screen.getByRole("link", {
+        name: "Open the Arable Premier Residences Facebook page",
+      }),
+    ).toHaveAttribute("href", "https://www.facebook.com/arablepremier");
   });
 
   test("does not render a Kubo CTA for an unmapped dorm", () => {
@@ -160,7 +160,7 @@ describe("DormResult curfew information", () => {
   test("shows curfew guidance only for UP-managed dorms", () => {
     renderDormResult(dorm({ isUpManaged: true }));
     expect(
-      screen.getByRole("heading", { name: "Curfew & permits" }),
+      screen.getByRole("heading", { name: "Curfew and permits" }),
     ).toBeVisible();
     expect(screen.getByRole("link", { name: /full policy/i })).toHaveAttribute(
       "href",
@@ -171,7 +171,7 @@ describe("DormResult curfew information", () => {
   test("hides curfew guidance for private dorms", () => {
     renderDormResult(dorm({ isUpManaged: false }));
     expect(
-      screen.queryByRole("heading", { name: "Curfew & permits" }),
+      screen.queryByRole("heading", { name: "Curfew and permits" }),
     ).toBeNull();
   });
 });

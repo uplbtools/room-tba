@@ -18,7 +18,7 @@ async function mapCanvasPoint(page: Page, fx: number, fy: number) {
 /** Right-click with a mouse, a held finger on a touch screen. */
 async function dropPin(page: Page, isMobile: boolean) {
   const heading = page.getByRole("heading", { name: "Dropped pin" });
-  const menu = page.locator(".dropped-pin");
+  const menu = page.getByRole("region", { name: "Dropped pin" });
   const at = await mapCanvasPoint(page, 0.7, 0.42);
   // A press that lands while the first camera ease is still running can be
   // swallowed by the pan handler, so give it a few tries.
@@ -37,6 +37,10 @@ async function dropPin(page: Page, isMobile: boolean) {
       });
     } else {
       await page.mouse.click(at.x, at.y, { button: "right" });
+      await page
+        .getByRole("button", { name: "Drop a pin" })
+        .click({ timeout: 3000 })
+        .catch(() => {});
     }
     const opened = await heading
       .waitFor({ state: "visible", timeout: 3000 })
@@ -60,8 +64,10 @@ test.describe("directions and printable map from any point", () => {
     await waitForAppBoot(page);
 
     const menu = await dropPin(page, isMobile);
-    await expect(menu.getByText(/^1?\d\.\d{5}, 1\d{2}\.\d{5}$/)).toBeVisible();
-    const printLink = menu.getByRole("link", { name: "Printable jeep map" });
+    await expect(menu.getByText(/1?\d\.\d{5}, 1\d{2}\.\d{5}$/)).toBeVisible();
+    const printLink = menu.getByRole("link", {
+      name: "Open printable jeep map",
+    });
     const href = await printLink.getAttribute("href");
     expect(href).toMatch(
       /^\/api\/transit-map\?lat=-?\d+\.\d{5}&lon=-?\d+\.\d{5}$/,
@@ -70,12 +76,12 @@ test.describe("directions and printable map from any point", () => {
     expect(pdf.status()).toBe(200);
     expect(pdf.headers()["content-type"]).toBe("application/pdf");
 
-    await menu.getByRole("button", { name: "Directions from here" }).click();
+    await menu.getByRole("button", { name: "From here" }).click();
     await expect(menu).toBeHidden();
     const stops = page.getByRole("list", { name: "Directions stop sequence" });
     const start = stops.getByRole("searchbox", { name: "Starting point" });
     const end = stops.getByRole("searchbox", { name: "Destination" });
-    await expect(start).toHaveValue("Dropped pin");
+    await expect(start).toHaveValue(/^(Near .+|Dropped pin)$/);
     await expect(end).toHaveValue("");
     await expect(end).toHaveAttribute(
       "placeholder",
@@ -90,7 +96,7 @@ test.describe("directions and printable map from any point", () => {
       .first();
     await suggestion.click({ timeout: 30_000 });
     await expect(end).toHaveValue(E2E_FIXTURES.buildingName);
-    await expect(start).toHaveValue("Dropped pin");
+    await expect(start).toHaveValue(/^(Near .+|Dropped pin)$/);
     await expect(page.getByRole("heading", { name: "Where to?" })).toBeHidden();
 
     expect(pageErrors).toEqual([]);

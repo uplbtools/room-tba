@@ -1,4 +1,7 @@
 <script lang="ts">
+  import DesignIcon from "@ui/DesignIcon.svelte";
+  import Button from "@ui/ui/Button.svelte";
+  import Row from "@ui/ui/Row.svelte";
   import {
     adminAuthStore,
     additionProposalStore,
@@ -8,15 +11,12 @@
     toastStore,
   } from "@lib/store.svelte";
   import { getAppActions, getAppData } from "@lib/context";
-  import Mail from "@lucide/svelte/icons/mail";
   import Info from "@lucide/svelte/icons/info";
-  import Building2 from "@lucide/svelte/icons/building-2";
   import EntityActionScroll from "./EntityActionScroll.svelte";
   import EntityGoogleMapsLink from "./EntityGoogleMapsLink.svelte";
   import EntityPrintableMapLink from "./EntityPrintableMapLink.svelte";
   import EntityStreetAddress from "./EntityStreetAddress.svelte";
   import EntityDirectionsChip from "./EntityDirectionsChip.svelte";
-  import EntityExternalLink from "./EntityExternalLink.svelte";
   import EntityLastUpdated from "../EntityLastUpdated.svelte";
   import EntityShareButton from "./EntityShareButton.svelte";
   import PlaceSheetHeader from "./PlaceSheetHeader.svelte";
@@ -275,7 +275,7 @@
       <div class="entity-body entity-body--compact">
         {#if org.bio}
           <section class="org-about">
-            <h3 class="org-about__title">About the org</h3>
+            <h3 class="org-about__title">About</h3>
             <p class="entity-directions__text">{org.bio}</p>
           </section>
         {:else if org.description}
@@ -293,55 +293,74 @@
           lon={resolvedLon}
         />
 
-        {#if hostBuilding}
-          <div class="org-location-row">
-            <button
-              type="button"
-              class="entity-meta-chip building-badge"
-              onclick={openHostBuilding}
+        <ul>
+          {#if hostBuilding}
+            <Row
+              title={isStudentOrg ? "Tambayan" : "Where"}
+              detail={hostBuilding.buildingName}
             >
-              <Building2 size={14} aria-hidden="true" />
-              Located in {hostBuilding.buildingName}
-            </button>
-          </div>
-        {/if}
+              {#snippet icon()}<DesignIcon name="pin" size={22} />{/snippet}
+              {#snippet trailing()}
+                <Button
+                  kind="soft"
+                  size="small"
+                  aria-label={`Show ${hostBuilding.buildingName}`}
+                  onclick={openHostBuilding}
+                >
+                  Show
+                </Button>
+              {/snippet}
+            </Row>
+          {/if}
+          {#each [{ title: "Website", href: org.websiteLink }, { title: "Facebook", href: org.facebookLink }].filter((link) => link.href) as link (link.title)}
+            <Row title={link.title}>
+              {#snippet icon()}<DesignIcon name="external" size={22} />{/snippet}
+              {#snippet trailing()}
+                <Button
+                  kind="soft"
+                  size="small"
+                  href={link.href ?? ""}
+                  target="_blank"
+                  aria-label={`Open ${org.name} ${link.title}`}
+                >
+                  Open
+                </Button>
+              {/snippet}
+            </Row>
+          {:else}
+            <Row title="Facebook or website" detail="Not listed yet">
+              {#snippet icon()}<DesignIcon name="external" size={22} />{/snippet}
+              {#snippet trailing()}
+                <Button
+                  kind="soft"
+                  size="small"
+                  aria-label="Add a Facebook page or website"
+                  onclick={() => (editing = true)}
+                >
+                  Add
+                </Button>
+              {/snippet}
+            </Row>
+          {/each}
+          {#if org.email}
+            <Row title={org.email} detail="Email">
+              {#snippet icon()}<DesignIcon name="share" size={22} />{/snippet}
+              {#snippet trailing()}
+                <Button
+                  kind="soft"
+                  size="small"
+                  href={`mailto:${org.email}`}
+                  aria-label={`Email ${org.email}`}
+                >
+                  Write
+                </Button>
+              {/snippet}
+            </Row>
+          {/if}
+        </ul>
 
         {#if resolvedLat != null && resolvedLon != null}
           <EntityStreetAddress lat={resolvedLat} lon={resolvedLon} />
-        {/if}
-
-        {#if org.websiteLink || org.facebookLink}
-          <div class="entity-dorm-details__links">
-            {#if org.websiteLink}
-              <EntityExternalLink
-                href={org.websiteLink}
-                label="Website"
-                ariaLabel={`Open ${org.name} website (opens in new tab)`}
-              />
-            {/if}
-            {#if org.facebookLink}
-              <EntityExternalLink
-                href={org.facebookLink}
-                label="Facebook"
-                ariaLabel={`Open ${org.name} Facebook page (opens in new tab)`}
-              />
-            {/if}
-          </div>
-        {/if}
-
-        {#if org.email}
-          <div class="entity-detail-row">
-            <Mail size={14} aria-hidden="true" />
-            <div class="entity-detail-row__content">
-              <span class="entity-detail-row__label">Email</span>
-              <a
-                href="mailto:{org.email}"
-                class="entity-detail-row__value entity-detail-row__value--link"
-              >
-                {org.email}
-              </a>
-            </div>
-          </div>
         {/if}
 
         <EntityLastUpdated

@@ -1,4 +1,7 @@
 <script lang="ts">
+  import DesignIcon from "@ui/DesignIcon.svelte";
+  import Button from "@ui/ui/Button.svelte";
+  import Row from "@ui/ui/Row.svelte";
   import EntityActionScroll from "./EntityActionScroll.svelte";
   import {
     additionProposalStore,
@@ -27,7 +30,6 @@
   import EntitySaveButton from "./EntitySaveButton.svelte";
   import PlaceSheetHeader from "./PlaceSheetHeader.svelte";
   import { expandCampusAbbreviations } from "@lib/place-facts";
-  import EntityExternalLink from "./EntityExternalLink.svelte";
   import BuildingPhoto from "./BuildingPhoto.svelte";
   import EntityLastUpdated from "../EntityLastUpdated.svelte";
   import { getPlaceShareUrl } from "@lib/share-links";
@@ -232,20 +234,28 @@
           {expandCampusAbbreviations(place.description)}
         </p>
       {/if}
-      <ul class="place-facts">
+      <ul>
         {#if place.hours && place.hours.length > 60}
-          <li><strong>Hours:</strong> {place.hours}</li>
+          <Row title={place.hours} detail="Hours">
+            {#snippet icon()}<DesignIcon name="clock" size={22} />{/snippet}
+          </Row>
         {/if}
-        {#if place.websiteLink}
-          <li>
-            <EntityExternalLink href={place.websiteLink} label="Website" />
-          </li>
-        {/if}
-        {#if place.facebookLink}
-          <li>
-            <EntityExternalLink href={place.facebookLink} label="Facebook" />
-          </li>
-        {/if}
+        {#each [{ title: "Website", href: place.websiteLink }, { title: "Facebook", href: place.facebookLink }].filter((link) => link.href) as link (link.title)}
+          <Row title={link.title}>
+            {#snippet icon()}<DesignIcon name="external" size={22} />{/snippet}
+            {#snippet trailing()}
+              <Button
+                kind="soft"
+                size="small"
+                href={link.href ?? ""}
+                target="_blank"
+                aria-label={`Open ${place.name} ${link.title}`}
+              >
+                Open
+              </Button>
+            {/snippet}
+          </Row>
+        {/each}
       </ul>
       <EntityLastUpdated
         updatedAt={place.updatedAt}
@@ -325,17 +335,6 @@
 <style>
   @import "./entity-detail.css";
 
-  .place-facts {
-    list-style: none;
-    padding: 0;
-    margin: 0.5rem 0 0.75rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.375rem;
-    font-size: 0.875rem;
-    line-height: 1.5;
-    color: var(--theme-text, #27272a);
-  }
   .place-form {
     display: flex;
     flex-direction: column;

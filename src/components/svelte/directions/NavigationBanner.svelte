@@ -3,9 +3,10 @@
    * Navigation's top instruction banner (#966): the current step in large
    * type ("Walk to UP University Health Service stop", "Board the Forestry
    * jeep", "Get off at …") and what comes next. Takes the search bar's place
-   * while navigating. Re-centre and Overview float over the map under it.
+   * while navigating. Whole route and Back to me float over the sheet.
    */
   import { darkenForWhiteText } from "@lib/color-contrast";
+  import { portal } from "@lib/portal";
   import { findRoom } from "@lib/local/data/utils";
   import DesignIcon from "@ui/DesignIcon.svelte";
   import { directionsStore } from "@lib/store.svelte";
@@ -96,31 +97,47 @@
     </div>
     <div class="row">
       {#if then}<p class="pill">Then: {then}</p>{/if}
-      {#if !directionsStore.cameraFollowing}
-        <button
-          type="button"
-          class="pill"
-          onclick={() => directionsStore.recenter()}
-        >
-          <DesignIcon name="locate" size={18} />
-          Re-centre
-        </button>
-      {:else}
-        <button
-          type="button"
-          class="pill"
-          aria-label="Route overview"
-          onclick={overview}
-        >
-          <DesignIcon name="route" size={18} />
-          Overview
-        </button>
-      {/if}
     </div>
+  </div>
+  <!-- Over the sheet, by the map's own controls. -->
+  <div class="camera" use:portal={".app-layout"}>
+    <button type="button" class="pill" onclick={overview}>
+      <DesignIcon name="route" size={18} />
+      Whole route
+    </button>
+    {#if !directionsStore.cameraFollowing}
+      <button
+        type="button"
+        class="pill main"
+        onclick={() => directionsStore.recenter()}
+      >
+        <DesignIcon name="locate" size={18} />
+        Back to me
+      </button>
+    {/if}
   </div>
 {/if}
 
 <style>
+  .camera {
+    position: fixed;
+    bottom: 1.5rem;
+    left: 50%;
+    z-index: var(--z-map-tools, 15);
+    display: flex;
+    gap: 0.5rem;
+    translate: -50% 0;
+  }
+
+  @media (max-width: 47.99rem) {
+    .camera {
+      top: calc(var(--bottom-sheet-top, 60dvh) - 2.25rem);
+      bottom: auto;
+      left: 0.75rem;
+      translate: 0 -100%;
+    }
+  }
+
   .nav-banner {
     display: flex;
     flex-direction: column;
@@ -170,6 +187,11 @@
     color: var(--theme-text);
     font-size: 0.875rem;
     line-height: 1.4;
+  }
+
+  .pill.main {
+    background: var(--theme-accent-fill);
+    color: #fff;
   }
 
   button.pill {

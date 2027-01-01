@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/svelte";
+import { fireEvent, render, screen } from "@testing-library/svelte";
 import { describe, expect, test } from "vitest";
 import type { EventData } from "@lib/types";
 import EventsListHost from "@test/components/EventsListHost.svelte";
@@ -23,7 +23,7 @@ function event(
 }
 
 describe("EventsList", () => {
-  test("upcoming events come first; past ones follow, labelled Past", () => {
+  test("what is on now and next comes first; the past is a tap away", async () => {
     render(EventsListHost, {
       props: {
         events: [
@@ -33,24 +33,20 @@ describe("EventsList", () => {
         ],
       },
     });
-
-    const upcoming = screen.getByRole("region", { name: "Upcoming" });
-    const titles = within(upcoming)
-      .getAllByRole("button", { name: /^Open .+ details$/ })
-      .map((button) => button.getAttribute("aria-label"));
-    expect(titles).toEqual([
+    const titles = () =>
+      screen
+        .getAllByRole("button", { name: /^Open .+ details$/ })
+        .map((button) => button.getAttribute("aria-label"));
+    expect(titles()).toEqual([
       "Open Live Concert details",
       "Open Next Week Talk details",
     ]);
-
-    const past = screen.getByRole("region", { name: "Past events" });
-    expect(within(past).getByText("Old Fair")).toBeInTheDocument();
-    expect(within(past).getByText("Past")).toBeInTheDocument();
-    // The list closes from the search bar's X, not a second close button.
-    expect(screen.queryByRole("button", { name: /close/i })).toBeNull();
+    expect(screen.getByText(/^Happening now/)).toBeVisible();
+    await fireEvent.click(screen.getByRole("button", { name: "Past" }));
+    expect(titles()).toEqual(["Open Old Fair details"]);
   });
 
-  test("says clearly when nothing is upcoming, and still lists the past", () => {
+  test("says clearly when nothing is upcoming, and still offers the past", () => {
     render(EventsListHost, {
       props: {
         events: [event(1, "Old Fair", "past", "2026-08-01T10:00:00Z")],
@@ -58,11 +54,7 @@ describe("EventsList", () => {
     });
     expect(
       screen.getByText("No upcoming campus events right now. Check back soon."),
-    ).toBeInTheDocument();
-    expect(
-      within(screen.getByRole("region", { name: "Past events" })).getByText(
-        "Old Fair",
-      ),
-    ).toBeInTheDocument();
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Past" })).toBeVisible();
   });
 });

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { droppedPinStore } from "@lib/dropped-pin.svelte";
   import { onMount } from "svelte";
   import "@lib/maplibre-worker";
   import type { InitialSearchState } from "@lib/app-data";
@@ -104,9 +105,9 @@
     mobile.current &&
       !landscape.current &&
       !directionsStore.active &&
-      queryStore.ownsSheetHeader &&
-      queryStore.category !== "browse" &&
-      queryStore.category !== "class",
+      (droppedPinStore.at !== null ||
+        (queryStore.ownsSheetHeader &&
+          !["browse", "class", "events"].includes(queryStore.category ?? ""))),
   );
   /** A jeepney route or stop: Back climbs out one page at a time. */
   const jeepPageOpen = $derived(
@@ -596,6 +597,7 @@
           class:mobile-map-controls--place={placeSheetOpen || toolsOpen || jeepPageOpen}
           class:mobile-map-controls--trip={directionsStore.navigating ||
             directionsStore.pickingOnMap ||
+            queryStore.category === "events" ||
             (queryStore.category === "browse" &&
               (sidePanelStore.summary ||
                 (queryStore.queryValue === "jeepney" && !jeepPageOpen)))}
