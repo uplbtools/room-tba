@@ -27,7 +27,7 @@ describe("AdminLoginModal", () => {
     );
   });
 
-  test('the "Sign up" toggle reveals the contributor signup form', async () => {
+  test('"Create account" reveals the contributor signup form', async () => {
     render(AdminLoginModal);
     // Sign-in mode: no confirm-password field yet.
     expect(screen.queryByLabelText("Confirm password")).toBeNull();
@@ -44,7 +44,9 @@ describe("AdminLoginModal", () => {
     ).toBeVisible();
 
     // And back again.
-    await fireEvent.click(screen.getByRole("button", { name: /^Sign in$/i }));
+    await fireEvent.click(
+      screen.getByRole("button", { name: "I have an account" }),
+    );
     expect(screen.queryByLabelText("Confirm password")).toBeNull();
   });
 
@@ -83,7 +85,7 @@ describe("AdminLoginModal", () => {
     );
     const username = screen.getByLabelText("Username");
     expect(username).toHaveAttribute("pattern");
-    expect(screen.getByText(/3 to 32 characters/)).toBeVisible();
+    expect(screen.getByText(/3 to 32 lowercase letters/)).toBeVisible();
     await fireEvent.input(username, { target: { value: "-bad name" } });
     expect(username).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByText(/Username must be/)).toBeVisible();
