@@ -320,7 +320,7 @@
     text-transform: uppercase;
   }
 
-  @media (max-width: 48rem) {
+  @media (max-width: 47.99rem) {
     .event-map-pin::before {
       inset: -0.55rem;
     }

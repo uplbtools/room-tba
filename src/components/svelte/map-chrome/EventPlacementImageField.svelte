@@ -50,7 +50,7 @@
     pointer-events: auto;
   }
 
-  @media (max-width: 768px) {
+  @media (max-width: 47.99rem) {
     .event-placement-image {
       right: max(0.5rem, env(safe-area-inset-right, 0px));
       left: max(0.5rem, env(safe-area-inset-left, 0px));

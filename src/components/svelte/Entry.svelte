@@ -97,7 +97,9 @@
     openCalendar?: boolean;
   };
 
-  const mobile = new MediaQuery("max-width:48rem");
+  const mobile = new MediaQuery("max-width: 47.99rem");
+  /** Web: top bar. Tablets keep the phone's bottom nav beside a side card. */
+  const web = new MediaQuery("min-width: 64rem");
   const {
     initialSearch,
     suppressLandingModal: suppressLandingModalProp = false,
@@ -436,7 +438,7 @@
     const el = mapToolsStackEl;
     if (!el) return;
     return observeBlockHeight(el, "--map-tools-block-height", {
-      shouldSkip: () => window.matchMedia("(max-width: 48rem)").matches,
+      shouldSkip: () => window.matchMedia("(max-width: 47.99rem)").matches,
       skipValue: "0px",
     });
   });
@@ -552,7 +554,7 @@
     <AnnouncementBar />
   </div>
   <div class="ui-layer">
-    {#if !mobile.current}
+    {#if web.current}
       <DesktopTopBar />
     {/if}
     {#if ["map", "contributors", "settings"].includes(sidebarStore.panelOpen)}
@@ -567,7 +569,7 @@
           aria-hidden={sidePanelStore.mobileSheetSnap === "expanded"}
         >
           <MapToolsFlyout />
-          <MapControlsStack hideCompass />
+          <MapControlsStack />
         </div>
       {:else}
         <div class="desktop-map-controls" bind:this={mapToolsStackEl}>
@@ -621,7 +623,7 @@
     {:else if sidebarStore.panelOpen === "calendar"}
       <AcademicCalendarScreen />
     {/if}
-    {#if mobile.current}
+    {#if !web.current}
       <div class="mobile-bottom-nav-slot" bind:this={bottomChromeEl}>
         <MobileBottomNav />
       </div>
@@ -1019,7 +1021,7 @@
     max-width: 100%;
   }
 
-  @media (max-width: 48rem) {
+  @media (max-width: 47.99rem) {
     .map-panel-slot {
       --map-panel-slot-bottom: calc(
         var(--mobile-bottom-nav-height, 4.5rem) + 0.5rem
@@ -1109,24 +1111,28 @@
   }
 
   .app-layout.redesign-desktop {
-    /* Fluid desktop chrome — Figma 1512 is the ceiling, not a fixed layout. */
-    --desktop-top-bar-height: 4rem;
-    --map-search-width: clamp(18rem, 28vw, 26rem);
-    --map-search-pill-height: 2.5rem;
-    --map-chip-height: 2.25rem;
-    --map-search-chrome-width: clamp(18rem, 26vw, 22.5rem);
-    --map-filter-gap: 0.375rem;
-    /* Figma: locate/2D square; compass larger circle; zoom width=square, height≈2.2× */
-    --map-ctrl-size: 2.75rem;
-    --map-ctrl-compass: 3.25rem;
-    --map-ctrl-zoom-h: 4.875rem;
+    /* Tablet first: a 340px column beside the map, 20px from the edge. */
+    --desktop-top-bar-height: 0px;
+    --map-edge: 1.25rem;
+    --map-search-width: 21.25rem;
+    --map-search-chrome-width: var(--map-search-width);
+    --map-chip-height: 2.75rem;
     /* Side panel matches search / chip floating cards. */
     --map-chrome-surface: var(--theme-surface, #fff);
     --map-chrome-panel-bg: var(--theme-surface, #fff);
     --map-chrome-border: var(--theme-border, #e8e4e5);
     --map-chrome-panel-accent-border: transparent;
     --map-chrome-panel-shadow: var(--shadow-results, 0 2px 6px rgb(36 37 46 / 0.2));
-    --map-chrome-radius: 1.5rem;
+    --map-chrome-radius: var(--radius-2xl);
+  }
+
+  /* Web: top bar, and a 400px column 24px from the edge. */
+  @media (min-width: 64rem) {
+    .app-layout.redesign-desktop {
+      --desktop-top-bar-height: 4.5rem;
+      --map-edge: 1.5rem;
+      --map-search-width: 25rem;
+    }
   }
 
   /* Compact panel chrome: Close + action chips like filter chips. */
@@ -1209,21 +1215,25 @@
   }
 
   .app-layout.redesign-desktop .inner-layer {
-    padding-top: 0.75rem;
+    padding: var(--map-edge);
   }
 
   .desktop-map-controls {
     /* fixed: ui-layer is flex-column; absolute was resolving to static top. */
     position: fixed;
     top: auto;
-    right: 0.75rem;
-    bottom: calc(2.5rem + env(safe-area-inset-bottom, 0px));
+    right: var(--map-edge);
+    /* Web clears the credits line; tablets clear the bottom nav. */
+    bottom: calc(
+      var(--mobile-bottom-nav-height, 0px) + 1.25rem +
+        env(safe-area-inset-bottom, 0px)
+    );
     left: auto;
     z-index: var(--z-map-tools, 15);
     display: flex;
     flex-direction: column;
     align-items: flex-end;
-    gap: 0.375rem;
+    gap: 0.5rem;
     width: auto;
     height: auto;
     pointer-events: none;
@@ -1231,6 +1241,12 @@
 
   .desktop-map-controls > :global(*) {
     pointer-events: auto;
+  }
+
+  @media (min-width: 64rem) {
+    .desktop-map-controls {
+      bottom: calc(2.375rem + env(safe-area-inset-bottom, 0px));
+    }
   }
 
   /* Landscape phones wide enough for the desktop layout (844x390): the
@@ -1262,8 +1278,8 @@
   .mobile-map-controls {
     position: fixed;
     top: auto;
-    right: 1rem;
-    bottom: calc(var(--mobile-bottom-nav-height, 4.5rem) + 1rem);
+    right: 0.75rem;
+    bottom: calc(var(--mobile-bottom-nav-height, 4.5rem) + 0.75rem);
     left: auto;
     z-index: var(--z-map-tools, 15);
     display: flex;
@@ -1281,14 +1297,20 @@
     pointer-events: auto;
   }
 
-  /* The map tools button heads the phone controls column: same white circle,
-     shadow and maroon icon as the buttons under it, instead of its own
-     bordered, heavier-shadowed style. */
-  .mobile-map-controls :global(.map-chrome-fab-trigger:not([aria-expanded="true"])) {
+  /* The map tools button heads the controls column, so it shares its look
+     instead of its own bordered, heavier-shadowed style. */
+  .desktop-map-controls :global(.map-chrome-fab-trigger),
+  .mobile-map-controls :global(.map-chrome-fab-trigger) {
     border: none;
-    background-color: var(--theme-surface, #fff);
-    color: var(--theme-accent-text, #8d1437);
-    box-shadow: var(--shadow-search, 0 1px 3.5px rgb(58 58 71 / 0.2));
+    background: var(--theme-surface);
+    color: var(--theme-text);
+    box-shadow: var(--shadow-control);
+  }
+
+  .desktop-map-controls :global(.map-chrome-fab-trigger[aria-expanded="true"]),
+  .mobile-map-controls :global(.map-chrome-fab-trigger[aria-expanded="true"]) {
+    background: var(--theme-accent-fill);
+    color: #fff;
   }
 
   /* Sheet at peek: the locate button (and the compass, when the map is
@@ -1349,10 +1371,7 @@
       gap: 0.5rem;
     }
 
-    .mobile-map-controls :global(.map-controls-stack--mobile) {
-      --map-ctrl-size: 2.5rem;
-      --map-ctrl-compass: 2.5rem;
-      --map-ctrl-zoom-h: 5rem;
+    .mobile-map-controls :global(.map-controls-stack) {
       flex-flow: column wrap-reverse;
       justify-content: flex-end;
       align-content: flex-start;
@@ -1387,7 +1406,7 @@
     pointer-events: auto;
   }
 
-  @media (max-width: 48rem) {
+  @media (max-width: 47.99rem) {
     .app-layout {
       --mobile-bottom-nav-height: 4.5rem;
       /* 44px touch target. The token is only set on .redesign-desktop, so
@@ -1399,14 +1418,19 @@
       --map-chip-height: 2.75rem;
     }
 
-    .app-layout:has(:global(aside .next-class), :global(.first-run-tips)) .map-attrib-corner {
-      bottom: calc(var(--mobile-bottom-nav-height, 4rem) + var(--overview-height, 0px));
-    }
     .map-attrib-corner {
       left: 0.5rem;
       right: auto;
-      bottom: var(--mobile-bottom-nav-height, 4.5rem);
+      bottom: calc(var(--mobile-bottom-nav-height, 4.5rem) + 0.25rem);
       max-width: calc(100vw - 4.5rem);
+    }
+    .app-layout:has(:global(.map-card > *)) .map-attrib-corner {
+      bottom: calc(
+        var(--mobile-bottom-nav-height, 4.5rem) + var(--overview-height, 0px) +
+          1rem
+      );
+      /* The controls sit above this line, so it can use the full width. */
+      max-width: calc(100vw - 1rem);
     }
 
     /* Keep Planner / Finals / Today clear of fixed bottom nav. */
@@ -1468,7 +1492,7 @@
     pointer-events: none;
   }
 
-  /* #716: desktop-only — was @media (min-width: 48.0625rem), now gated by
+  /* #716: desktop-only — was @media (min-width: 48rem), now gated by
      .desktop class on <html> (set by middleware + inline script) */
   :global(.desktop) .desktop-camera-controls {
     display: flex;
@@ -1512,7 +1536,7 @@
     }
   }
 
-  @media (max-width: 48rem) {
+  @media (max-width: 47.99rem) {
     .app-layout {
       --map-ui-padding: 0.375rem;
       --map-search-inline-pad: 0.625rem;
@@ -1637,12 +1661,53 @@
     }
   }
 
-  .app-layout:has(:global(.search-input-focused)) :is(:global(aside[aria-label="Campus overview"]), :global(.first-run-tips)) { display:none; }
-  .app-layout:has(:global(.first-run-tips)) :global(.map-search-chrome__mobile-chips) { display:none; }
-  @media (max-width:48rem) and (min-height:600px) {
-    .app-layout:has(:global(aside .next-class), :global(.first-run-tips)) .mobile-map-controls {
-      bottom:calc(var(--mobile-bottom-nav-height,4rem) + var(--overview-height,0px) + 2rem);
+  /* The card on the idle map: next class, or the first-visit tips. Phones
+     float it above the bottom nav; wider screens put it in the left column. */
+  .app-layout > :global(.map-card) {
+    position: fixed;
+    right: 0.75rem;
+    bottom: calc(var(--mobile-bottom-nav-height, 4.5rem) + 0.75rem);
+    left: 0.75rem;
+    /* Above the map, under the search layer. */
+    z-index: 2;
+  }
+
+  .app-layout.redesign-desktop > :global(.map-card) {
+    top: calc(
+      var(--staging-banner-height, 0px) + var(--desktop-top-bar-height) +
+        var(--map-edge) + var(--search-block-height) +
+        min(0.75rem, var(--search-block-height))
+    );
+    right: auto;
+    bottom: auto;
+    left: var(--map-edge);
+    width: var(--map-search-width);
+  }
+
+  .app-layout:has(:global(.search-input-focused)) > :global(.map-card) {
+    display: none;
+  }
+
+  .app-layout:has(:global(.first-run-tips))
+    :global(.map-search-chrome__mobile-chips) {
+    display: none;
+  }
+
+  /* Tablets keep the credits at the bottom left, clear of the controls. */
+  @media (min-width: 48rem) and (max-width: 63.99rem) {
+    .map-attrib-corner {
+      right: auto;
+      bottom: calc(var(--mobile-bottom-nav-height, 4.5rem) + 0.25rem);
+      left: 1rem;
     }
   }
 
+  @media (max-width: 47.99rem) and (min-height: 600px) {
+    .app-layout:has(:global(.map-card > *)) .mobile-map-controls {
+      bottom: calc(
+        var(--mobile-bottom-nav-height, 4.5rem) + var(--overview-height, 0px) +
+          2.75rem
+      );
+    }
+  }
 </style>

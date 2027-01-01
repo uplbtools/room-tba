@@ -1,5 +1,10 @@
 import { describe, expect, it } from "bun:test";
-import { buildAgenda, formatTimeRange, leaveByNote } from "./today-agenda";
+import {
+  buildAgenda,
+  findNextClass,
+  formatTimeRange,
+  leaveByNote,
+} from "./today-agenda";
 import type { PlannedSection } from "./planner/types";
 
 const section = (overrides: Partial<PlannedSection> = {}): PlannedSection => ({
@@ -140,5 +145,30 @@ describe("leaveByNote", () => {
     expect(leaveByNote(777, 780, 480, "PS C-203")).toBe(
       "8 min walk from PS C-203, so you'll be about 5 min late",
     );
+  });
+});
+
+describe("findNextClass", () => {
+  const sections = [
+    section(),
+    section({ courseCode: "MATH 27", schedule: ["M 03:00PM-04:00PM"] }),
+  ];
+  const term = (startsOn: string, endsOn: string) =>
+    ({ startsOn, endsOn }) as unknown as Parameters<typeof findNextClass>[1];
+
+  it("skips classes that already started today", () => {
+    expect(
+      findNextClass(sections, undefined, MONDAY_NOON_MANILA)?.courseCode,
+    ).toBe("MATH 27");
+  });
+
+  it("finds nothing outside the term", () => {
+    expect(
+      findNextClass(
+        sections,
+        term("2026-08-10", "2026-12-01"),
+        MONDAY_NOON_MANILA,
+      ),
+    ).toBeUndefined();
   });
 });

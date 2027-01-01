@@ -373,7 +373,7 @@
   }
 
   /* Desktop: the fields sit over the left panel, not across the map. */
-  @media (min-width: 48.0625rem) {
+  @media (min-width: 48rem) {
     .directions-route-chips {
       width: var(--map-search-chrome-width, min(31rem, calc(100vw - 15rem)));
     }

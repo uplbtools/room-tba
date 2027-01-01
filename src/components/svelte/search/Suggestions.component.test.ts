@@ -89,7 +89,7 @@ describe("Suggestions", () => {
       }),
     ).toBeVisible();
     expect(
-      screen.getByRole("button", { name: "Class Buildings" }),
+      screen.getByRole("button", { name: "Class buildings" }),
     ).toBeVisible();
 
     await fireEvent.click(screen.getByRole("button", { name: "Clear" }));

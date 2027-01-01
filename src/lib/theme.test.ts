@@ -78,6 +78,21 @@ describe("dark tokens meet WCAG AA", () => {
   });
 });
 
+test("pin glyphs stay readable on their pins in both themes", () => {
+  for (const tokens of [L, T]) {
+    for (const [pin, glyph] of [
+      ["pin-class", "on-pin-class"],
+      ["pin-dorm", "on-pin"],
+      ["pin-place", "on-pin"],
+      ["pin-event", "on-pin"],
+    ] as const) {
+      expect(
+        contrastRatio(tokens[pin] ?? "", tokens[glyph] ?? ""),
+      ).toBeGreaterThanOrEqual(4.5);
+    }
+  }
+});
+
 test("light text tokens meet WCAG AA on white", () => {
   for (const [name, value] of Object.entries(L)) {
     if (
@@ -88,6 +103,12 @@ test("light text tokens meet WCAG AA on white", () => {
         "surface-2",
         "surface-3",
         "accent-soft",
+        "soft",
+        "line",
+        "action-soft-hover",
+        "on-pin",
+        "on-pin-class",
+        "pin-ring",
       ].includes(name)
     )
       continue;

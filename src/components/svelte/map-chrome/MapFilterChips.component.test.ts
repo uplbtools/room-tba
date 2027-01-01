@@ -17,12 +17,12 @@ describe("MapFilterChips", () => {
       .getAllByRole("button")
       .map((button) => button.textContent?.trim());
     expect(names.slice(0, 3)).toEqual([
-      "Class Buildings",
+      "Class buildings",
       "Dorms",
       "Food & stores",
     ]);
-    expect(names).toContain("Events");
-    expect(names).toContain("Landmarks");
+    expect(names).not.toContain("Events");
+    expect(names).not.toContain("Landmarks");
     expect(names.at(-1)).toBe("More");
 
     expect(screen.queryByRole("button", { name: "Divisions" })).toBeNull();
@@ -64,7 +64,8 @@ describe("MapFilterChips", () => {
     mountAtWidth(390);
     queryStore.updateQuery({ category: null, type: "query", value: "" });
     render(MapFilterChips);
-    await fireEvent.click(screen.getByRole("button", { name: "Events" }));
+    await fireEvent.click(screen.getByRole("button", { name: "More" }));
+    await fireEvent.click(screen.getByRole("menuitem", { name: "Events" }));
     expect(queryStore.category).toBe("events");
     expect(queryStore.inputValue).toBe("Events");
     queryStore.clearQuery();

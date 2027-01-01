@@ -182,7 +182,7 @@
     opacity: 1;
   }
 
-  @media (max-width: 48rem) {
+  @media (max-width: 47.99rem) {
     .toast {
       width: calc(100% - 2rem);
     }

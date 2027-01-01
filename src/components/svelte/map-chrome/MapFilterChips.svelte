@@ -4,7 +4,7 @@
     scrollEdges,
     wheelToHorizontal,
   } from "@lib/h-scroll";
-  import ChevronDown from "@lucide/svelte/icons/chevron-down";
+  import DesignIcon from "@ui/DesignIcon.svelte";
   import ChevronLeft from "@lucide/svelte/icons/chevron-left";
   import ChevronRight from "@lucide/svelte/icons/chevron-right";
   import BookText from "@lucide/svelte/icons/book-text";
@@ -27,8 +27,7 @@
 
 
   /** Top-row chips from the map chrome design. The row is full (AGENTS.md:
-   * past ~5 chips it clips), so Colleges, Student orgs, Classes and Emergency
-   * live in the More menu. Emergency opens the hotlines, not a list. */
+   * past ~5 chips it clips), so everything else lives in the More menu. Emergency opens the hotlines, not a list. */
   type ChipId = CampusBrowseTab | "events" | "classes" | "emergency";
 
   type Chip =
@@ -39,29 +38,30 @@
   // row: where class is, where people live, where to eat or shop, how to get
   // there. A phone shows the first three or four without scrolling.
   const chips: Chip[] = [
-    { id: "buildings", label: "Class Buildings", iconUrl: "/ui/building.svg" },
+    { id: "buildings", label: "Class buildings", iconUrl: "/ui/building.svg" },
     { id: "dorms", label: "Dorms", iconUrl: "/ui/dorm.svg" },
     { id: "services", label: "Food & stores", iconUrl: "/ui/store.svg" },
     ...(campusTransit.enabled
       ? [
           {
             id: "jeepney" as const,
-            label: campusTransit.label,
+            // "Jeep & bus routes" names the list; the filter is shorter.
+            label: campusTransit.label.replace(/ routes$/i, ""),
             iconUrl: "/ui/jeepney.svg",
           },
         ]
       : []),
-    { id: "events", label: "Events", iconUrl: "/ui/event.svg" },
-    { id: "landmarks", label: "Landmarks", iconUrl: "/ui/landmark.svg" },
   ];
 
   /** Useful, but rarely the first thing anyone looks for. */
   const moreChips: Chip[] = [
-    { id: "colleges", label: "Colleges", LucideIcon: University },
+    { id: "events", label: "Events", iconUrl: "/ui/event.svg" },
+    { id: "landmarks", label: "Landmarks", iconUrl: "/ui/landmark.svg" },
+    { id: "offices", label: "Units and offices", iconUrl: "/ui/office.svg" },
     { id: "organizations", label: "Student orgs", LucideIcon: Users },
+    { id: "colleges", label: "Colleges", LucideIcon: University },
     { id: "classes", label: "Classes", LucideIcon: BookText },
     { id: "divisions", label: "Divisions", LucideIcon: GraduationCap },
-    { id: "offices", label: "Units and offices", iconUrl: "/ui/office.svg" },
     { id: "emergency", label: "Emergency", LucideIcon: Phone },
   ];
 
@@ -293,9 +293,12 @@
     >
       {#if activeMore}
         {@render chipIcon(activeMore)}
+      {:else}
+        <span class="map-filter-chips__icon" aria-hidden="true">
+          <DesignIcon name="more" size={18} />
+        </span>
       {/if}
       <span>{activeMore?.label ?? "More"}</span>
-      <ChevronDown size={14} aria-hidden="true" />
     </button>
   </div>
 
@@ -381,10 +384,9 @@
     pointer-events: auto;
     display: flex;
     align-items: center;
-    gap: var(--map-filter-gap, 0.375rem);
+    gap: 0.5rem;
     min-width: 0;
     max-width: 100%;
-    height: var(--map-search-pill-height, 2.25rem);
   }
 
   .map-filter-chips__scroll {
@@ -393,7 +395,7 @@
     display: flex;
     flex: 1 1 auto;
     align-items: center;
-    gap: var(--map-filter-gap, 0.375rem);
+    gap: 0.5rem;
     min-width: 0;
     overflow-x: auto;
     overscroll-behavior-x: contain;
@@ -404,8 +406,8 @@
     scroll-padding-inline: 1.5rem;
     /* overflow-x clips the other axis too: pad (and pull back) so the chip
        shadows are not shaved off at the top, bottom and ends. */
-    padding: 0.25rem;
-    margin: -0.25rem;
+    padding: 0.75rem;
+    margin: -0.75rem;
   }
 
   .map-filter-chips__chip {
@@ -441,30 +443,47 @@
     --fade-end: 1.5rem;
   }
 
-  .map-filter-chips__chip {
+  .map-filter-chips__chip,
+  .map-filter-chips__more {
     display: inline-flex;
     flex-shrink: 0;
     align-items: center;
+    justify-content: center;
     gap: 0.375rem;
-    height: var(--map-chip-height, 1.875rem);
-    margin: 0;
-    padding: 0 0.625rem;
-    border: none;
-    border-radius: 0.5rem;
-    background: var(--theme-surface, #fff);
-    color: var(--theme-text, #332529);
-    font: inherit;
-    font-size: 0.75rem;
-    line-height: 1;
-    white-space: nowrap;
-    box-shadow: var(--shadow-search, 0 1px 3.5px rgb(58 58 71 / 0.2));
+    height: 2.75rem;
+    border-radius: var(--radius-full);
+    background: var(--theme-surface);
+    color: var(--theme-text);
+    box-shadow: var(--shadow-control);
     cursor: pointer;
   }
 
-  .map-filter-chips__chip--active {
-    box-shadow:
-      var(--shadow-search, 0 1px 3.5px rgb(58 58 71 / 0.2)),
-      0 0 0 1px var(--theme-accent-text, #8d1437);
+  .map-filter-chips__chip {
+    padding: 0 0.875rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+
+  .map-filter-chips__more {
+    width: 2.75rem;
+  }
+
+  .map-filter-chips__chip:hover,
+  .map-filter-chips__more:hover {
+    background: var(--theme-soft);
+  }
+
+  .map-filter-chips__chip--active,
+  .map-filter-chips__chip--active:hover {
+    background: var(--theme-accent-fill);
+    color: #fff;
+  }
+
+  .map-filter-chips__chip:focus-visible,
+  .map-filter-chips__more:focus-visible {
+    outline: 3px solid var(--theme-focus);
   }
 
   .map-filter-chips__icon {
@@ -472,36 +491,33 @@
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
-    width: 1rem;
-    height: 1rem;
+    width: 1.125rem;
+    height: 1.125rem;
+    color: var(--theme-accent-text);
+  }
+
+  /* A mouse needs the arrows; touch swipes the row off the edge. */
+  @media (hover: none) {
+    .map-filter-chips__more {
+      display: none;
+    }
+
+    .map-filter-chips__scroll {
+      mask-image: none;
+    }
+  }
+
+  .map-filter-chips__chip--active .map-filter-chips__icon {
+    color: inherit;
   }
 
   .map-filter-chips__icon :global(svg) {
-    width: 1rem;
-    height: 1rem;
+    width: 100%;
+    height: 100%;
   }
 
-  .map-filter-chips__more {
-    display: inline-flex;
-    flex-shrink: 0;
-    align-items: center;
-    justify-content: center;
-    width: var(--map-chip-height, 1.875rem);
-    height: var(--map-chip-height, 1.875rem);
-    margin: 0;
-    padding: 0;
-    border: none;
-    border-radius: 999px;
-    background: var(--theme-surface, #fff);
-    color: var(--theme-text-muted, #8a8284);
-    box-shadow: var(--shadow-search, 0 1px 3.5px rgb(58 58 71 / 0.2));
-    cursor: pointer;
+  .map-filter-chips__icon.custom-icon {
+    background: currentColor;
+    mask: var(--icon) center / contain no-repeat;
   }
-
-  .map-filter-chips__chip, .map-filter-chips__more { border-radius:0.75rem; font-size:0.875rem; min-height:2.25rem; padding-inline:0.875rem; }
-  @media(max-width:48rem) {
-    .map-filter-chips { --map-chip-height:2.75rem; }
-  }
-
-  .map-filter-chips__icon.custom-icon { width:1.25rem; height:1.25rem; background:currentColor; mask:var(--icon) center/contain no-repeat; }
 </style>

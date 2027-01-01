@@ -46,7 +46,7 @@
     color: var(--theme-amber-text, hsl(24 45% 28%));
   }
 
-  @media (max-width: 48rem) {
+  @media (max-width: 47.99rem) {
     .staging-banner {
       text-align: left;
     }

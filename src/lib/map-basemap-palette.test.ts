@@ -1,14 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import type maplibregl from "maplibre-gl";
 import {
-  BASEMAP_DARK_GENERIC,
+  BASEMAP_GENERIC,
   BASEMAP_DARK_LAYER_PAINT,
   BASEMAP_LAYER_PAINT,
   uplbNight,
 } from "@constants/map-basemap-palette";
 import {
   applyBasemapPalette,
-  genericDarkPaint,
+  genericPaint,
   syncBasemapPalette,
 } from "./map-basemap-palette";
 
@@ -52,13 +52,19 @@ const STYLE_PAINT = {
 };
 
 describe("applyBasemapPalette", () => {
-  test("light applies the light table only", () => {
+  test("light applies the light table and the shared rules, never app overlays", () => {
     const { map, state } = fakeMap(LAYERS, STYLE_PAINT);
     applyBasemapPalette(map, "light");
     expect(state["background"]?.["background-color"]).toBe(
       BASEMAP_LAYER_PAINT["background"]?.["background-color"],
     );
-    expect(state["road_label"]?.["text-color"]).toBe("#333");
+    expect(state["road_label"]?.["text-color"]).toBe(
+      BASEMAP_GENERIC.light.symbolText,
+    );
+    expect(state["bridge_street"]?.["line-color"]).toBe(
+      BASEMAP_GENERIC.light.road,
+    );
+    expect(state["campus-labels"]?.["text-color"]).toBe("#7b1113");
   });
 
   test("dark recolors the basemap but never app overlays", () => {
@@ -68,10 +74,10 @@ describe("applyBasemapPalette", () => {
       uplbNight["background"],
     );
     expect(state["road_label"]?.["text-color"]).toBe(
-      BASEMAP_DARK_GENERIC.symbolText,
+      BASEMAP_GENERIC.dark.symbolText,
     );
     expect(state["bridge_street"]?.["line-color"]).toBe(
-      BASEMAP_DARK_GENERIC.road,
+      BASEMAP_GENERIC.dark.road,
     );
     expect(state["campus-labels"]?.["text-color"]).toBe("#7b1113");
   });
@@ -94,18 +100,23 @@ describe("dark basemap tables", () => {
     );
   });
 
-  test("generic dark paint picks by layer type and id", () => {
-    expect(genericDarkPaint({ id: "road_minor_casing", type: "line" })).toEqual(
-      {
-        "line-color": BASEMAP_DARK_GENERIC.casing,
-      },
-    );
-    expect(genericDarkPaint({ id: "boundary_3", type: "line" })).toBeNull();
-    expect(genericDarkPaint({ id: "road_shield", type: "symbol" })).toBeNull();
+  test("generic paint picks by layer type and id", () => {
     expect(
-      genericDarkPaint({ id: "landuse_residential", type: "fill" }),
+      genericPaint({ id: "road_minor_casing", type: "line" }, "dark"),
     ).toEqual({
-      "fill-color": BASEMAP_DARK_GENERIC.fill,
+      "line-color": BASEMAP_GENERIC.dark.casing,
+    });
+    expect(genericPaint({ id: "waterway", type: "line" }, "light")).toEqual({
+      "line-color": BASEMAP_GENERIC.light.waterway,
+    });
+    expect(genericPaint({ id: "boundary_3", type: "line" }, "dark")).toBeNull();
+    expect(
+      genericPaint({ id: "road_shield", type: "symbol" }, "dark"),
+    ).toBeNull();
+    expect(
+      genericPaint({ id: "landuse_residential", type: "fill" }, "dark"),
+    ).toEqual({
+      "fill-color": BASEMAP_GENERIC.dark.fill,
     });
   });
 });
@@ -196,7 +207,7 @@ describe("syncBasemapPalette", () => {
     ]);
     live.emit("styledata");
     expect(live.state["bridge_street"]?.["line-color"]).toBe(
-      BASEMAP_DARK_GENERIC.road,
+      BASEMAP_GENERIC.dark.road,
     );
   });
 

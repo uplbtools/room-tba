@@ -4,7 +4,7 @@
  * detection. Mobile users never download or evaluate these rules.
  *
  * Rules here were extracted from shared CSS files where they lived inside
- * @media (min-width: 48.0625rem) blocks. The 48.0625rem (769px) breakpoint
+ * @media (min-width: 48rem) blocks. The 48rem (768px) breakpoint
  * is the desktop/mobile split point.
  *
  * Note: Svelte-scoped desktop rules (Entry.svelte, MapToolsFlyout.svelte,

@@ -20,9 +20,17 @@ Implementation: `getMapChromeVisibility()` in `src/lib/map-chrome.ts`.
 
 ## Browse overview
 
-The map opens with first-visit tips until dismissed. Returning visitors with a scheduled class later today see the next class and a directions action when the room has coordinates. Desktop also shows up to three recent places. The overview steps aside during search, editing, directions and entity details. The mobile controls and map credits use the measured overview height.
+The map opens flat and north-up. First-time visitors see the welcome card until they dismiss it; returning visitors with a class later today see the next class card, with Directions when the room has coordinates and Route for the whole day. Walking minutes appear only when the location is already known. The card steps aside during search, editing, directions and entity details. Map controls and credits use its measured height (`--overview-height`).
 
-The primary tabs are Map, Today and Planner. You holds Final exams and Add something to the map on phones. Desktop also exposes Add in the search field.
+Map, Today and Planner are the primary tabs; You holds the theme, Final exams and Add something to the map.
+
+| Screen | Width | Search | Card and side panel | Navigation |
+| ------ | ----- | ------ | ------------------- | ---------- |
+| Phone  | up to 767px | 48px pill, 16px from the edges; filters below | 12px above the bottom nav | bottom nav, 72px |
+| Tablet | 768 to 1023px | 340px pill, 20px from the edge; filters beside it | 340px column under the search | bottom nav, 72px |
+| Web    | 1024px and up | 400px field in the top bar | 400px column, 24px from the edge | top bar, 72px |
+
+Filters: Class buildings, Dorms, Food & stores, Jeep & bus, More. Everything else, Events and Landmarks included, is in More.
 
 ## Browse and map-tools exclusivity
 
@@ -59,7 +67,7 @@ Portaled popovers use `use:portal` so they are not trapped in the bottom-chrome 
 ## Layout zones (Entry.svelte)
 
 - **Top band:** search column (editor icon button when signed in), term selector, and event banner. Map-filter chips open Buildings, Dorms, Divisions, Units & offices, Landmarks, Services & establishments, Events, and Jeepney routes. The App Menu opens Colleges, Student organizations, and Classes. Each directory opens its own `CampusBrowseList.svelte` view in the side drawer and an entry then opens the regular entity detail view; they are not centered modals. The search suggestions dropdown is for recent searches and typed results only. **Keyboard shortcuts** are opened from the App Menu or the `?` key. Editor tools open in a modal.
-- **Map face:** map canvas, desktop unified camera column (`camera-controls-card`: vertical 2D/3D + rotate/tilt/north). Satellite remains in Map tools → View and Settings → View.
+- **Map face:** map canvas, `MapControlsStack`: 44px circles for Layers, My location and zoom (zoom only with a mouse). The compass appears only while the map is turned.
 - **Bottom band:** unified bottom chrome tray (`.bottom-chrome` in `Entry.svelte`); attribution leading, status center, compact Map tools + Legend chips plus location/propose actions trailing; one shared surface. The Map tools chip opens `MapToolsFlyout` (`mapToolsStore`) with the travel tools; while Travel time is active its minutes legend stacks above the tray as the bottom band's first child.
 - **Ephemeral:** toast and modals
 

@@ -277,7 +277,7 @@
     border-radius: 0.5rem;
   }
 
-  @media (max-width: 48rem) {
+  @media (max-width: 47.99rem) {
     .suggestion {
       gap: 0.75rem;
       padding: 0.875rem 0.25rem;
@@ -345,7 +345,7 @@
     cursor: default;
   }
 
-  @media (max-width: 48rem) {
+  @media (max-width: 47.99rem) {
     .suggestion-add-stop {
       min-height: 2.75rem;
       padding: 0.375rem 0.625rem;
@@ -397,7 +397,7 @@
     color: var(--theme-text-muted, #8b8b96);
   }
 
-  @media (max-width: 48rem) {
+  @media (max-width: 47.99rem) {
     .text {
       font-size: 0.9375rem;
     }

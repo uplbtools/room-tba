@@ -29,7 +29,7 @@
     min-height: 0;
   }
 
-  @media screen and (max-width: 48rem) {
+  @media screen and (max-width: 47.99rem) {
     .side-panel-wrapper {
       gap: 0;
       margin-inline: var(--map-ui-padding, 0.375rem);

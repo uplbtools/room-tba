@@ -764,7 +764,7 @@
   /* The planner stacks this panel above the week grid below 48rem. Let its
      results take their natural height so the grid cannot paint over a course
      header and capture its tap. The planner body owns vertical scrolling. */
-  @media (max-width: 48rem) {
+  @media (max-width: 47.99rem) {
     .course-search {
       min-height: auto;
     }

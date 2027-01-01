@@ -4,7 +4,7 @@
 
 import { sectionBlocks } from "./planner/conflicts.js";
 import type { PlannedSection } from "./planner/types.js";
-import { toManilaDateKey } from "./term-calendar.js";
+import { isDateWithinTerm, toManilaDateKey } from "./term-calendar.js";
 
 export type AgendaEntry = {
   courseCode: string;
@@ -155,4 +155,22 @@ export function buildAgenda(
       entries: dayIndex === null ? [] : (byDayIndex.get(dayIndex) ?? []),
     };
   });
+}
+
+/** Minutes since midnight in Manila. */
+export function manilaMinutes(now: Date): number {
+  return ((now.getUTCHours() + 8) % 24) * 60 + now.getUTCMinutes();
+}
+
+/** Today's next class that has not started, or undefined outside the term. */
+export function findNextClass(
+  sections: PlannedSection[],
+  term: Parameters<typeof isDateWithinTerm>[0] | null | undefined,
+  now: Date,
+): AgendaEntry | undefined {
+  if (term && !isDateWithinTerm(term, now)) return;
+  const minutes = manilaMinutes(now);
+  return buildAgenda(sections, { now, days: 1 })[0]?.entries.find(
+    (entry) => entry.startMin >= minutes,
+  );
 }

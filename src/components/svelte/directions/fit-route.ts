@@ -18,7 +18,7 @@ function measurePadding(
   destOnRight: boolean,
 ) {
   const mapRect = map.getContainer().getBoundingClientRect();
-  const mobile = window.matchMedia("(max-width: 48rem)").matches;
+  const mobile = window.matchMedia("(max-width: 47.99rem)").matches;
 
   const topEl =
     document.querySelector(".nav-banner") ??

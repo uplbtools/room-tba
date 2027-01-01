@@ -87,7 +87,7 @@
   }
 
   /* Desktop: same width as the left panel, like the From/To fields. */
-  @media (min-width: 48.0625rem) {
+  @media (min-width: 48rem) {
     .nav-banner {
       width: var(--map-search-chrome-width, min(31rem, calc(100vw - 15rem)));
     }
@@ -150,7 +150,7 @@
   }
 
   /* Desktop: the drawer sits under the banner, so float beside it instead. */
-  @media (min-width: 48.0625rem) {
+  @media (min-width: 48rem) {
     .nav-banner__tools {
       top: 0;
       right: auto;

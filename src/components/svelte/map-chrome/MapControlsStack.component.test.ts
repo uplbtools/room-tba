@@ -17,9 +17,7 @@ describe("MapControlsStack driven by a controller (3D building viewer)", () => {
   test("offers compass, recenter, exit-to-2D and zoom; no location or satellite", () => {
     render(MapControlsStack, { props: { controller: controller() } });
 
-    expect(
-      screen.getByRole("button", { name: "Reset map north" }),
-    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Face north" })).toBeTruthy();
     expect(
       screen.getByRole("button", { name: "Recenter building" }),
     ).toBeTruthy();
@@ -37,9 +35,7 @@ describe("MapControlsStack driven by a controller (3D building viewer)", () => {
 
     await fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
     await fireEvent.click(screen.getByRole("button", { name: "Zoom out" }));
-    await fireEvent.click(
-      screen.getByRole("button", { name: "Reset map north" }),
-    );
+    await fireEvent.click(screen.getByRole("button", { name: "Face north" }));
     await fireEvent.click(
       screen.getByRole("button", { name: "Recenter building" }),
     );
@@ -95,7 +91,7 @@ describe("MapControlsStack locate button", () => {
     const request = vi
       .spyOn(locationStore, "requestLocation")
       .mockImplementation(() => {});
-    render(MapControlsStack, { props: { hideCompass: true } });
+    render(MapControlsStack);
 
     await fireEvent.click(screen.getByRole("button", { name: "My location" }));
     expect(request).toHaveBeenCalledOnce();
@@ -107,7 +103,7 @@ describe("MapControlsStack locate button", () => {
     mapStore.mapInstance = map.instance as never;
     locationStore.coords = [121.24, 14.16];
     locationStore.deviceHeading = 90;
-    render(MapControlsStack, { props: { hideCompass: true } });
+    render(MapControlsStack);
 
     const button = screen.getByRole("button", { name: "My location" });
     expect(button.getAttribute("aria-pressed")).toBe("false");
@@ -137,7 +133,7 @@ describe("MapControlsStack locate button", () => {
     mapStore.mapInstance = map.instance as never;
     locationStore.coords = [121.24, 14.16];
     locationStore.followMode = "follow";
-    render(MapControlsStack, { props: { hideCompass: true } });
+    render(MapControlsStack);
 
     // The app's own camera moves carry no originalEvent and keep following.
     map.handlers.get("dragstart")?.({});
@@ -153,7 +149,7 @@ describe("MapControlsStack locate button", () => {
       matches: query.includes("pointer: coarse"),
     })) as typeof window.matchMedia;
     try {
-      render(MapControlsStack, { props: { hideCompass: true } });
+      render(MapControlsStack);
       expect(screen.queryByRole("button", { name: "Zoom in" })).toBeNull();
     } finally {
       window.matchMedia = original;

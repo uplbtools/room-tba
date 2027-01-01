@@ -505,7 +505,7 @@
     contain: layout style;
   }
 
-  @media (max-width: 48rem) {
+  @media (max-width: 47.99rem) {
     .suggestions-container {
       gap: 0;
       padding: 0.125rem 0 0.5rem;
@@ -594,7 +594,7 @@
     color: var(--color-brand, var(--theme-accent-text, #8d1437));
   }
 
-  @media (min-width: 48.0625rem) {
+  @media (min-width: 48rem) {
     .suggestions-container {
       gap: 0;
       padding: 16px 20px;
@@ -639,6 +639,6 @@
 
   .suggestions-header { font-size:1rem; font-weight:600; text-transform:none; letter-spacing:normal; color:var(--theme-text); }
   .suggestions-group { margin-top:1.25rem; }
-  @media(max-width:48rem) { .suggestions-container { background:var(--theme-page); padding:1rem; } }
+  @media(max-width: 47.99rem) { .suggestions-container { background:var(--theme-page); padding:1rem; } }
 
 </style>

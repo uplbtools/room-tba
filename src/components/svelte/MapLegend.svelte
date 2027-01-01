@@ -594,7 +594,7 @@
     }
   }
 
-  @media (max-width: 48rem) {
+  @media (max-width: 47.99rem) {
     .legend-panel:not(.embedded) {
       max-height: 40dvh;
       overflow-y: auto;

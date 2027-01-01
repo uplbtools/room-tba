@@ -490,7 +490,7 @@
     opacity: 0.75;
   }
 
-  @media (max-width: 48rem) {
+  @media (max-width: 47.99rem) {
     .sync-status--inline {
       flex: 1 1 auto;
       min-width: 0;
@@ -498,7 +498,7 @@
     }
   }
 
-  @media (min-width: 48.0625rem) and (max-width: 50rem) {
+  @media (min-width: 48rem) and (max-width: 50rem) {
     .sync-status--inline {
       width: 100%;
       margin-right: 0;

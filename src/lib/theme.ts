@@ -122,6 +122,22 @@ export const DARK_THEME_TOKENS = {
   "purple-text": "#d7b4f2",
   "purple-soft": "#33263d",
   "purple-border": "#634a78",
+  // Campus map redesign. Names and values match Dev Mode in Figma.
+  soft: "#2b2422",
+  line: "#473c39",
+  "line-strong": "#7c6d67",
+  "action-hover": "#9c2a26",
+  "action-pressed": "#791a18",
+  "action-soft-hover": "#611413",
+  focus: "#51a2ff",
+  "pin-class": "#ec7069",
+  "on-pin-class": "#2a0908",
+  "pin-dorm": "#66cc90",
+  "pin-place": "#d8d2d0",
+  "pin-event": "#c27aff",
+  "on-pin": "#1d1816",
+  "pin-ring": "#1d1816",
+  you: "#51a2ff",
 } as const;
 
 export type ThemeToken = keyof typeof DARK_THEME_TOKENS;
@@ -143,6 +159,21 @@ export const LIGHT_THEME_TOKENS: Partial<Record<ThemeToken, string>> = {
   "amber-text": "#8a5d0f",
   "green-text": "#1a7440",
   "blue-text": "#2962a3",
+  soft: "#f3f1f1",
+  line: "#e8e4e3",
+  "line-strong": "#7c6d67",
+  "action-hover": "#9c2a26",
+  "action-pressed": "#4b1210",
+  "action-soft-hover": "#ffe3e1",
+  focus: "#155dfc",
+  "pin-class": "#791a18",
+  "on-pin-class": "#ffffff",
+  "pin-dorm": "#1a7440",
+  "pin-place": "#5b4f4b",
+  "pin-event": "#63149d",
+  "on-pin": "#ffffff",
+  "pin-ring": "#ffffff",
+  you: "#155dfc",
 };
 
 const tokenDecls = (tokens: Partial<Record<ThemeToken, string>>) =>

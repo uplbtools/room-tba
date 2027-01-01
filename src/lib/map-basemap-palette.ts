@@ -1,6 +1,6 @@
 import type maplibregl from "maplibre-gl";
 import {
-  BASEMAP_DARK_GENERIC,
+  BASEMAP_GENERIC,
   BASEMAP_DARK_LAYER_PAINT,
   BASEMAP_LAYER_PAINT,
   BASEMAP_RECESS_LAYER_IDS,
@@ -62,33 +62,34 @@ function applyTable(
 }
 
 /**
- * Dark paint for a basemap layer the dark table does not name, chosen from
- * its type and id. Returns null for layers that should keep their paint.
+ * Paint for a basemap layer the theme's table does not name, chosen from its
+ * type and id. Returns null for layers that should keep their paint.
  */
-export function genericDarkPaint(layer: {
-  id: string;
-  type: string;
-}): Record<string, string> | null {
+export function genericPaint(
+  layer: { id: string; type: string },
+  theme: ResolvedTheme,
+): Record<string, string> | null {
   const { id, type } = layer;
+  const colors = BASEMAP_GENERIC[theme];
   // Shields draw dark text on a white badge; recoloring the text would erase it.
   if (type === "symbol" && !/shield/.test(id)) {
     return {
-      "text-color": BASEMAP_DARK_GENERIC.symbolText,
-      "text-halo-color": BASEMAP_DARK_GENERIC.symbolHalo,
+      "text-color": colors.symbolText,
+      "text-halo-color": colors.symbolHalo,
     };
+  }
+  if (type === "line" && /waterway/.test(id)) {
+    return { "line-color": colors.waterway };
   }
   if (
     type === "line" &&
+    !/rail/.test(id) &&
     /road|bridge|tunnel|street|highway|path|link/.test(id)
   ) {
-    return {
-      "line-color": /casing/.test(id)
-        ? BASEMAP_DARK_GENERIC.casing
-        : BASEMAP_DARK_GENERIC.road,
-    };
+    return { "line-color": /casing/.test(id) ? colors.casing : colors.road };
   }
   if (type === "fill" && /landuse|landcover|aeroway|residential/.test(id)) {
-    return { "fill-color": BASEMAP_DARK_GENERIC.fill };
+    return { "fill-color": colors.fill };
   }
   return null;
 }
@@ -108,6 +109,22 @@ function basemapLayers(map: maplibregl.Map): { id: string; type: string }[] {
       typeof layer.source === "string" &&
       vectorSources.has(layer.source),
   );
+}
+
+/** Paint every basemap layer that `table` leaves out. */
+function applyGeneric(
+  map: maplibregl.Map,
+  table: BasemapPaint,
+  theme: ResolvedTheme,
+): void {
+  for (const layer of basemapLayers(map)) {
+    if (table[layer.id]) continue;
+    const paint = genericPaint(layer, theme);
+    if (!paint) continue;
+    for (const [property, value] of Object.entries(paint)) {
+      setPaint(map, layer.id, property, value, theme === "dark");
+    }
+  }
 }
 
 /**
@@ -130,17 +147,11 @@ export function applyBasemapPalette(
     }
     lightOriginals.delete(map);
   }
+  applyGeneric(map, BASEMAP_LAYER_PAINT, "light");
   applyTable(map, BASEMAP_LAYER_PAINT, false);
 
   if (theme === "dark") {
-    for (const layer of basemapLayers(map)) {
-      if (BASEMAP_DARK_LAYER_PAINT[layer.id]) continue;
-      const paint = genericDarkPaint(layer);
-      if (!paint) continue;
-      for (const [property, value] of Object.entries(paint)) {
-        setPaint(map, layer.id, property, value, true);
-      }
-    }
+    applyGeneric(map, BASEMAP_DARK_LAYER_PAINT, "dark");
     applyTable(map, BASEMAP_DARK_LAYER_PAINT, true);
   }
 

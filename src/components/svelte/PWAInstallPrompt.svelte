@@ -158,7 +158,7 @@
     background: var(--theme-accent-soft, hsl(5, 20%, 96%));
   }
 
-  @media (max-width: 48rem) {
+  @media (max-width: 47.99rem) {
     .pwa-install-prompt {
       max-width: none;
       flex: 1 1 auto;

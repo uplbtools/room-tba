@@ -11,7 +11,7 @@
   // One Layers button, Google Maps style: map type on top, then the map
   // details, pins and tools as Material settings rows. It replaced separate
   // 3D, satellite and wrench buttons on the right edge.
-  import Layers from "@lucide/svelte/icons/layers";
+  import DesignIcon from "@ui/DesignIcon.svelte";
   import { onMount } from "svelte";
   import {
     jeepneyStore,
@@ -163,7 +163,7 @@
     ariaLabel="Layers"
     onclick={() => mapToolsStore.toggle()}
   >
-    <Layers size={18} aria-hidden="true" />
+    <DesignIcon name="layers" size={22} />
   </MapChromeFabTrigger>
 
   <!-- Portaled to the layout root: the trigger lives in the mobile controls
@@ -504,7 +504,7 @@
     overflow: visible;
   }
 
-  /* #716: was @media (min-width: 48.0625rem), now gated by .desktop class */
+  /* #716: was @media (min-width: 48rem), now gated by .desktop class */
   :global(.desktop) .map-tools-flyout {
     z-index: 1;
   }

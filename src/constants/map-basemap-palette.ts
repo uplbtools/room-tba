@@ -8,7 +8,6 @@
  * readable on both the green lawn and warm building fills.
  *
  * Building fill/extrusion colors scale with OpenMapTiles `render_height` (m)
- * when MAP_BASEMAP_BUILDING_SIZE_COLORS is true — see BUILDING_SIZE_COLOR_EXPRESSION.
  *
  * Swap MAP_BASEMAP_PALETTE with a preset below to try alternates.
  */
@@ -138,7 +137,7 @@ export const campusGreige = {
   roadMotorwayCasing: "rgba(158, 148, 132, 0.85)",
 } as const;
 
-/** Active preset — uplbRefreshing: green campus, fresh campus stone buildings.
+/** Prior active preset — uplbRefreshing: green campus, fresh campus stone buildings.
  *  background #EEF4EC; grass #7CB87A @ 0.38; park #8FBF8A; wood forest rgba(62,96,58,0.48)
  *  water #6BA3B8; building #E8E4DC; extrusion #D8D4CC; outline #B8B4AC; roads #C5C5C0
  *  Jun 2026 (#285): POI layers hidden at runtime; softer labels + lower extrusion so native pins read first.
@@ -179,7 +178,48 @@ export const uplbRefreshing = {
   roadMotorwayCasing: "rgba(160, 160, 154, 0.72)",
 } as const;
 
-export const MAP_BASEMAP_PALETTE = uplbRefreshing;
+/**
+ * Active preset — campusRedesign: the map colors in Figma ("map/*" in the
+ * Theme variables). Flat ground, two greens, pale stone buildings and white
+ * roads, so the maroon and green pins are the strongest thing on the map.
+ */
+export const campusRedesign: BasemapPalette = {
+  background: "#f4f6f2",
+  grassFill: "#d5e8d0",
+  grassOpacity: 1,
+  parkFill: "#d5e8d0",
+  parkOutline: "#d5e8d0",
+  parkOutlineLine: "#d5e8d0",
+  woodFill: "#bcd8b7",
+  woodOpacity: 1,
+  waterFill: "#b4d8e6",
+  waterOutline: "#b4d8e6",
+  waterwayLine: "#b4d8e6",
+  schoolFill: "#f4f6f2",
+  pitchFill: "#c3e0b8",
+  landuseTrack: "#c3e0b8",
+  buildingFill: "#e6e1da",
+  buildingOutline: "#c4bdb4",
+  buildingExtrusion: "#e6e1da",
+  buildingExtrusionOpacity: 1,
+  labelText: "#5b4f4b",
+  labelHaloColor: "#ffffff",
+  labelHaloWidth: 1.5,
+  roadMinor: "#ffffff",
+  roadService: "#ffffff",
+  roadPathPedestrian: "#ffffff",
+  roadSecondaryTertiary: "#ffffff",
+  roadMinorCasing: "#f4f6f2",
+  roadSecondaryTertiaryCasing: "#f4f6f2",
+  roadTrunkPrimary: "#ffffff",
+  roadMotorway: "#ffffff",
+  roadLink: "#ffffff",
+  roadMotorwayLink: "#ffffff",
+  roadTrunkPrimaryCasing: "#f4f6f2",
+  roadMotorwayCasing: "#f4f6f2",
+};
+
+export const MAP_BASEMAP_PALETTE: BasemapPalette = campusRedesign;
 
 export type BasemapPalette = {
   [K in keyof typeof uplbRefreshing]: (typeof uplbRefreshing)[K] extends number
@@ -189,62 +229,47 @@ export type BasemapPalette = {
 
 /**
  * Dark-mode preset (Jakob audit macro 13) — uplbNight: the same campus
- * hierarchy as uplbRefreshing at night. Ground sits darker than the dark
+ * hierarchy as campusRedesign at night. Ground sits darker than the dark
  * chrome surface (#211d1c) so sheets and chips lift off the map; lawns stay
  * a muted green, buildings warm stone a step above the ground, roads lighter
  * than both so the street grid still reads. Labels flip to light text on a
  * dark halo. Maroon pins keep their white ring, so they stay legible.
  */
 export const uplbNight: BasemapPalette = {
-  background: "rgb(25, 24, 23)",
-  grassFill: "rgba(70, 110, 72, 1)",
-  grassOpacity: 0.32,
-  parkFill: "#25352a",
-  parkOutline: "rgba(60, 90, 64, 0.5)",
-  parkOutlineLine: "#2f4434",
-  woodFill: "rgba(38, 66, 42, 0.62)",
-  woodOpacity: 0.5,
-  waterFill: "rgba(30, 58, 70, 1)",
-  waterOutline: "rgba(44, 85, 102, 0.6)",
-  waterwayLine: "#2c5566",
-  schoolFill: "rgb(29, 28, 27)",
-  pitchFill: "rgba(44, 72, 48, 0.9)",
-  landuseTrack: "#2a3329",
-  buildingFill: "#34302d",
-  buildingOutline: "#4d4844",
-  buildingExtrusion: "#3d3835",
-  buildingExtrusionOpacity: 0.72,
+  background: "#191817",
+  grassFill: "#273427",
+  grassOpacity: 1,
+  parkFill: "#273427",
+  parkOutline: "#273427",
+  parkOutlineLine: "#273427",
+  woodFill: "#202d21",
+  woodOpacity: 1,
+  waterFill: "#1e3a46",
+  waterOutline: "#1e3a46",
+  waterwayLine: "#1e3a46",
+  schoolFill: "#191817",
+  pitchFill: "#2c4830",
+  landuseTrack: "#2c4830",
+  buildingFill: "#3a3532",
+  buildingOutline: "#55504b",
+  buildingExtrusion: "#3a3532",
+  buildingExtrusionOpacity: 1,
   labelText: "#cfc8c1",
   labelHaloColor: "rgba(18, 17, 16, 0.9)",
-  labelHaloWidth: 1.2,
-  roadMinor: "#3d3936",
-  roadService: "#3d3936",
-  roadPathPedestrian: "rgba(86, 81, 77, 0.8)",
-  roadSecondaryTertiary: "rgba(74, 69, 65, 1)",
-  roadMinorCasing: "rgba(18, 17, 16, 0.8)",
-  roadSecondaryTertiaryCasing: "rgba(18, 17, 16, 0.75)",
-  roadTrunkPrimary: "rgba(84, 78, 73, 1)",
-  roadMotorway: "rgba(94, 87, 81, 1)",
-  roadLink: "rgba(84, 78, 73, 1)",
-  roadMotorwayLink: "rgba(94, 87, 81, 1)",
-  roadTrunkPrimaryCasing: "rgba(16, 15, 14, 0.85)",
-  roadMotorwayCasing: "rgba(16, 15, 14, 0.85)",
+  labelHaloWidth: 1.5,
+  roadMinor: "#4d4844",
+  roadService: "#4d4844",
+  roadPathPedestrian: "#4d4844",
+  roadSecondaryTertiary: "#4d4844",
+  roadMinorCasing: "#191817",
+  roadSecondaryTertiaryCasing: "#191817",
+  roadTrunkPrimary: "#4d4844",
+  roadMotorway: "#4d4844",
+  roadLink: "#4d4844",
+  roadMotorwayLink: "#4d4844",
+  roadTrunkPrimaryCasing: "#191817",
+  roadMotorwayCasing: "#191817",
 };
-
-/** Dark building ramp: small footprints near the ground, tall blocks lighter. */
-const DARK_BUILDING_SIZE_COLORS: ExpressionSpecification = [
-  "interpolate",
-  ["linear"],
-  ["coalesce", ["get", "render_height"], 5],
-  3,
-  "#2e2b28",
-  8,
-  uplbNight.buildingFill,
-  18,
-  uplbNight.buildingExtrusion,
-  45,
-  "#4f4945",
-];
 
 /** Generic OSM POI labels hidden on campus — native Room TBA layers stay primary (#285). */
 export const BASEMAP_RECESS_LAYER_IDS = [
@@ -254,43 +279,6 @@ export const BASEMAP_RECESS_LAYER_IDS = [
   "poi_transit",
 ] as const;
 
-/** Toggle size-driven building colors (render_height → campus stone ramp). */
-export const MAP_BASEMAP_BUILDING_SIZE_COLORS = true;
-
-/**
- * Data-driven building color by OpenMapTiles `render_height` (meters).
- * OMT derives this from OSM height, building:levels × 3.66, or defaults to 5 m.
- * At z13 generalized blocks omit render_height — coalesce falls back to 5 (light cream).
- * Probed UPLB z14 tiles (Jun 2026): ~90 footprints, heights 1–85 m, ~10% at default 5 m.
- * Smaller footprints read lighter cream; taller blocks read grey-limestone on green lawn.
- */
-export function buildingSizeColorExpression(
-  palette: Pick<
-    BasemapPalette,
-    "buildingFill" | "buildingExtrusion"
-  > = MAP_BASEMAP_PALETTE,
-): ExpressionSpecification {
-  return [
-    "interpolate",
-    ["linear"],
-    ["coalesce", ["get", "render_height"], 5],
-    3,
-    "#ede9e1",
-    5,
-    "#e8e4dc",
-    8,
-    palette.buildingFill,
-    12,
-    "#e2ded6",
-    18,
-    palette.buildingExtrusion,
-    28,
-    "#c8c4bc",
-    45,
-    "#a8a49c",
-  ];
-}
-
 type BasemapPaintValue = string | number | boolean | ExpressionSpecification;
 
 export type BasemapPaint = Record<string, Record<string, BasemapPaintValue>>;
@@ -298,16 +286,6 @@ export type BasemapPaint = Record<string, Record<string, BasemapPaintValue>>;
 /** Layer paint overrides keyed by MapLibre layer id, for one palette. */
 export function basemapLayerPaint(
   p: BasemapPalette,
-  buildingColor:
-    | ExpressionSpecification
-    | string = MAP_BASEMAP_BUILDING_SIZE_COLORS
-    ? buildingSizeColorExpression(p)
-    : p.buildingFill,
-  extrusionColor:
-    | ExpressionSpecification
-    | string = MAP_BASEMAP_BUILDING_SIZE_COLORS
-    ? buildingSizeColorExpression(p)
-    : p.buildingExtrusion,
   placeText = "#888888",
 ): BasemapPaint {
   return {
@@ -352,11 +330,11 @@ export function basemapLayerPaint(
       "fill-color": p.landuseTrack,
     },
     building: {
-      "fill-color": buildingColor,
+      "fill-color": p.buildingFill,
       "fill-outline-color": p.buildingOutline,
     },
     "building-3d": {
-      "fill-extrusion-color": extrusionColor,
+      "fill-extrusion-color": p.buildingExtrusion,
       "fill-extrusion-opacity": p.buildingExtrusionOpacity,
       "fill-extrusion-vertical-gradient": true,
     },
@@ -446,22 +424,23 @@ export function basemapLayerPaint(
 export const BASEMAP_LAYER_PAINT = basemapLayerPaint(MAP_BASEMAP_PALETTE);
 
 /** Dark basemap paint (Settings → Appearance → Dark, or system dark). */
-export const BASEMAP_DARK_LAYER_PAINT = basemapLayerPaint(
-  uplbNight,
-  DARK_BUILDING_SIZE_COLORS,
-  DARK_BUILDING_SIZE_COLORS,
-  "#9a928b",
-);
+export const BASEMAP_DARK_LAYER_PAINT = basemapLayerPaint(uplbNight, "#9a928b");
 
 /**
- * Dark fallbacks for basemap layers the tables above don't name (road labels,
- * bridges, residential landuse, MapTiler's own layer ids), keyed by layer
- * type. Matched by id so one rule covers OpenFreeMap and MapTiler styles.
+ * Colors for basemap layers the tables above don't name (road labels, bridges,
+ * residential landuse, MapTiler's and OpenFreeMap's own layer ids), keyed by
+ * layer type. Matched by id so one rule covers every style we can fall back to.
  */
-export const BASEMAP_DARK_GENERIC = {
-  symbolText: uplbNight.labelText,
-  symbolHalo: uplbNight.labelHaloColor,
-  casing: uplbNight.roadMinorCasing,
-  road: uplbNight.roadSecondaryTertiary,
-  fill: "rgb(31, 30, 29)",
+const genericPaint = (p: BasemapPalette) => ({
+  symbolText: p.labelText,
+  symbolHalo: p.labelHaloColor,
+  casing: p.roadMinorCasing,
+  road: p.roadSecondaryTertiary,
+  waterway: p.waterwayLine,
+  fill: p.schoolFill,
+});
+
+export const BASEMAP_GENERIC = {
+  light: genericPaint(MAP_BASEMAP_PALETTE),
+  dark: genericPaint(uplbNight),
 } as const;

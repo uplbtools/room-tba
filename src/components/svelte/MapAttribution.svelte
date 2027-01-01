@@ -43,7 +43,7 @@
     <span>© Room TBA</span>
     <span aria-hidden="true">|</span>
     <a href={OSM_COPYRIGHT_URL} target="_blank" rel="noopener noreferrer">
-      <span class="desktop-credit">Map data </span>© OpenStreetMap<span class="desktop-credit"> contributors</span>
+      <span class="desktop-credit">Map data&nbsp;</span>© OpenStreetMap<span class="desktop-credit">&nbsp;contributors</span>
     </a>
     {#if servedByMaptiler}
       <span aria-hidden="true">/</span>
@@ -156,7 +156,6 @@
     padding: 0.2rem 0.4rem;
     border: none;
     border-radius: 0;
-    background: rgb(255 255 255 / 0.4);
     box-shadow: none;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
@@ -173,9 +172,12 @@
     margin: 0;
     color: var(--theme-text, #111);
     font-family: Figtree, system-ui, sans-serif;
-    font-size: 0.625rem;
-    font-weight: 400;
-    line-height: 1.2;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.3;
+    text-shadow:
+      0 0 3px var(--theme-surface),
+      0 0 5px var(--theme-surface);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -268,7 +270,7 @@
     height: 1.25rem;
   }
 
-  @media (max-width:48rem) {
+  @media (max-width: 47.99rem) {
     .map-attribution {
       padding:0;
       gap:0;
@@ -278,9 +280,6 @@
       flex-wrap:wrap;
       white-space:normal;
       gap:0.125rem;
-      font-weight:600;
-      color:var(--theme-text);
-      text-shadow:0 0 3px var(--theme-surface), 0 0 5px var(--theme-surface);
     }
     .map-attribution__credits > span:first-child,
     .map-attribution__credits > span:nth-child(2),
@@ -293,6 +292,8 @@
       min-width:2.75rem;
       min-height:2.75rem;
     }
+    /* Its 44px target overlaps the line's end, so the credits fit one row. */
+    .map-attribution__toggle { margin-left:-0.75rem; }
     .attrib-body { left:0; right:auto; }
   }
 </style>

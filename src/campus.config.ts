@@ -53,10 +53,10 @@ export const campusMap: {
   ],
   /** Default camera: center [lng, lat], zoom, pitch (0 = top-down, 60 = tilted 3D), bearing. */
   defaultCamera: {
-    center: [121.24125948460573, 14.16323736946326],
-    zoom: 15.81,
-    pitch: 60,
-    bearing: -154.48,
+    center: [121.2412, 14.1643],
+    zoom: 16.2,
+    pitch: 0,
+    bearing: 0,
   },
 };
 

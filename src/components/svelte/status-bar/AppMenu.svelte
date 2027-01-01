@@ -323,15 +323,13 @@
     onclick={toggleOpen}
   >
     {#if adminAuthStore.username}
-      <Avatar name={displayName} size={variant === "avatar" ? 32 : 24} />
+      <Avatar name={displayName} size={24} />
     {:else}
       <span class="app-menu__trigger-icon" aria-hidden="true">
-        <DesignIcon name={open ? "you-filled" : "you-line"} />
+        <DesignIcon name="you-line" size={variant === "tab" ? 22 : 20} />
       </span>
     {/if}
-    {#if variant === "tab"}
-      <span class="app-menu__trigger-label">You</span>
-    {/if}
+    <span class="app-menu__trigger-label">You</span>
   </button>
 
   {#if open}
@@ -622,38 +620,37 @@
     display: inline-flex;
   }
 
-  /* Desktop top bar: a round avatar button, like an account switcher. */
+  /* Desktop top bar: the last link in the row. */
   .app-menu--avatar .app-menu__trigger {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    width: 2.5rem;
-    height: 2.5rem;
-    margin: 0 0 0 0.25rem;
-    padding: 0;
-    border: none;
-    border-radius: 999px;
-    background: transparent;
-    color: var(--theme-text, hsl(5 20% 18%));
+    gap: 0.5rem;
+    height: 2.75rem;
+    padding-inline: 1rem;
+    border-radius: var(--radius-full);
+    color: var(--theme-text);
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.3;
   }
 
-  .app-menu--avatar .app-menu__trigger-icon {
-    align-items: center;
-    justify-content: center;
-    width: 2rem;
-    height: 2rem;
-    border-radius: 999px;
-    background: var(--theme-surface-3, hsl(5 20% 90%));
+  .app-menu--avatar .app-menu__trigger:hover {
+    background: var(--theme-soft);
   }
 
-  .app-menu--avatar .app-menu__trigger:hover,
   .app-menu--avatar .app-menu__trigger[aria-expanded="true"] {
-    background: var(--theme-accent-soft, #feeaea);
+    background: var(--theme-accent-soft);
+    color: var(--theme-accent-text);
   }
 
   .app-menu--avatar .app-menu__trigger:focus-visible {
-    outline: 2px solid var(--theme-accent-text, hsl(345 75% 31%));
-    outline-offset: 2px;
+    outline: 3px solid var(--theme-focus);
+  }
+
+  @media (max-width: 71.99rem) {
+    .app-menu--avatar .app-menu__trigger {
+      padding-inline: 0.625rem;
+    }
   }
 
   /* No physical keyboard on touch-only devices: the entry is noise there. */

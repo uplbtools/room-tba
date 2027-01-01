@@ -11,7 +11,7 @@
 
 <script lang="ts">
   import { untrack } from "svelte";
-  import Locate from "@lucide/svelte/icons/locate";
+  import DesignIcon from "@ui/DesignIcon.svelte";
   import LocateFixed from "@lucide/svelte/icons/locate-fixed";
   import Navigation2 from "@lucide/svelte/icons/navigation-2";
   import Focus from "@lucide/svelte/icons/focus";
@@ -19,15 +19,8 @@
   import type { MapLibreEvent } from "maplibre-gl";
   import { CAMPUS_DEFAULT_CAMERA } from "@constants/map-terrain";
   import { locationStore, mapStore, toastStore } from "@lib/store.svelte";
-  import compassIcon from "../../../assets/icons/compass.svg?url";
 
   type Props = {
-    /**
-     * Mobile: no permanent compass (Figma: locate / 2D / zoom). It appears
-     * only while the map is turned away from the campus default bearing, so a
-     * two-finger twist can always be undone with one tap.
-     */
-    hideCompass?: boolean;
     /**
      * Drive the stack from a camera other than the main MapLibre map (the 3D
      * building viewer's three.js scene). Location and satellite hide, the
@@ -36,7 +29,7 @@
     controller?: MapControlsController;
   };
 
-  let { hideCompass = false, controller }: Props = $props();
+  let { controller }: Props = $props();
 
   let bearing = $state(0);
   /** Until the map reports its camera, the bearing above is a placeholder. */
@@ -56,25 +49,19 @@
           : "Following your location"
         : "My location",
   );
-  /** compass.svg has N + red tip upright at 0°; counter-rotate with map bearing. */
+  /** The needle points north, so it turns against the map. */
   const northRotation = $derived(-(controller?.bearing ?? bearing));
-  /**
-   * Mobile resets to the campus default view, which is itself rotated, so
-   * "rotated" means away from that bearing (folded into -180..180; a degree
-   * of drift still counts as home).
-   */
-  const homeBearing = $derived(hideCompass ? CAMPUS_DEFAULT_CAMERA.bearing : 0);
+  const homeBearing = CAMPUS_DEFAULT_CAMERA.bearing;
+  /** Folded into -180..180; a degree of drift still counts as home. */
   const rotated = $derived(
     Math.abs(((((bearing - homeBearing + 180) % 360) + 360) % 360) - 180) > 1,
   );
-  // On phones the compass only appears once the real camera is known: before
-  // the map loaded, the placeholder bearing read as "rotated" and the compass
-  // flashed up over a blank map.
+  // Only while the map is turned, so a twist can always be undone with one
+  // tap. Waits for the real camera: before the map loads, the placeholder
+  // bearing could read as "rotated" and flash the compass over a blank map.
   const showCompass = $derived(
-    Boolean(controller) || !hideCompass || (cameraKnown && rotated),
+    Boolean(controller) || (cameraKnown && rotated),
   );
-  /** Round 44px phone styling; the 3D viewer is a touch surface everywhere. */
-  const roundStyle = $derived(hideCompass || Boolean(controller));
 
   function syncCamera() {
     const map = mapStore.mapInstance;
@@ -204,46 +191,42 @@
   }
 </script>
 
-<div
-  class="map-controls-stack"
-  class:map-controls-stack--mobile={roundStyle}
-  aria-label="Map controls"
->
+<div class="map-controls-stack" aria-label="Map controls">
   {#if showCompass}
     <button
       type="button"
       class="map-ctrl map-ctrl--compass"
-      class:map-ctrl--compass-mobile={hideCompass && !controller}
-      aria-label={hideCompass ? "Reset map rotation" : "Reset map north"}
-      title={hideCompass ? "Reset rotation" : "Reset north"}
+      aria-label="Face north"
+      title="Face north"
       onclick={resetNorth}
     >
-      <img
-        src={compassIcon}
-        alt=""
-        width="64"
-        height="64"
+      <svg
         class="map-ctrl__compass-img"
         style={`transform: rotate(${northRotation}deg)`}
-        decoding="async"
+        viewBox="0 0 44 44"
+        width="44"
+        height="44"
         aria-hidden="true"
-      />
+      >
+        <path class="north" d="M22 8L27 22H17Z" />
+        <path class="south" d="M22 36L17 22H27Z" />
+      </svg>
     </button>
   {/if}
 
   {#if controller}
     <button
       type="button"
-      class="map-ctrl map-ctrl--round"
+      class="map-ctrl"
       aria-label="Recenter building"
       title="Recenter"
       onclick={controller.recenter}
     >
-      <Focus size={18} aria-hidden="true" />
+      <Focus size={22} aria-hidden="true" />
     </button>
     <button
       type="button"
-      class="map-ctrl map-ctrl--label map-ctrl--round"
+      class="map-ctrl map-ctrl--label"
       aria-label="Exit 3D view to the 2D map"
       title="2D map"
       onclick={controller.exitTo2D}
@@ -254,7 +237,6 @@
   <button
     type="button"
     class="map-ctrl map-ctrl--locate"
-    class:map-ctrl--round={hideCompass}
     class:map-ctrl--following={followMode !== "off"}
     data-follow={followMode}
     aria-label={locateLabel}
@@ -263,11 +245,11 @@
     onclick={cycleLocate}
   >
     {#if followMode === "heading"}
-      <Navigation2 size={18} aria-hidden="true" fill="currentColor" />
+      <Navigation2 size={22} aria-hidden="true" fill="currentColor" />
     {:else if followMode === "follow" && locationStore.coords}
-      <LocateFixed size={18} aria-hidden="true" />
+      <LocateFixed size={22} aria-hidden="true" />
     {:else}
-      <Locate size={18} aria-hidden="true" />
+      <DesignIcon name="locate" size={22} />
     {/if}
   </button>
   {/if}
@@ -276,63 +258,83 @@
   <div class="map-ctrl-zoom" role="group" aria-label="Zoom">
     <button
       type="button"
-      class="map-ctrl-zoom__btn"
+      class="map-ctrl"
       aria-label="Zoom in"
       onclick={() => zoomBy(1)}
     >
-      +
+      <DesignIcon name="plus" size={22} />
     </button>
     <button
       type="button"
-      class="map-ctrl-zoom__btn"
+      class="map-ctrl"
       aria-label="Zoom out"
       onclick={() => zoomBy(-1)}
     >
-      −
+      <DesignIcon name="minus" size={22} />
     </button>
   </div>
   {/if}
 </div>
 
 <style>
-  .map-controls-stack {
-    pointer-events: auto;
+  .map-controls-stack,
+  .map-ctrl-zoom {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 0.375rem;
+    gap: 0.5rem;
+  }
+
+  .map-controls-stack {
+    pointer-events: auto;
   }
 
   .map-ctrl {
-    box-sizing: border-box;
     display: inline-flex;
+    flex-shrink: 0;
     align-items: center;
     justify-content: center;
-    width: var(--map-ctrl-size, 2.25rem);
-    height: var(--map-ctrl-size, 2.25rem);
-    margin: 0;
-    padding: 0;
-    border: none;
-    border-radius: 50%;
-    background: var(--theme-surface, #fff);
-    color: var(--theme-accent-text, #8d1437);
-    box-shadow: var(--shadow-search, 0 1px 3.5px rgb(58 58 71 / 0.2));
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: var(--radius-full);
+    background: var(--theme-surface);
+    color: var(--theme-text);
+    box-shadow: var(--shadow-control);
     cursor: pointer;
   }
 
-  .map-ctrl--compass {
-    width: var(--map-ctrl-compass, 2.5rem);
-    height: var(--map-ctrl-compass, 2.5rem);
-    padding: 0;
-    overflow: hidden;
-    border: none;
-    border-radius: 999px;
-    background: var(--theme-surface, #fff);
-    box-shadow: var(--shadow-search, 0 1px 3.5px rgb(58 58 71 / 0.2));
+  .map-ctrl:hover {
+    background: var(--theme-soft);
   }
 
-  .map-ctrl--compass-mobile {
-    animation: map-ctrl-compass-in var(--motion-duration-micro, 200ms) ease-out;
+  .map-ctrl:focus-visible {
+    outline: 3px solid var(--theme-focus);
+  }
+
+  .map-ctrl--label {
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  /* Following: the button turns the blue of the location dot, the way
+     Google Maps marks an active locate. */
+  .map-ctrl--following {
+    color: var(--theme-you);
+  }
+
+  .map-ctrl--compass {
+    animation: map-ctrl-compass-in var(--motion-duration-fast, 150ms) ease-out;
+  }
+
+  .map-ctrl__compass-img {
+    transition: transform 80ms linear;
+  }
+
+  .north {
+    fill: var(--theme-accent-text);
+  }
+
+  .south {
+    fill: var(--theme-line-strong);
   }
 
   @keyframes map-ctrl-compass-in {
@@ -343,112 +345,12 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .map-ctrl--compass-mobile {
+    .map-ctrl--compass {
       animation: none;
     }
-  }
 
-  .map-ctrl--compass:hover {
-    background: var(--theme-surface, #fff);
-  }
-
-  /* compass.svg has a white face; in dark mode flip it to a dark face
-     while hue-rotate keeps the north tip red. */
-  :global(:root[data-theme="dark"]) .map-ctrl__compass-img {
-    filter: invert(0.9) hue-rotate(180deg);
-  }
-
-  .map-ctrl__compass-img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    max-width: none;
-    transform-origin: center;
-    transition: transform 80ms linear;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
     .map-ctrl__compass-img {
       transition: none;
     }
-  }
-
-  .map-ctrl--label {
-    font-family: Figtree, system-ui, sans-serif;
-    font-size: 0.75rem;
-    font-weight: 700;
-    color: var(--theme-text, #111);
-  }
-
-  .map-ctrl--round {
-    border-radius: 999px;
-  }
-
-  .map-controls-stack--mobile {
-    --map-ctrl-compass: 2.75rem;
-    --map-ctrl-size: 2.75rem;
-    --map-ctrl-zoom-h: 5.5rem;
-    gap: 0.5rem;
-  }
-
-  /* Phones: one shape language for the whole column. Every button is a 44px
-     circle and the zoom pair a pill, matching the round filter chips. */
-  .map-controls-stack--mobile .map-ctrl {
-    border-radius: 999px;
-  }
-
-  .map-controls-stack--mobile .map-ctrl-zoom {
-    border-radius: 999px;
-  }
-
-  /* Following: the button turns the blue of the location dot, the way
-     Google Maps marks an active locate. */
-  .map-ctrl--following {
-    color: var(--theme-blue-text, #1a73e8);
-  }
-
-  .map-ctrl-zoom {
-    display: flex;
-    flex-direction: column;
-    width: var(--map-ctrl-size, 2.25rem);
-    height: var(--map-ctrl-zoom-h, 4.875rem);
-    overflow: hidden;
-    border: none;
-    border-radius: 999px;
-    background: var(--theme-surface, #fff);
-    box-shadow: var(--shadow-search, 0 1px 3.5px rgb(58 58 71 / 0.2));
-  }
-
-  .map-ctrl-zoom__btn {
-    box-sizing: border-box;
-    display: inline-flex;
-    flex: 1;
-    align-items: center;
-    justify-content: center;
-    width: 100%;
-    margin: 0;
-    padding: 0;
-    border: none;
-    border-radius: 0;
-    background: transparent;
-    color: var(--theme-text, #111);
-    font-family: inherit;
-    font-size: 1.05rem;
-    font-weight: 500;
-    line-height: 1;
-    text-align: center;
-    cursor: pointer;
-  }
-
-  .map-ctrl-zoom__btn + .map-ctrl-zoom__btn {
-    border-top: 1px solid rgb(51 37 41 / 0.12);
-  }
-
-  .map-ctrl:hover {
-    background: var(--theme-surface, #fafafa);
-  }
-
-  .map-ctrl-zoom__btn:hover {
-    background: rgb(0 0 0 / 0.04);
   }
 </style>

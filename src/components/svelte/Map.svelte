@@ -1182,7 +1182,6 @@
           {
             padding: visibleMapPadding(map),
             duration: 1200,
-            pitch: 30,
           },
         );
       }),
@@ -1227,7 +1226,6 @@
       map.flyTo({
         center: points[0],
         zoom: 17,
-        pitch: 50,
         padding: calculatePadding(md.current),
         duration: 1200,
       });
@@ -1241,7 +1239,6 @@
     map.fitBounds(bounds, {
       padding: { top: 80, bottom: 80, left: 80, right: 80 },
       duration: 1000,
-      pitch: 30,
       maxZoom: 17,
     });
     return true;
@@ -1300,7 +1297,6 @@
       mapStore.mapInstance?.flyTo({
         center: [coords.lon, coords.lat],
         zoom: 17,
-        pitch: 50,
         padding: calculatePadding(md.current),
         duration: 800,
       });
@@ -1464,7 +1460,6 @@
           map.flyTo({
             center: [currentBuilding.lon, currentBuilding.lat],
             zoom: 18,
-            pitch: 60,
             padding: calculatePadding(md.current),
             duration: 1500,
           });
@@ -1485,7 +1480,6 @@
                 currentRoom.value.building.lat,
               ],
               zoom: 18,
-              pitch: 60,
               padding: calculatePadding(md.current),
               duration: 1500,
             });
@@ -1499,7 +1493,6 @@
           map.flyTo({
             center: [currentDorm.lon, currentDorm.lat],
             zoom: 18,
-            pitch: 60,
             padding: calculatePadding(md.current),
             duration: 1500,
           });
@@ -1517,7 +1510,6 @@
           map.flyTo({
             center: [position.lon, position.lat],
             zoom: 18,
-            pitch: 60,
             padding: calculatePadding(md.current),
             duration: 1500,
           });
@@ -1530,7 +1522,6 @@
           map.flyTo({
             center: [currentPlace.lon, currentPlace.lat],
             zoom: 18,
-            pitch: 60,
             padding: calculatePadding(md.current),
             duration: 1500,
           });
@@ -1575,7 +1566,7 @@
     mapViewStore.poiPinsZoomVisible = poiPinsVisible;
   });
   const SIDEPANEL_WIDTH = SIDE_PANEL_WIDTH_PX;
-  const md = new MediaQuery("max-width:48rem");
+  const md = new MediaQuery("max-width: 47.99rem");
   const orgPinsVisible = $derived(
     orgPinFilter === "all" && md.current
       ? zoomLevel >= ORG_PINS_MOBILE_MIN_ZOOM
@@ -2749,7 +2740,7 @@
 
   /**
    * After follow-mode ends, flatten north-up. Must NOT run on every boot:
-   * campus defaultCamera is pitched (pitch 60), and calling easeTo from this
+   * calling easeTo from this
    * effect while !navigating re-entered via zoom handlers →
    * effect_update_depth_exceeded (blank crash card).
    */
@@ -3546,7 +3537,6 @@
           map.flyTo({
             center: [currentBuilding.lon, currentBuilding.lat],
             zoom: 18,
-            pitch: 60,
             padding: calculatePadding(md.current),
             duration: 1500,
           });
@@ -3579,7 +3569,6 @@
                 currentRoom.value.building.lat,
               ],
               zoom: 18,
-              pitch: 60,
               padding: calculatePadding(md.current),
               duration: 1500,
             });
@@ -3593,7 +3582,6 @@
           map.flyTo({
             center: [currentDorm.lon, currentDorm.lat],
             zoom: 18,
-            pitch: 60,
             padding: calculatePadding(md.current),
             duration: 1500,
           });
@@ -3611,7 +3599,6 @@
           map.flyTo({
             center: [position.lon, position.lat],
             zoom: 18,
-            pitch: 60,
             padding: calculatePadding(md.current),
             duration: 1500,
           });
@@ -3624,7 +3611,6 @@
           map.flyTo({
             center: [currentPlace.lon, currentPlace.lat],
             zoom: 18,
-            pitch: 60,
             padding: calculatePadding(md.current),
             duration: 1500,
           });
@@ -4590,7 +4576,7 @@
                       )
                         ? "school"
                         : "building"}
-                      size={20}
+                      size={17}
                     />
                   </MapEntityPin>
                 </Marker>
@@ -4691,7 +4677,7 @@
                       handleDormPinPointerEnter(dorm, editKey, event)}
                     onpointerleave={() => handleDormPinPointerLeave(editKey)}
                   >
-                    <PinGlyph name="dorm" size={18} />
+                    <PinGlyph name="dorm" size={17} />
                   </MapEntityPin>
                 </Marker>
               {/key}
@@ -4729,9 +4715,9 @@
                   onpointerleave={handleDetailPinPointerLeave}
                 >
                   {#if isLandmarkPlace(place)}
-                    <PinGlyph name="landmark" size={16} />
+                    <PinGlyph name="landmark" size={17} />
                   {:else}
-                    <PinGlyph name="establishment" size={16} />
+                    <PinGlyph name="establishment" size={17} />
                   {/if}
                 </MapEntityPin>
               </Marker>
@@ -4765,9 +4751,9 @@
                 onpointerleave={handleDetailPinPointerLeave}
               >
                 {#if isStudentOrganization(org.category)}
-                  <PinGlyph name="organization" size={16} />
+                  <PinGlyph name="organization" size={17} />
                 {:else}
-                  <PinGlyph name="office" size={16} />
+                  <PinGlyph name="office" size={17} />
                 {/if}
               </MapEntityPin>
             </Marker>
@@ -5690,7 +5676,7 @@
     text-transform: uppercase;
   }
 
-  @media (max-width: 48rem) {
+  @media (max-width: 47.99rem) {
     .event-edit-pin {
       min-height: 3.35rem;
       padding-right: 0.42rem;

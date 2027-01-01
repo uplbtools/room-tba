@@ -36,7 +36,7 @@
     trailStore,
   } from "@lib/store.svelte";
 
-  const mobile = new MediaQuery("max-width:48rem");
+  const mobile = new MediaQuery("max-width: 47.99rem");
 
   const LAYER_IDS = [
     MAKILING_TRAIL_SELECTED_LAYER_ID,

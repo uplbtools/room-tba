@@ -1,8 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { plannerStore, termStore, sidebarStore } from "@lib/store.svelte";
-  import { buildAgenda } from "@lib/today-agenda";
-  import { isDateWithinTerm } from "@lib/term-calendar";
+  import { findNextClass } from "@lib/today-agenda";
   import { getRoomCoords } from "@lib/local/data/utils";
   import EntityDirectionsChip from "./controls/EntityDirectionsChip.svelte";
 
@@ -12,13 +11,13 @@
     const timer = setInterval(() => now = new Date(), 30000);
     return () => clearInterval(timer);
   });
-  const next = $derived.by(() => {
-    const term = termStore.activeTerm;
-    if (term && !isDateWithinTerm(term, now)) return;
-    const minutes = ((now.getUTCHours() + 8) % 24) * 60 + now.getUTCMinutes();
-    const today = buildAgenda(plannerStore.activePlan?.sections ?? [], { now, days: 1 })[0];
-    return today?.entries.find(entry => entry.startMin >= minutes);
-  });
+  const next = $derived(
+    findNextClass(
+      plannerStore.activePlan?.sections ?? [],
+      termStore.activeTerm,
+      now,
+    ),
+  );
   let coords = $state<Awaited<ReturnType<typeof getRoomCoords>> | null>(null);
   $effect(() => {
     const room = next?.roomCode;

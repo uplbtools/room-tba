@@ -24,7 +24,7 @@
   import { parseEntityPathname } from "@lib/entity-urls";
   import { on } from "svelte/events";
 
-  const mobile = new MediaQuery("max-width:48rem");
+  const mobile = new MediaQuery("max-width: 47.99rem");
   const landscape = new MediaQuery(LANDSCAPE_COMPACT_MEDIA);
   // Entity detail views only, never list/browse panels (docs/ad-policy.md).
   const SPONSOR_CATEGORIES = new Set([
@@ -339,14 +339,14 @@
   /* Desktop: pin the drawer to the flex space between search and status bar,
      collapsed too, so the retracted sliver does not reach up behind the search
      bar.
-     #716: was @media (min-width: 48.0625rem), now gated by .desktop class */
+     #716: was @media (min-width: 48rem), now gated by .desktop class */
   :global(.desktop) .drawer {
     position: absolute;
-    top: calc(var(--search-block-height, 3.25rem) + 0.75rem);
-    bottom: calc(
-      var(--status-bar-block-height, 2.75rem) +
-        var(--side-panel-bottom-gap, 0.375rem)
+    top: calc(
+      var(--search-block-height, 3.25rem) +
+        min(0.75rem, var(--search-block-height, 3.25rem))
     );
+    bottom: var(--status-bar-block-height, 2.75rem);
     left: 0;
     height: auto;
   }
@@ -374,10 +374,10 @@
   :global(.app-layout.redesign-desktop) .drawer-card {
     border: none;
     border-left: none;
-    border-radius: var(--map-chrome-radius, 0.75rem);
-    padding: 0.75rem 0.875rem;
+    border-radius: var(--radius-2xl);
+    padding: 1rem;
     background-color: var(--theme-surface, #fff);
-    box-shadow: var(--shadow-results, 0 2px 6px rgb(36 37 46 / 0.2));
+    box-shadow: var(--shadow-panel);
     --entity-sheet-bg: var(--theme-surface, #fff);
   }
 

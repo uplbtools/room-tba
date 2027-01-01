@@ -18,7 +18,7 @@ test.describe("map overlays", () => {
     await expect(stopPins.first()).toBeAttached({ timeout: 30_000 });
 
     await page
-      .getByRole("button", { name: "Class Buildings", exact: true })
+      .getByRole("button", { name: "Class buildings", exact: true })
       .first()
       .click();
 

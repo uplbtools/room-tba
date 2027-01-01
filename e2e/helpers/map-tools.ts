@@ -60,6 +60,8 @@ export async function openCampusDirectory(
   const toolbar = page.getByRole("toolbar", { name: "Map pin filters" });
   // The org chart sits behind the row's More chip.
   const moreLabels = {
+    events: "Events",
+    landmarks: "Landmarks",
     colleges: "Colleges",
     organizations: "Student orgs",
     classes: "Classes",
@@ -79,11 +81,9 @@ export async function openCampusDirectory(
   }
 
   const filterLabels = {
-    buildings: "Class Buildings",
-    jeepney: "Jeep & bus routes",
-    landmarks: "Landmarks",
+    buildings: "Class buildings",
+    jeepney: "Jeep & bus",
     services: "Food & stores",
-    events: "Events",
   } as const;
   const button = toolbar.getByRole("button", {
     name: filterLabels[directory as keyof typeof filterLabels],

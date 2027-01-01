@@ -25,7 +25,7 @@ test.describe("transit stop deep link", () => {
     // stopped working while hover styles kept running. Browsing to another
     // sidebar tab must still close the stop panel.
     await page
-      .getByRole("button", { name: "Class Buildings", exact: true })
+      .getByRole("button", { name: "Class buildings", exact: true })
       .click();
     await expect(stopPanel).toBeHidden({ timeout: 10_000 });
     // Leaving for another list takes the route's numbered stop pins with it.

@@ -9,6 +9,10 @@
   --color-muted: var(--theme-text-muted);
   --color-ok: var(--theme-green-text);
   --color-bad: var(--theme-danger-text);
+  /* Named in Figma Dev Mode, so they must always be emitted. */
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
+  --radius-full: 9999px;
 }
 
 /* Moved out of Modal.svelte when the dialog shell was extracted (these are
@@ -51,6 +55,9 @@ mark {
   --shadow-search: 0 1px 2px #0d0a091a, 0 2px 8px #0d0a0914;
   --shadow-card: 0 1px 3px #0d0a0914, 0 4px 14px #0d0a0914;
   --shadow-results: 0 2px 6px #0d0a0914, 0 12px 32px #0d0a0924;
+  /* Campus map redesign: small controls, and cards or sheets. */
+  --shadow-control: 0 2px 8px rgb(13 10 9 / 0.14);
+  --shadow-panel: 0 8px 24px rgb(13 10 9 / 0.14);
 }
 
 .app-layout

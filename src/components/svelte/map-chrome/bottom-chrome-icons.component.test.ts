@@ -1,39 +1,40 @@
 import { render, screen } from "@testing-library/svelte";
 import { describe, expect, test } from "vitest";
 import BottomChromeTriggersHost from "@test/components/BottomChromeTriggersHost.svelte";
+import MapControlsStack from "./MapControlsStack.svelte";
 
 /**
- * Layers and Map legend sit next to each other in the bottom chrome and both
- * once shipped the same lucide `layers` glyph, at two different sizes (16px
- * vs 18px), so the pair was indistinguishable and visibly mismatched.
+ * Layers and Map legend once shipped the same lucide `layers` glyph, and the
+ * map controls once mixed icon sizes, so neighbours looked mismatched.
  */
 
-function iconOf(buttonName: string | RegExp) {
-  const button = screen.getByRole("button", { name: buttonName });
-  const svg = button.querySelector("svg");
-  if (!svg) throw new Error(`no icon in the ${String(buttonName)} button`);
-  return svg;
+function kitIcon(buttonName: string) {
+  const icon = screen
+    .getByRole("button", { name: buttonName })
+    .querySelector<HTMLElement>("[aria-hidden='true']");
+  if (!icon) throw new Error(`no icon in the ${buttonName} button`);
+  return icon.style;
 }
 
-describe("bottom chrome trigger icons", () => {
+describe("map control icons", () => {
   test("Layers and Map legend do not share a glyph", () => {
     render(BottomChromeTriggersHost);
 
-    const tools = iconOf("Layers").getAttribute("class") ?? "";
-    const legend = iconOf(/map legend/i).getAttribute("class") ?? "";
-
-    expect(tools).toContain("lucide-layers");
-    expect(legend).toContain("lucide-info");
-    expect(tools).not.toBe(legend);
+    expect(kitIcon("Layers").getPropertyValue("--icon")).toContain("layers");
+    const legend = screen.getByRole("button", { name: /map legend/i });
+    expect(legend.querySelector("svg")?.getAttribute("class")).toContain(
+      "lucide-info",
+    );
   });
 
-  test("adjacent triggers request the same icon size", () => {
+  test("Layers, My location and zoom draw icons at one size", () => {
     render(BottomChromeTriggersHost);
+    const layers = kitIcon("Layers").getPropertyValue("--size");
+    document.body.innerHTML = "";
+    render(MapControlsStack);
 
-    // 18px is what .map-chrome-control-btn--compact svg / .map-chrome-fab-trigger
-    // svg pin in CSS; the props must agree so nothing shifts before CSS lands.
-    for (const name of ["Layers", /map legend/i, /my location/i] as const) {
-      expect(iconOf(name).getAttribute("width")).toBe("18");
+    for (const name of ["My location", "Zoom in", "Zoom out"]) {
+      expect(kitIcon(name).getPropertyValue("--size")).toBe(layers);
     }
   });
 });

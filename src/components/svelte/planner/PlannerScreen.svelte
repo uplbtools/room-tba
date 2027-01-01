@@ -1242,7 +1242,7 @@
     grid-template-columns: 17rem minmax(auto, 80rem);
   }
 
-  @media (max-width: 48rem) {
+  @media (max-width: 47.99rem) {
     .planner-body,
     .planner-body--no-side {
       grid-template-columns: minmax(0, 1fr);
@@ -1443,7 +1443,7 @@
 
   /* Landscape phones / small tablets: search beside the week, the Sections
      panel below both, instead of three squeezed columns. */
-  @media (min-width: 48.0625rem) and (max-width: 64rem) {
+  @media (min-width: 48rem) and (max-width: 64rem) {
     .planner-body,
     .planner-body--no-side {
       grid-template-columns: 15rem minmax(0, 1fr);
@@ -1492,7 +1492,7 @@
     }
   }
 
-  @media (max-width: 48rem) {
+  @media (max-width: 47.99rem) {
     .planner-action__label {
       display: none;
     }
@@ -1676,7 +1676,7 @@
     border-radius:1rem; border:0; background:var(--theme-surface); box-shadow:var(--shadow-card);
   }
   .view-controls { display:none; }
-  @media (max-width:48rem) {
+  @media (max-width: 47.99rem) {
     .view-controls, .view-controls div, .view-controls button { display:flex; align-items:center; }
     .view-controls { justify-content:space-between; gap:0.5rem; flex-wrap:wrap; }
     .view-controls div { padding:0.25rem; background:var(--theme-surface-3); border-radius:1rem; }

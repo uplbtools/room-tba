@@ -23,7 +23,7 @@ export function campusBrowseQuery(tab: CampusBrowseTab) {
  * second close button or filter box inside the sheet).
  */
 export const CAMPUS_BROWSE_LABELS: Record<CampusBrowseTab, string> = {
-  buildings: "Class Buildings",
+  buildings: "Class buildings",
   dorms: "Dorms",
   colleges: "Colleges",
   divisions: "Divisions",

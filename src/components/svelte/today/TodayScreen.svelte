@@ -647,7 +647,7 @@
     background: transparent;
   }
 
-  @media (max-width: 48rem) {
+  @media (max-width: 47.99rem) {
     .today-screen {
       padding: 0.75rem 0.75rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
     }

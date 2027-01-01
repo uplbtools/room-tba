@@ -455,7 +455,7 @@
     }
   }
 
-  @media (max-width: 48rem) {
+  @media (max-width: 47.99rem) {
     .icon-btn {
       width: 2rem;
       height: 2rem;

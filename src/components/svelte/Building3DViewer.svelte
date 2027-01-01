@@ -60,7 +60,7 @@
   let { name }: { name: string } = $props();
 
   const reducedMotion = new MediaQuery("(prefers-reduced-motion: reduce)");
-  const mobile = new MediaQuery("max-width:48rem");
+  const mobile = new MediaQuery("max-width: 47.99rem");
 
   const FLOOR_HEIGHT = 3.5;
   /** Gap between storeys so each floor reads as its own band. */
@@ -2510,7 +2510,7 @@
     color: hsl(0, 0%, 15%);
     text-align: right;
   }
-  @media screen and (max-width: 48rem) {
+  @media screen and (max-width: 47.99rem) {
     .viewer-overlay {
       padding: 0;
     }

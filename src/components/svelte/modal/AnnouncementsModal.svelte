@@ -351,7 +351,7 @@
 
   /* Phones: stay clear of the bottom nav instead of covering its labels. The
      dialog is centred, so reserve the nav's height at both ends. */
-  @media (max-width: 48rem) {
+  @media (max-width: 47.99rem) {
     .announcements {
       max-height: calc(
         100dvh - 2 * (var(--mobile-bottom-nav-height, 4.5rem) + 1.5rem)
