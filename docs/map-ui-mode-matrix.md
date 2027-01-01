@@ -12,9 +12,9 @@ Source of truth for which map chrome is visible in each mode.
 | Transit active                | yes             | yes          | yes          | legend available  | chip rows + App menu | hidden                | status bar | bottom band     |
 | Travel time active (#847)     | yes             | yes          | yes          | closed default    | chip rows + App menu | hidden                | status bar | bottom band     |
 | Measure route active (#848)   | yes             | yes          | yes          | closed default    | chip rows + App menu | hidden                | status bar | bottom band     |
-| Directions active             | yes (+ Add stop on pill / result rows; stop list under search) | yes | yes | closed default | hidden while active | hidden | status bar | bottom band |
+| Directions active             | From / To card | yes | yes | closed default | hidden while active | hidden | status bar | bottom band |
 
-Directions opens the mobile sheet at **peek**. Stop sequence (origin / waypoints / destination) lives under the search bar; the sheet only shows route options + Show on map / Start.
+Directions: the From / To card takes the search field's place on phones and tablets and sits under the top bar on web. The sheet below it holds quick choices for an empty end, then the chosen way with its steps and the other ways. Phones and tablets get Start; web gets Copy link. "Pick on the map" moves the map under a fixed pin. On the way, the banner shows the step and the sheet has one button that moves the trip on, because GPS can lag.
 
 Implementation: `getMapChromeVisibility()` in `src/lib/map-chrome.ts`.
 

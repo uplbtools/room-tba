@@ -29,6 +29,8 @@ export type DirectionsEndpoint = LatLng & {
   label: string;
   /** Picked by tapping empty map, so no entity pin marks it. */
   dropped?: boolean;
+  /** The trip ends at a room, so arriving continues to finding it inside. */
+  roomCode?: string;
 };
 
 /** Which end of the trip the next search pick or map tap fills. */
@@ -88,6 +90,8 @@ export class DirectionsStore {
   addingStop: boolean = $state(false);
   /** Set while the rider is choosing a start or end point. */
   picking: DirectionsPick | null = $state(null);
+  /** Choosing that point by moving the map under a fixed pin. */
+  pickingOnMap: boolean = $state(false);
   /**
    * True when the rider chose the start point. GPS fixes then leave the
    * origin alone instead of replanning from the blue dot.
@@ -349,6 +353,15 @@ export class DirectionsStore {
     await this.replan(this.origin, destination);
   };
 
+  beginMapPick = () => {
+    if (!this.addingStop && !this.picking) return;
+    this.pickingOnMap = true;
+  };
+
+  cancelMapPick = () => {
+    this.pickingOnMap = false;
+  };
+
   beginPick = (which: DirectionsPick) => {
     this.addingStop = false;
     this.picking = which;
@@ -364,6 +377,7 @@ export class DirectionsStore {
    */
   takePick = (endpoint: DirectionsEndpoint): boolean => {
     if (!this.active) return false;
+    this.pickingOnMap = false;
     if (this.picking === "origin") {
       void this.setOrigin(endpoint);
       return true;
@@ -481,6 +495,7 @@ export class DirectionsStore {
     this.waypoints = [];
     this.addingStop = false;
     this.picking = null;
+    this.pickingOnMap = false;
     this.originFixed = false;
     this.journeys = [];
     this.selectedId = null;

@@ -57,12 +57,10 @@ test.describe("campus browsing", () => {
   }) => {
     await browse(page, "offices");
     await expect(
-      page.getByRole("heading", { name: "Offices & Academic Units" }),
+      page.getByRole("heading", { name: "Units and offices" }),
     ).toBeVisible({ timeout: 10_000 });
-    const office = page.locator("button.entity-list-row").first();
-    const officeName = await office
-      .locator(".entity-list-row__label")
-      .textContent();
+    const office = page.locator(".campus-browse-body li button").first();
+    const officeName = await office.locator(".name").textContent();
     if (!officeName) throw new Error("missing office name");
     await office.click();
     await expect(page.locator(".entity-detail h2")).toBeVisible({
@@ -71,17 +69,6 @@ test.describe("campus browsing", () => {
 
     const pin = page.locator(`.map-entity-pin[aria-label="${officeName}"]`);
     await expect(pin).toHaveClass(/active/);
-
-    await page.getByRole("button", { name: "Collapse details panel" }).click();
-    await expect(page.locator("#side-panel-details")).toHaveAttribute(
-      "aria-hidden",
-      "true",
-    );
-    await pin.click({ force: true });
-    await expect(page.locator("#side-panel-details")).toHaveAttribute(
-      "aria-hidden",
-      "false",
-    );
   });
 
   test("map filters open landmark and service directories", async ({
@@ -92,15 +79,16 @@ test.describe("campus browsing", () => {
       timeout: 10_000,
     });
 
-    // The list has no close button or filter box of its own: the search bar
-    // names it and its X is the one way out. The next chip replaces it.
-    await expect(page.getByRole("searchbox")).toHaveValue("Landmarks");
+    // The search bar names the list, and the list's own X is the one way out.
+    // No filter box: typing searches the whole campus. The next chip replaces
+    // the list.
+    await expect(page.locator("#search")).toHaveValue("Landmarks");
     await expect(page.locator(".entity-panel-filter")).toHaveCount(0);
     await browse(page, "services");
     await expect(
       page.getByRole("heading", { name: "Food & stores" }),
     ).toBeVisible({ timeout: 10_000 });
-    await page.getByRole("button", { name: "Close details" }).click();
+    await page.getByRole("button", { name: "Close", exact: true }).click();
     await expect(
       page.getByRole("heading", { name: "Food & stores" }),
     ).toBeHidden();

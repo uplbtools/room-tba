@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PinBalloon from "./PinBalloon.svelte";
   import Move from "@lucide/svelte/icons/move";
   import type { Snippet } from "svelte";
 
@@ -62,9 +63,6 @@
     tone = "building",
     useCentralHoverPreview = false,
   }: Props = $props();
-
-  const BALLOON =
-    "M 26.0 61 C 24.6 61 23.6 59.7 22.6 57.7 C 21.0 54.5 19.0 52.0 16.0 50 C 10.4 47.6 5.8 43.5 3.0 38.2 C 0.2 32.9 -0.6 26.7 0.5 20.9 C 1.6 15.0 4.8 9.7 9.5 5.8 C 14.1 2.0 19.9 0 26.0 0 C 32.0 0 37.8 2.0 42.4 5.8 C 47.1 9.7 50.3 15.0 51.4 20.9 C 52.6 26.7 51.7 32.9 48.9 38.2 C 46.1 43.5 41.5 47.6 36.0 50 C 33.0 52.0 31.0 54.5 29.4 57.7 C 28.4 59.7 27.4 61 26.0 61 Z";
 
   const showPinLabel = $derived(
     (labelVisible || active || sponsored || myClass) && !previewSuppressed,
@@ -131,16 +129,7 @@
 >
   {#if active}
     <!-- The chosen place: a balloon whose tip marks the spot. -->
-    <svg class="pin-balloon" viewBox="-6 -6 64 76" width="64" height="76" aria-hidden="true">
-      <path d={BALLOON} />
-      <path class="pin-balloon__shade" d={BALLOON} />
-      <defs>
-        <linearGradient id="pin-balloon-shade" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#fff" stop-opacity="0.16" />
-          <stop offset="1" stop-color="#000" stop-opacity="0.14" />
-        </linearGradient>
-      </defs>
-    </svg>
+    <span class="pin-balloon"><PinBalloon /></span>
   {/if}
   <span class="pin-icon" aria-hidden="true">
     {@render children()}
@@ -273,21 +262,9 @@
   /* Balloon tip (y 61 of 76 with the 6px margin) on the place itself. */
   .pin-balloon {
     position: absolute;
-    bottom: calc(50% - 9px);
+    bottom: 50%;
     left: 50%;
-    max-width: none;
-    overflow: visible;
-    fill: var(--pin);
-    stroke: var(--theme-pin-ring);
-    stroke-width: 6px;
-    paint-order: stroke;
-    filter: drop-shadow(0 3px 4px rgb(26 13 13 / 0.28));
     translate: -50% 0;
-  }
-
-  .pin-balloon__shade {
-    fill: url("#pin-balloon-shade");
-    stroke: none;
   }
 
   .map-entity-pin.active .pin-icon {

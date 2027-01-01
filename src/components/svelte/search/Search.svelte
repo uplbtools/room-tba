@@ -171,6 +171,7 @@
   const sheetOwnsClose = $derived(
     queryStore.ownsSheetHeader && !directionsStore.active,
   );
+  const web = new MediaQuery("min-width: 64rem");
   const landscape = new MediaQuery(LANDSCAPE_COMPACT_MEDIA);
   /** Phones give the map the strip above an open sheet. */
   const hiddenBySheet = $derived(
@@ -201,18 +202,18 @@
       : "Open editor tools",
   );
 
-  const showSearchDropdown = $derived(
-    chrome.showSearchSuggestions && searchFocused,
-  );
-
   const directionsSearchActive = $derived(
     directionsStore.active && !directionsStore.navigating,
   );
 
-  /**
-   * Home-screen Directions (GMaps' button in the search bar): start from
-   * the blue dot, or wait for it, and ask where to.
-   */
+  const showSearchDropdown = $derived(
+    chrome.showSearchSuggestions &&
+      searchFocused &&
+      // Beside the From / To card, the choices below answer an empty field.
+      !(directionsSearchActive && !mobile.current && draftInput.trim() === ""),
+  );
+
+
   /** Typing in the From / To fields drives the same place search. */
   function handleDirectionsSearchInput(value: string) {
     if (queryStore.type === "result" || queryStore.category !== null) {
@@ -255,13 +256,14 @@
           <!-- One set of controls: the From / To fields replace the search
                bar (and its leftover query) while directions are open. -->
           <DirectionsRouteChips
-            searching={searchFocused}
+            searching={searchFocused && mobile.current}
             onSearchFocus={() => (searchFocused = true)}
             onSearchBlur={() => (searchFocused = false)}
             onSearchInput={handleDirectionsSearchInput}
             onDismissSearch={dismissMobileSearch}
           />
-        {:else}
+        {/if}
+        {#if !directionsSearchActive || web.current}
         <div class="map-search-chrome__bar-row">
           {#if mobile.current}
             <button
@@ -294,7 +296,7 @@
                 enterkeyhint="search"
                 id="search"
                 autocomplete="off"
-                value={draftInput}
+                value={directionsSearchActive ? "" : draftInput}
                 bind:this={searchElement}
                 oninput={handleInput}
                 onkeydown={handleKeydown}
@@ -315,7 +317,7 @@
                 aria-haspopup="listbox"
                 placeholder="Search a room, building or class"
               />
-              {#if (draftInput !== "" || queryStore.category !== null) && !sheetOwnsClose}
+              {#if !directionsSearchActive && (draftInput !== "" || queryStore.category !== null) && !sheetOwnsClose}
                 <!-- While typing in the overlay the X clears the text; it used to
                      collapse to 0px there, leaving no way to clear. -->
                 <button
@@ -352,7 +354,7 @@
             </div>
           </div>
 
-          {#if !mobile.current && !searchFocused && !(sheetOwnsClose && queryStore.category !== "browse")}
+          {#if !mobile.current && !searchFocused && !directionsSearchActive && !(sheetOwnsClose && queryStore.category !== "browse")}
             <MapFilterChips />
           {/if}
 

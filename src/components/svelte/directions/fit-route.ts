@@ -25,8 +25,11 @@ function measurePadding(
     document.querySelector(".directions-route-chips") ??
     document.querySelector(".map-search-chrome") ??
     document.querySelector(".search-shell-main");
-  const topBottom =
-    topEl?.getBoundingClientRect().bottom ?? mapRect.top + (mobile ? 140 : 88);
+  // Wider screens keep the From / To card in the left column, beside the map.
+  const topBottom = mobile
+    ? (topEl?.getBoundingClientRect().bottom ?? mapRect.top + 140)
+    : (document.querySelector(".desktop-top-bar")?.getBoundingClientRect()
+        .bottom ?? mapRect.top);
 
   const sheetEl = document.querySelector(".bottom-sheet");
   const sheetTop =
@@ -85,8 +88,9 @@ export function fitDirectionsRoute(duration = 900) {
       const chrome = measurePadding(map, label, extents.destOnRight);
       const current = map.getPadding();
       const padding = {
-        top: Math.max(0, chrome.top - (current.top ?? 0)),
-        bottom: Math.max(0, chrome.bottom - (current.bottom ?? 0)),
+        // The end pins stand 61px over their spot, with a name below it.
+        top: Math.max(0, chrome.top + 56 - (current.top ?? 0)),
+        bottom: Math.max(0, chrome.bottom + 24 - (current.bottom ?? 0)),
         left: Math.max(0, chrome.left - (current.left ?? 0)),
         right: Math.max(0, chrome.right - (current.right ?? 0)),
       };

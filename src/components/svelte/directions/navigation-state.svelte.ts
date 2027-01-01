@@ -33,7 +33,30 @@ class NavigationState {
     ]);
   });
 
-  stepIndex = $derived(currentStepIndex(this.steps, this.progress));
+  /**
+   * How far the rider said they got ("I’m here", "I got off"). GPS can lag or
+   * be missing, so their word moves the trip on and GPS never pulls it back.
+   */
+  reached = $state(0);
+  /** "Keep this one" on the off-route note: do not ask again on this trip. */
+  keepRoute = $state(false);
+
+  stepIndex = $derived(
+    Math.max(
+      currentStepIndex(this.steps, this.progress),
+      Math.min(this.reached, this.steps.length - 1),
+    ),
+  );
+  step = $derived(this.steps[this.stepIndex] ?? null);
+
+  reset = () => {
+    this.reached = 0;
+    this.keepRoute = false;
+  };
+
+  advance = () => {
+    this.reached = this.stepIndex + 1;
+  };
 
   /** Falls back to the planned totals until the first fix lands. */
   remainingSeconds = $derived(
@@ -44,9 +67,12 @@ class NavigationState {
   );
 
   offRouteMeters = $derived(this.progress?.offRouteMeters ?? 0);
-  offRoute = $derived(this.offRouteMeters > OFF_ROUTE_METERS);
+  offRoute = $derived(
+    !this.keepRoute && this.offRouteMeters > OFF_ROUTE_METERS,
+  );
   arrived = $derived(
-    this.progress !== null && this.remainingMeters < ARRIVED_METERS,
+    (this.steps.length > 0 && this.reached >= this.steps.length) ||
+      (this.progress !== null && this.remainingMeters < ARRIVED_METERS),
   );
 }
 

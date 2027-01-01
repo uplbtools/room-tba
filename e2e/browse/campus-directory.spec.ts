@@ -8,10 +8,10 @@ const officePattern = new RegExp(E2E_FIXTURES.orgName, "i");
 const placePattern = new RegExp(E2E_FIXTURES.placeName, "i");
 
 // The entity name also appears as a map-pin button, so scope directory
-// interactions to the browse list rows (button.entity-list-row) specifically.
+// interactions to the browse list rows specifically.
 function directoryRow(page: Page, pattern: RegExp) {
   return page
-    .locator("button.entity-list-row")
+    .locator(".campus-browse-body li button")
     .filter({ hasText: pattern })
     .first();
 }
@@ -31,7 +31,7 @@ test.describe("campus directory (offices and places)", () => {
   }) => {
     await browseOffices(page);
     await expect(
-      page.getByRole("heading", { name: "Offices & Academic Units" }),
+      page.getByRole("heading", { name: "Units and offices" }),
     ).toBeVisible({ timeout: 10_000 });
     await expect(directoryRow(page, officePattern)).toBeVisible({
       timeout: 10_000,

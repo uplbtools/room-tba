@@ -2,12 +2,18 @@
   import DesignIcon from "@ui/DesignIcon.svelte";
 
   /** A short fact that matters right now, on a soft ground. */
-  type Props = { icon: string; title: string; detail: string };
+  type Props = {
+    icon: string;
+    title: string;
+    detail?: string;
+    /** Something to act on, not just to know. */
+    warn?: boolean;
+  };
 
-  let { icon, title, detail }: Props = $props();
+  let { icon, title, detail, warn = false }: Props = $props();
 </script>
 
-<div role="status">
+<div role="status" class:warn>
   <DesignIcon name={icon} />
   <p><strong>{title}</strong>{detail}</p>
 </div>
@@ -23,6 +29,12 @@
     color: var(--theme-text-muted);
     font-size: 0.875rem;
     line-height: 1.4;
+  }
+
+  .warn,
+  .warn strong {
+    background: var(--theme-amber-soft);
+    color: var(--theme-amber-text);
   }
 
   strong {

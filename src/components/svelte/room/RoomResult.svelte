@@ -559,7 +559,8 @@
           primary
           lat={parentBuilding.lat}
           lon={parentBuilding.lon}
-          destinationLabel={parentBuilding.name}
+          destinationLabel={currentRoom.value.code}
+          roomCode={currentRoom.value.code}
         />
       {/if}
       <EntitySaveButton

@@ -84,6 +84,7 @@
         lat: coords[1],
         lng: coords[0],
         label: next.roomCode ?? next.courseCode,
+        roomCode: next.roomCode ?? undefined,
       },
       locationStore.coords
         ? {

@@ -1,228 +1,293 @@
 <script lang="ts">
   /**
-   * Navigation sheet (#966): remaining time, distance and arrival clock with
-   * an Exit control at peek; expanded, the full step list with the current
-   * step marked. The current step itself is the top banner
-   * (NavigationBanner), and Re-centre floats over the map there, so nothing
-   * here can push the ETA off screen.
+   * The sheet while on the way (#966): what is left, and the one button that
+   * moves the trip on ("I’m here", "I’m on the jeep", "I got off"). The step
+   * itself is the banner on top (NavigationBanner).
    */
-  import X from "@lucide/svelte/icons/x";
-  import Footprints from "@lucide/svelte/icons/footprints";
-  import Bus from "@lucide/svelte/icons/bus";
-  import { directionsStore, locationStore } from "@lib/store.svelte";
+  import { onMount } from "svelte";
+  import {
+    directionsStore,
+    locationStore,
+    plannerStore,
+    queryStore,
+    termStore,
+    YOUR_LOCATION_LABEL,
+  } from "@lib/store.svelte";
   import { formatDistance, formatDuration } from "@lib/campus-route";
-  import type { RideLeg } from "@lib/travel-graph/journey";
+  import { findRoom } from "@lib/local/data/utils";
+  import { expandCampusAbbreviations } from "@lib/place-facts";
+  import { findNextClass, formatClock } from "@lib/today-agenda";
+  import DesignIcon from "@ui/DesignIcon.svelte";
+  import Button from "@ui/ui/Button.svelte";
+  import Notice from "@ui/ui/Notice.svelte";
   import { navigationState as nav } from "./navigation-state.svelte";
 
+  onMount(() => nav.reset);
+
   const journey = $derived(nav.journey);
+  const step = $derived(nav.step);
+  const ride = $derived.by(() => {
+    const leg = step && journey?.legs[step.legIndex];
+    return leg?.kind === "ride" ? leg : null;
+  });
+  const walkAfter = $derived.by(() => {
+    const leg = step && journey?.legs[step.legIndex + 1];
+    return leg?.kind === "walk" ? leg : null;
+  });
+  const walkInstead = $derived(
+    directionsStore.journeys.find((option) => option.kind === "walk"),
+  );
 
   const arrival = $derived(
     new Date(Date.now() + nav.remainingSeconds * 1000).toLocaleTimeString(
-      undefined,
+      "en-PH",
       { hour: "numeric", minute: "2-digit" },
     ),
   );
 
-  const isRide = $derived(
-    journey?.legs.some((leg): leg is RideLeg => leg.kind === "ride") ?? false,
+  const roomCode = $derived(directionsStore.destination?.roomCode);
+  let roomNote = $state<string | null | undefined>(undefined);
+  $effect(() => {
+    const code = roomCode;
+    roomNote = undefined;
+    if (!code) return;
+    let stale = false;
+    void findRoom(code).then((room) => {
+      if (!stale) roomNote = room?.directions?.trim() || null;
+    });
+    return () => {
+      stale = true;
+    };
+  });
+  const nextClass = $derived(
+    findNextClass(
+      plannerStore.activePlan?.sections ?? [],
+      termStore.activeTerm,
+      new Date(),
+    ),
   );
+
+  function openRoom() {
+    const code = roomCode;
+    directionsStore.close();
+    if (!code) return;
+    queryStore.updateQuery({ type: "result", category: "room", value: code });
+    queryStore.inputValue = code;
+  }
+
+  function takeWalk() {
+    if (!walkInstead) return;
+    nav.reset();
+    directionsStore.select(walkInstead.id);
+  }
+
+  function reroute() {
+    const coords = locationStore.coords;
+    if (!coords) return;
+    nav.reset();
+    void directionsStore.setOrigin(
+      { lat: coords[1], lng: coords[0], label: YOUR_LOCATION_LABEL },
+      false,
+    );
+  }
 </script>
 
+{#snippet exit()}
+  <Button
+    kind="secondary"
+    aria-label="Exit navigation"
+    onclick={() => directionsStore.stopNavigation()}
+  >
+    {#snippet icon()}<DesignIcon name="close" />{/snippet}
+    Exit
+  </Button>
+{/snippet}
+
 {#if directionsStore.navigating && journey}
-  <div class="nav">
-    <div class="nav__bar">
-      <div class="nav__summary" role="status" aria-live="polite">
-        {#if nav.arrived}
-          <p class="nav__time">You've arrived</p>
-          <p class="nav__meta">{directionsStore.destination?.label ?? ""}</p>
+  <div class="nav" data-sheet-peek-end>
+    {#if nav.arrived}
+      <div role="status" aria-live="polite">
+        {#if !roomCode}
+          <h2>You’ve arrived</h2>
+        {:else if roomNote === undefined}
+          <p class="main">Looking up how to find it…</p>
         {:else}
-          <p class="nav__time">
-            {formatDuration(nav.remainingSeconds)}
-            <span class="nav__mode" aria-hidden="true">
-              {#if isRide}
-                <Bus size={18} />
-              {:else}
-                <Footprints size={18} />
-              {/if}
-            </span>
+          <p class="main">
+            {roomNote
+              ? expandCampusAbbreviations(roomNote)
+              : "We don’t have directions inside this building yet. Check the signs or ask someone nearby."}
           </p>
-          <p class="nav__meta">
-            {formatDistance(nav.remainingMeters)}, arrives {arrival}
+        {/if}
+        {#if nextClass && nextClass.roomCode === roomCode}
+          <p>{nextClass.courseCode} starts at {formatClock(nextClass.startMin)}</p>
+        {/if}
+      </div>
+      <div class="actions">
+        <Button onclick={directionsStore.close}>
+          {#snippet icon()}<DesignIcon name="check" />{/snippet}
+          Done
+        </Button>
+        {#if roomCode}
+          <Button kind="secondary" onclick={openRoom}>
+            {#snippet icon()}<DesignIcon name="edit" />{/snippet}
+            {roomNote ? "Not right?" : "Suggest directions"}
+          </Button>
+        {/if}
+      </div>
+    {:else if nav.offRoute}
+      <Notice
+        warn
+        icon="info"
+        title={`You look about ${formatDistance(nav.offRouteMeters)} off the route.`}
+      />
+      <h2>{formatDuration(nav.remainingSeconds)} left</h2>
+      <div class="actions">
+        <Button onclick={reroute}>
+          {#snippet icon()}<DesignIcon name="route" />{/snippet}
+          New route
+        </Button>
+        <Button kind="secondary" onclick={() => (nav.keepRoute = true)}>
+          Keep this one
+        </Button>
+      </div>
+      <div class="actions">{@render exit()}</div>
+    {:else if step?.kind === "board" && ride}
+      <div role="status" aria-live="polite">
+        <h2>Usually about {formatDuration(ride.waitSeconds)}</h2>
+        <p>We can’t see where jeeps are right now.</p>
+      </div>
+      <div class="actions">
+        <Button onclick={nav.advance}>
+          {#snippet icon()}<DesignIcon name="check" />{/snippet}
+          I’m on the jeep
+        </Button>
+        {#if walkInstead}
+          <Button kind="secondary" onclick={takeWalk}>
+            {#snippet icon()}<DesignIcon name="walk" />{/snippet}
+            Walk instead
+          </Button>
+        {/if}
+      </div>
+      <div class="actions">{@render exit()}</div>
+    {:else}
+      <div role="status" aria-live="polite">
+        <h2>
+          {step?.kind === "alight" ? "About " : ""}{formatDuration(
+            nav.remainingSeconds,
+          )} left
+        </h2>
+        <p class="main">
+          {step?.kind === "alight"
+            ? walkAfter
+              ? `Then a ${formatDistance(walkAfter.meters)} walk`
+              : `Arrives about ${arrival}`
+            : `${formatDistance(nav.remainingMeters)}, arrives about ${arrival}`}
+        </p>
+        {#if !locationStore.coords}
+          <p>
+            Waiting for your location. The planned time shows until it comes in.
           </p>
         {/if}
       </div>
-
-      <button
-        type="button"
-        class="nav__exit"
-        aria-label="Exit navigation"
-        onclick={() => directionsStore.stopNavigation()}
-      >
-        <X size={18} aria-hidden="true" />
-        Exit
-      </button>
-    </div>
-
-    {#if nav.offRoute && !nav.arrived}
-      <p class="nav__off" role="status">
-        You look about {formatDistance(nav.offRouteMeters)} off the route.
-      </p>
+      <div class="actions">
+        <Button onclick={nav.advance}>
+          {#snippet icon()}<DesignIcon name="check" />{/snippet}
+          {step?.kind === "alight" ? "I got off" : "I’m here"}
+        </Button>
+        {@render exit()}
+      </div>
     {/if}
-
-    {#if !locationStore.coords}
-      <p class="nav__off" role="status">
-        Waiting for your location. The planned time shows until it comes in.
-      </p>
-    {/if}
-
-    <ol class="nav__steps" aria-label="Steps">
-      {#each nav.steps as step, index (index)}
-        <li
-          class="nav__step"
-          class:nav__step--current={index === nav.stepIndex && !nav.arrived}
-          class:nav__step--done={index < nav.stepIndex || nav.arrived}
-          aria-current={index === nav.stepIndex && !nav.arrived
-            ? "step"
-            : undefined}
-        >
-          <span
-            class="nav__step-icon"
-            style:color={step.color ?? "var(--color-brand, #8d1437)"}
-            aria-hidden="true"
-          >
-            {#if step.kind === "walk"}
-              <Footprints size={18} />
-            {:else}
-              <Bus size={18} />
-            {/if}
-          </span>
-          <span class="nav__step-body">
-            <span class="nav__step-text">{step.text}</span>
-            <span class="nav__step-detail">{step.detail}</span>
-          </span>
-        </li>
-      {/each}
-    </ol>
   </div>
+
+  {#if nav.steps.length > 1 && !nav.arrived}
+    <section aria-labelledby="nav-steps">
+      <h3 id="nav-steps">All steps</h3>
+      <ol aria-label="Steps">
+        {#each nav.steps as item, index (index)}
+          <li
+            class:current={index === nav.stepIndex}
+            class:done={index < nav.stepIndex}
+            aria-current={index === nav.stepIndex ? "step" : undefined}
+          >
+            <DesignIcon
+              name={item.kind === "walk"
+                ? "walk"
+                : item.kind === "board"
+                  ? "jeepney"
+                  : "flag"}
+            />
+            <span><strong>{item.text}</strong>{item.detail}</span>
+          </li>
+        {/each}
+      </ol>
+    </section>
+  {/if}
 {/if}
 
 <style>
-  .nav {
+  .nav,
+  section {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
-    width: 100%;
-  }
-
-  .nav__bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
     gap: 0.75rem;
   }
 
-  .nav__exit {
-    display: inline-flex;
-    flex: 0 0 auto;
-    align-items: center;
-    justify-content: center;
-    gap: 0.25rem;
-    /* 44px target, matching the browse chips (#942). */
-    min-width: 2.75rem;
-    height: 2.75rem;
-    padding: 0 1rem 0 0.75rem;
-    border: none;
-    border-radius: 999px;
-    background: var(--theme-accent-fill, #b91c1c);
-    color: #fff;
-    font-size: 0.9375rem;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  .nav__exit:hover,
-  .nav__exit:focus-visible {
-    background: var(--theme-accent-fill, #991b1b);
-  }
-
-  .nav__summary {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-
-  .nav__time {
-    display: flex;
-    align-items: center;
-    gap: 0.375rem;
-    margin: 0;
-    color: var(--theme-green-text, #15803d);
-    font-size: 1.375rem;
+  h2 {
+    font-size: 1.25rem;
     font-weight: 700;
-    line-height: 1.15;
+    line-height: 1.25;
   }
 
-  .nav__mode {
-    display: inline-flex;
-    color: var(--theme-text, #3f3f46);
+  h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.3;
   }
 
-  .nav__meta {
-    margin: 0;
-    color: var(--theme-text-2, #52525b);
+  p {
+    margin-top: 0.25rem;
+    color: var(--theme-text-muted);
     font-size: 0.875rem;
+    line-height: 1.4;
   }
 
-  .nav__off {
-    margin: 0;
-    color: var(--theme-amber-text, #92400e);
-    font-size: 0.75rem;
+  .main {
+    color: var(--theme-text);
+    font-size: 1rem;
   }
 
-  .nav__steps {
+  .actions {
     display: flex;
-    flex-direction: column;
-    margin: 0.25rem 0 0;
-    padding: 0.5rem 0 0;
-    border-top: 1px solid var(--theme-border, #e4e4e7);
-    list-style: none;
+    gap: 0.5rem;
   }
 
-  .nav__step {
+  .actions :global(.button) {
+    flex: 1 1 0;
+  }
+
+  li {
     display: flex;
     gap: 0.75rem;
-    padding: 0.625rem 0.5rem;
-    border-radius: 0.625rem;
+    padding-block: 0.5rem;
+    color: var(--theme-text-muted);
+    font-size: 0.875rem;
+    line-height: 1.4;
   }
 
-  .nav__step--current {
-    background: var(--theme-green-soft, #f0fdf4);
-  }
-
-  .nav__step--done {
-    opacity: 0.55;
-  }
-
-  .nav__step-icon {
-    display: flex;
-    flex: 0 0 auto;
-    padding-top: 0.125rem;
-  }
-
-  .nav__step-body {
-    display: flex;
-    flex-direction: column;
-    gap: 0.125rem;
-    min-width: 0;
-  }
-
-  .nav__step-text {
-    color: var(--theme-text, #18181b);
-    font-size: 0.9375rem;
+  li strong {
+    display: block;
+    color: var(--theme-text);
     font-weight: 600;
   }
 
-  .nav__step-detail {
-    color: var(--theme-text-2, #52525b);
-    font-size: 0.8125rem;
+  .done strong {
+    color: inherit;
+  }
+
+  .current {
+    margin-inline: -0.625rem;
+    padding-inline: 0.625rem;
+    border-radius: 0.5rem;
+    background: var(--theme-accent-soft);
   }
 </style>

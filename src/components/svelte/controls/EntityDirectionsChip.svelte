@@ -10,6 +10,8 @@
     lat: number;
     lon: number;
     destinationLabel?: string;
+    /** Set for a room: arriving at the building goes on to finding it. */
+    roomCode?: string;
     label?: string;
     toolbar?: boolean;
     /** Filled main action (place sheet header). */
@@ -21,6 +23,7 @@
     lat,
     lon,
     destinationLabel,
+    roomCode,
     label = "Directions",
     toolbar = true,
     primary = false,
@@ -45,6 +48,7 @@
       lat,
       lng: lon,
       label: destinationLabel ?? "Destination",
+      roomCode,
     };
 
     if (directionsStore.active && directionsStore.addingStop) {

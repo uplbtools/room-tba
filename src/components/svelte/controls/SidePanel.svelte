@@ -92,10 +92,10 @@
         (queryStore.category === "browse" &&
           queryStore.queryValue !== "jeepney")),
   );
-  // Directions peek ends under the Start row (peekFitTo); the ratio is only
-  // the ceiling, and the fallback before that row exists.
+  // A peek ends at [data-sheet-peek-end]; the ratio is only the ceiling, and
+  // the fallback for content that marks no end.
   const sheetPeekRatio = $derived(
-    navPeek ? 0.22 : directionsPeek ? 0.44 : listPeek ? 0.68 : 0.48,
+    navPeek ? 0.44 : directionsPeek ? 0.66 : listPeek ? 0.68 : 0.48,
   );
 
   // Follow mode and map edit both need the map, so the sheet drops to peek.
@@ -276,11 +276,7 @@
     bind:snap={mobileSnap}
     peekRatio={sheetPeekRatio}
     fullScreen={entitySheet}
-    peekFitTo={navPeek
-      ? ".nav__bar"
-      : directionsPeek
-        ? ".directions__start-row"
-        : "[data-sheet-peek-end], .place-sheet-header__actions, .sk-detail__actions"}
+    peekFitTo="[data-sheet-peek-end], .place-sheet-header__actions, .sk-detail__actions"
     topInset="var(--mobile-detail-sheet-top-inset, 0px)"
     bottomInset={sheetBottomInset}
     scrollResetKey={panelIdentity}

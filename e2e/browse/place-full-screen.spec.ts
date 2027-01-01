@@ -9,7 +9,7 @@ test.describe("place full-screen view @mobile", () => {
   const fullScreen = (page: Page) =>
     page.getByRole("dialog", { name: "Place details" });
   const title = (page: Page) =>
-    page.locator(".bottom-sheet .place-sheet-header__title");
+    page.locator(".bottom-sheet .place-sheet-header h2");
 
   async function openFullScreen(page: Page) {
     await title(page).click();

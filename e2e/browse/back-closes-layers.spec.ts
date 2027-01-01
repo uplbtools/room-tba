@@ -115,7 +115,7 @@ test.describe("Back closes layers", () => {
       .click();
     await expect(page).toHaveURL(/\/building\//);
     await expect(
-      page.getByRole("button", { name: "Back to buildings" }),
+      page.getByRole("button", { name: "Back to Class buildings" }),
     ).toBeVisible();
 
     await page.goBack();
@@ -155,7 +155,7 @@ test.describe("URL state", () => {
       page.getByRole("heading", { name: E2E_FIXTURES.buildingName }),
     ).toBeVisible({ timeout: 10_000 });
     await expect(
-      page.getByRole("button", { name: "Back to buildings" }),
+      page.getByRole("button", { name: "Back to Class buildings" }),
     ).toHaveCount(0);
   });
 

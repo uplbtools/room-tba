@@ -9,6 +9,7 @@
     icon?: Snippet;
     /** Renders a link that looks like the button. */
     href?: string;
+    target?: "_blank";
     children: Snippet;
   };
 
@@ -17,6 +18,7 @@
     size = "regular",
     icon,
     href,
+    target,
     children,
     type = "button",
     ...rest
@@ -24,7 +26,7 @@
 </script>
 
 {#if href}
-  <a {href} class="button {kind} {size}" aria-label={rest["aria-label"]}>
+  <a {href} {target} rel={target && "noopener noreferrer"} class="button {kind} {size}" aria-label={rest["aria-label"]}>
     {@render icon?.()}
     {@render children()}
   </a>

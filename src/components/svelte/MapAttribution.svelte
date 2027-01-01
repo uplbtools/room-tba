@@ -270,7 +270,7 @@
     height: 1.25rem;
   }
 
-  @media (max-width: 47.99rem) {
+  @media (max-width: 63.99rem) {
     .map-attribution {
       padding:0;
       gap:0;

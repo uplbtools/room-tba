@@ -1,64 +1,153 @@
 <script lang="ts">
   /**
-   * Google-Maps-shaped directions: travel-mode tabs with their times, a
-   * pinned Start row (the sheet's peek ends just under it), and route cards
-   * ranked fastest first, inside the mobile sheet / desktop drawer (#966).
+   * The trip under the From / To card (#966): how long the chosen way takes,
+   * its steps, Start, and the other ways there.
    *
    * The map stays live behind this panel — see BottomSheet, which no longer
    * lays a dismiss scrim over the map strip.
    */
   import { untrack } from "svelte";
-  import Footprints from "@lucide/svelte/icons/footprints";
-  import Bus from "@lucide/svelte/icons/bus";
-  import Navigation from "@lucide/svelte/icons/navigation";
+  import { MediaQuery } from "svelte/reactivity";
   import {
     directionsStore,
     locationStore,
     mapStore,
+    toastStore,
     YOUR_LOCATION_LABEL,
-    type DirectionsMode,
   } from "@lib/store.svelte";
   import { formatDistance, formatDuration } from "@lib/campus-route";
-  import {
-    describeJourney,
-    PLAN_STATUS_NOTES,
-    type Journey,
-    type RideLeg,
-  } from "@lib/travel-graph/journey";
-  import { journeyOptionLabel } from "@lib/travel-graph/plan-multi-leg";
+  import { darkenForWhiteText } from "@lib/color-contrast";
+  import { getGoogleMapsPinUrl } from "@lib/google-maps-links";
+  import { onlineStatus } from "@lib/stores/online-status.svelte";
+  import type { Journey, RideLeg } from "@lib/travel-graph/journey";
+  import { MAX_DIRECTIONS_WAYPOINTS } from "@lib/store.svelte";
+  import DesignIcon from "@ui/DesignIcon.svelte";
+  import Button from "@ui/ui/Button.svelte";
+  import Notice from "@ui/ui/Notice.svelte";
+  import Row from "@ui/ui/Row.svelte";
+  import MapPicker from "./MapPicker.svelte";
   import NavigationBar from "./NavigationBar.svelte";
-  import CommuteItinerary from "./CommuteItinerary.svelte";
+  import TripChoices from "./TripChoices.svelte";
+  import TripSteps from "./TripSteps.svelte";
   import { fitDirectionsRoute } from "./fit-route";
   import { JEEPNEY_FARE_NOTE } from "@constants/jeepney-routes";
-  import {
-    JEEPNEY_KPH,
-    JEEPNEY_WAIT_SECONDS,
-    WALK_KPH,
-  } from "@constants/travel-modes";
+
+  /** Web: a computer is for planning, so it shares the trip instead. */
+  const web = new MediaQuery("min-width: 64rem");
 
   const journeys = $derived(directionsStore.journeys);
   const selected = $derived(directionsStore.selected);
+  const stops = $derived(directionsStore.waypoints);
 
-  const MODE_LABELS: Record<DirectionsMode, string> = {
-    walk: "Walk",
-    transit: "Jeep",
-  };
-
-  /** Clock time the rider actually arrives — the "how long till" answer. */
+  /** Clock time the rider actually arrives: the "how long till" answer. */
   function arrivalLabel(seconds: number): string {
-    const at = new Date(Date.now() + seconds * 1000);
-    return at.toLocaleTimeString(undefined, {
+    return new Date(Date.now() + seconds * 1000).toLocaleTimeString("en-PH", {
       hour: "numeric",
       minute: "2-digit",
     });
   }
 
-  function rideLeg(journey: Journey): RideLeg | undefined {
-    return journey.legs.find((leg): leg is RideLeg => leg.kind === "ride");
-  }
-
   function rideLegs(journey: Journey): RideLeg[] {
     return journey.legs.filter((leg): leg is RideLeg => leg.kind === "ride");
+  }
+
+  const title = $derived.by(() => {
+    if (!selected) return "";
+    if (selected.kind === "transit") {
+      return `About ${formatDuration(selected.seconds)} by jeep`;
+    }
+    return stops.length > 0
+      ? `${formatDuration(selected.seconds)} walk, ${formatDistance(selected.meters)}`
+      : `${formatDuration(selected.seconds)} walk`;
+  });
+
+  /** One block per part of the trip, as wide as it is long. */
+  const parts = $derived.by(() => {
+    if (!selected) return [];
+    const out: { kind: "walk" | "wait" | "ride"; seconds: number; color?: string }[] =
+      [];
+    for (const leg of selected.legs) {
+      if (leg.kind === "walk") {
+        if (leg.seconds >= 30) out.push({ kind: "walk", seconds: leg.seconds });
+        continue;
+      }
+      out.push({ kind: "wait", seconds: leg.waitSeconds });
+      out.push({
+        kind: "ride",
+        seconds: leg.seconds - leg.waitSeconds,
+        color: darkenForWhiteText(leg.color),
+      });
+    }
+    return out;
+  });
+
+  const placeNames = $derived([
+    ...stops.map((stop) => stop.label),
+    directionsStore.destination?.label ?? "your destination",
+  ]);
+
+  /** Under the title: what the trip is made of, or why it is the pick. */
+  const note = $derived.by(() => {
+    if (!selected) return null;
+    if (selected.kind === "transit") return null;
+    if (stops.length > 0) {
+      const walks = selected.legs.filter((leg) => leg.kind === "walk");
+      return walks.length === placeNames.length
+        ? walks
+            .map(
+              (leg, i) =>
+                `${i > 0 ? "then " : ""}${formatDuration(leg.seconds)} to ${placeNames[i]}`,
+            )
+            .join(", ")
+        : null;
+    }
+    if (selected.id !== directionsStore.fastestId) return null;
+    return journeys.some((journey) => journey.kind === "transit")
+      ? "Walking is fastest."
+      : "Walking is fastest. No jeep route saves time here.";
+  });
+
+  const others = $derived(
+    journeys.filter((journey) => journey.id !== selected?.id),
+  );
+
+  function otherTitle(journey: Journey): string {
+    return `${formatDuration(journey.seconds)} ${journey.kind === "walk" ? "walk" : "by jeep"}`;
+  }
+
+  function otherDetail(journey: Journey): string {
+    if (journey.kind === "walk") return formatDistance(journey.meters);
+    return [
+      rideLegs(journey)
+        .map((leg) => leg.routeName)
+        .join(", then "),
+      journey.fare && `₱${journey.fare.regular}`,
+    ]
+      .filter(Boolean)
+      .join(", ");
+  }
+
+  /** Choosing a field's place: the list for that end replaces the trip. */
+  const choosing = $derived.by((): "origin" | "destination" | null => {
+    if (directionsStore.picking) return directionsStore.picking;
+    if (!directionsStore.destination) return "destination";
+    return directionsStore.phase === "planning" && !directionsStore.origin
+      ? "origin"
+      : null;
+  });
+
+  function pickOnMap(end: "origin" | "destination") {
+    directionsStore.beginPick(end);
+    directionsStore.beginMapPick();
+  }
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(location.href);
+      toastStore.show("Link copied.", "success");
+    } catch {
+      toastStore.show("Couldn’t copy the link.", "error");
+    }
   }
 
   /** Fit once per plan shape so open/replan/add-stop reframes both ends. */
@@ -81,10 +170,6 @@
       untrack(() => fitDirectionsRoute());
     }, 180);
   });
-
-  const statusNote = $derived(
-    directionsStore.status ? PLAN_STATUS_NOTES[directionsStore.status] : null,
-  );
 
   /**
    * The chip fires before the GPS watch has a fix, so the first plan often has
@@ -154,172 +239,201 @@
 <section class="directions" aria-label="Directions">
   {#if directionsStore.navigating}
     <NavigationBar />
-  {:else if !directionsStore.destination}
-    <p class="directions__note" role="status">
-      Search for a place or tap the map to choose where you're going.
-    </p>
-  {:else if directionsStore.phase === "planning" && directionsStore.origin}
-    <p class="directions__note" role="status">Finding the best ways there…</p>
-  {:else if directionsStore.phase === "planning"}
-    <!-- No start point yet. Location can be denied, unavailable, or a prompt
-         the rider never answers, so never only wait: always offer to pick a
-         start point instead (search or tap the map, as for any stop). -->
+  {:else if directionsStore.pickingOnMap}
+    <MapPicker />
+  {:else if choosing === "destination"}
+    <h2>Where to?</h2>
+    <TripChoices end="destination" />
+    {@render mapButton("destination")}
+  {:else if choosing === "origin"}
     {#if locationStore.failure}
-      <p class="directions__note directions__note--warn" role="status">
-        {locationStore.failure} Choose where you're starting from instead.
-      </p>
+      <div role="status">
+        <h2>Where are you starting from?</h2>
+        <p>{locationStore.failure} You can also pick a place.</p>
+      </div>
+      <TripChoices end="origin" />
+      <Button onclick={() => pickOnMap("origin")}>
+        {#snippet icon()}<DesignIcon name="pin" />{/snippet}
+        Choose starting point
+      </Button>
+      <div data-sheet-peek-end class="grid">
+        <Button
+          kind="secondary"
+          onclick={() => {
+            locationStore.requestLocation();
+            void directionsStore.setOrigin(null, false);
+          }}
+        >
+          {#snippet icon()}<DesignIcon name="retry" />{/snippet}
+          Try my location again
+        </Button>
+      </div>
     {:else}
-      <p class="directions__note" role="status">
-        Waiting for your location. You can also choose where you're starting from.
-      </p>
+      <div role="status">
+        <h2>Start from</h2>
+        {#if locationStore.isTracking && !directionsStore.picking}
+          <p>Waiting for your location. You can also pick a place.</p>
+        {/if}
+      </div>
+      <TripChoices end="origin" />
+      {@render mapButton("origin")}
     {/if}
-    <!-- "Use my location" (the retry) sits under the From field. -->
-    <button
-      type="button"
-      class="directions__ghost"
-      onclick={() => directionsStore.beginPick("origin")}
-    >
-      Choose starting point
-    </button>
+  {:else if directionsStore.phase === "planning"}
+    <p role="status">Finding the best ways there…</p>
   {:else if directionsStore.phase === "error"}
-    <p class="directions__note directions__note--warn" role="status">
-      Could not load the campus path map. Check your connection and try again.
-    </p>
-  {:else if journeys.length === 0}
-    <p class="directions__note directions__note--warn" role="status">
-      {statusNote ?? "No route found."}
-    </p>
-  {:else}
-    <div class="directions__modes" role="tablist" aria-label="Travel mode">
-      {#each directionsStore.modes as { mode, seconds } (mode)}
-        <button
-          type="button"
-          role="tab"
-          class="directions__mode"
-          aria-selected={directionsStore.mode === mode}
-          aria-label={`${MODE_LABELS[mode]}, ${formatDuration(seconds)}`}
-          onclick={() => directionsStore.selectMode(mode)}
-        >
-          {#if mode === "transit"}
-            <Bus size={16} aria-hidden="true" />
-          {:else}
-            <Footprints size={16} aria-hidden="true" />
-          {/if}
-          <span aria-hidden="true">{formatDuration(seconds)}</span>
-        </button>
-      {/each}
+    <div role="status">
+      <h2>Couldn’t load the campus paths</h2>
+      <p>
+        Check your connection and try again. The place is still marked on the
+        map.
+      </p>
     </div>
-
-    {#if selected}
-      <!-- The sheet's peek ends under this row, so Start is always in reach. -->
-      <div class="directions__start-row">
-        <div class="directions__summary">
-          <p class="directions__summary-time">
-            {formatDuration(selected.seconds)}
-            <span class="directions__summary-meters"
-              >({formatDistance(selected.meters)})</span
-            >
-          </p>
-          <p class="directions__summary-meta">
-            {#if selected.id === directionsStore.fastestId}
-              <span class="directions__fastest">Fastest</span>,
-            {/if}
-            arrives {arrivalLabel(selected.seconds)}
-          </p>
-        </div>
-        <button
-          type="button"
-          class="directions__show"
-          onclick={() => directionsStore.startNavigation()}
+    <div class="pair" data-sheet-peek-end>
+      <Button onclick={() => void directionsStore.refresh()}>
+        {#snippet icon()}<DesignIcon name="retry" />{/snippet}
+        Try again
+      </Button>
+      <Button kind="secondary" onclick={directionsStore.close}>
+        {#snippet icon()}<DesignIcon name="close" />{/snippet}
+        Close
+      </Button>
+    </div>
+  {:else if !selected}
+    {@const startOutside = directionsStore.status === "origin-off-network"}
+    {@const outside =
+      startOutside || directionsStore.status === "destination-off-network"}
+    <div role="status">
+      <h2>
+        {outside
+          ? `That ${startOutside ? "start" : "place"} is outside our map`
+          : "No path found"}
+      </h2>
+      <p>
+        {outside
+          ? "We only map campus paths, so we can’t plan this trip yet."
+          : "No campus path in our map connects these two. It may still be walkable."}
+      </p>
+    </div>
+    <Button
+      onclick={() => pickOnMap(startOutside ? "origin" : "destination")}
+    >
+      {#snippet icon()}<DesignIcon name="pin" />{/snippet}
+      Choose {startOutside ? "a start" : "a place"} on campus
+    </Button>
+    {#if directionsStore.destination}
+      <div class="grid" data-sheet-peek-end>
+        <Button
+          kind="secondary"
+          href={getGoogleMapsPinUrl(
+            directionsStore.destination.lat,
+            directionsStore.destination.lng,
+            directionsStore.destination.label,
+          )}
+          target="_blank"
         >
-          <Navigation size={16} aria-hidden="true" />
-          Start
-        </button>
+          {#snippet icon()}<DesignIcon name="external" />{/snippet}
+          Open in Google Maps
+        </Button>
       </div>
     {/if}
-
-    <ul class="directions__options" aria-label="Routes">
-      {#each journeys as journey (journey.id)}
-        {@const ride = rideLeg(journey)}
-        {@const isSelected = selected?.id === journey.id}
-        {@const modeLabel = journeyOptionLabel(journey)}
-        <li>
-          <button
-            type="button"
-            class="option"
-            class:option--selected={isSelected}
-            aria-pressed={isSelected}
-            onclick={() => directionsStore.select(journey.id)}
-          >
-            <span
-              class="option__icon"
-              style:color={ride ? ride.color : "var(--color-brand, #8d1437)"}
-              aria-hidden="true"
-            >
-              {#if ride}
-                <Bus size={20} />
-              {:else}
-                <Footprints size={20} />
-              {/if}
-            </span>
-
-            <span class="option__body">
-              <span class="option__mode">
-                {modeLabel}{#if journey.id === directionsStore.fastestId},
-                  <span class="directions__fastest">Fastest</span>{/if}
-              </span>
-              <span class="option__time"
-                >{formatDuration(journey.seconds)}</span
-              >
-              <span class="option__meta">
-                {formatDistance(journey.meters)}, arrives {arrivalLabel(
-                  journey.seconds,
-                )}
-              </span>
-              <span class="option__desc">{describeJourney(journey)}</span>
-              {#if ride && !isSelected}
-                {#each rideLegs(journey) as leg, n (n)}
-                  <span class="option__desc">
-                    {n > 0 ? "Then board" : "Board"} at {leg.boardStopName}, alight
-                    at {leg.alightStopName}
-                  </span>
-                {/each}
-              {/if}
-              {#if journey.fare}
-                <span class="option__fare">
-                  ₱{journey.fare.regular} regular, ₱{journey.fare.discounted} student/senior/PWD{rideLegs(
-                    journey,
-                  ).length > 1
-                    ? " (both rides)"
-                    : ""}
-                </span>
-              {/if}
-            </span>
-          </button>
-          {#if ride && isSelected}
-            <!-- Outside the option button (no nested buttons): tap a stop
-                 name to see where to board or get off. -->
-            <CommuteItinerary {journey} onstop={flyToStop} />
-          {/if}
-        </li>
-      {/each}
-    </ul>
-
-    <div class="directions__actions">
-      <button
-        type="button"
-        class="directions__ghost"
-        onclick={() => fitDirectionsRoute()}
-      >
-        Show on map
-      </button>
+  {:else}
+    {#if !onlineStatus.online}
+      <Notice
+        icon="info"
+        title="You’re offline. Walking directions still work."
+      />
+    {/if}
+    <div>
+      <h2 class="big">{title}</h2>
+      {#if selected.kind === "transit" || stops.length === 0}
+        <p class="arrive">
+          {formatDistance(selected.meters)}, arrives about {arrivalLabel(
+            selected.seconds,
+          )}
+        </p>
+      {/if}
+      {#if note && stops.length === 0}<p>{note}</p>{/if}
     </div>
-
-    <p class="directions__caveat">
-      Estimated from campus path data at {WALK_KPH} km/h walking. Jeep times
-      assume a {Math.round(JEEPNEY_WAIT_SECONDS / 60)} min wait and a {JEEPNEY_KPH}
-      km/h average. There's no live tracking.
-      {#if selected && rideLeg(selected)}
+    {#if parts.length > 1}
+      <ul class="bar" aria-label="Parts of the trip">
+        {#each parts as part, i (i)}
+          <li
+            class={part.kind}
+            style:flex-grow={Math.max(part.seconds, 120)}
+            style:background={part.color}
+          >
+            <DesignIcon
+              name={part.kind === "walk"
+                ? "walk"
+                : part.kind === "wait"
+                  ? "clock"
+                  : "jeepney"}
+              size={16}
+            />
+            <span class="sr-only">{part.kind}</span>
+            {formatDuration(part.seconds)}
+          </li>
+        {/each}
+      </ul>
+    {/if}
+    {#if note && stops.length > 0}<p>{note}</p>{/if}
+    {#if selected.kind === "transit"}
+      <TripSteps
+        journey={selected}
+        places={placeNames}
+        roomCode={directionsStore.destination?.roomCode}
+        onstop={flyToStop}
+      />
+    {/if}
+    <div class="pair" data-sheet-peek-end>
+      {#if web.current}
+        <Button onclick={copyLink}>
+          {#snippet icon()}<DesignIcon name="copy" />{/snippet}
+          Copy link
+        </Button>
+      {:else}
+        <Button onclick={() => directionsStore.startNavigation()}>
+          {#snippet icon()}<DesignIcon name="start" />{/snippet}
+          Start
+        </Button>
+      {/if}
+      {#if stops.length < MAX_DIRECTIONS_WAYPOINTS}
+        <Button kind="secondary" onclick={directionsStore.beginAddStop}>
+          {#snippet icon()}<DesignIcon name="plus" />{/snippet}
+          Add stop
+        </Button>
+      {/if}
+    </div>
+    {#if others.length > 0}
+      <section aria-labelledby="other-ways">
+        <h3 id="other-ways">Other ways</h3>
+        <ul>
+          {#each others as journey (journey.id)}
+            <Row title={otherTitle(journey)} detail={otherDetail(journey)}>
+              {#snippet icon()}
+                <DesignIcon
+                  name={journey.kind === "walk" ? "walk" : "jeepney"}
+                  size={22}
+                />
+              {/snippet}
+              {#snippet trailing()}
+                <Button
+                  kind="soft"
+                  size="small"
+                  aria-label={`See the way that takes ${otherTitle(journey)}`}
+                  onclick={() => directionsStore.select(journey.id)}
+                >
+                  See
+                </Button>
+              {/snippet}
+            </Row>
+          {/each}
+        </ul>
+      </section>
+    {/if}
+    <p class="small">
+      Times are estimates. We can’t see where jeeps are right now.
+      {#if selected.kind === "transit"}
         {selected.fare
           ? JEEPNEY_FARE_NOTE
           : "Town jeep fares depend on distance, so ask the driver."}
@@ -328,289 +442,113 @@
   {/if}
 </section>
 
+{#snippet mapButton(end: "origin" | "destination")}
+  <div class="grid" data-sheet-peek-end>
+    <Button kind="secondary" onclick={() => pickOnMap(end)}>
+      {#snippet icon()}<DesignIcon name="pin" />{/snippet}
+      Pick on the map
+    </Button>
+  </div>
+{/snippet}
+
 <style>
   .directions {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
-    width: 100%;
-    max-width: 100%;
-    min-width: 0;
-    box-sizing: border-box;
-  }
-
-  .directions__note {
-    margin: 0;
-    color: var(--theme-text-2, #52525b);
-    font-size: 0.875rem;
-  }
-
-  .directions__note--warn {
-    color: var(--theme-amber-text, #92400e);
-  }
-
-  .directions__options {
-    display: flex;
-    flex-direction: column;
-    gap: 0.375rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    min-width: 0;
-    max-width: 100%;
-  }
-
-  .directions__options > li {
-    min-width: 0;
-    max-width: 100%;
-  }
-
-  .option {
-    display: flex;
-    gap: 0.625rem;
-    width: 100%;
-    max-width: 100%;
-    min-width: 0;
-    box-sizing: border-box;
-    /* 44px minimum target, matching the browse chips (#942). */
-    min-height: 2.75rem;
-    padding: 0.625rem;
-    border: 1px solid transparent;
-    border-radius: 0.75rem;
-    background: var(--theme-surface, #fafafa);
-    text-align: left;
-    cursor: pointer;
-  }
-
-  .option:hover {
-    background: var(--theme-surface-2, #f4f4f5);
-  }
-
-  .option--selected {
-    border-color: var(--color-brand, var(--theme-accent-text, #8d1437));
-    background: var(--theme-surface, #fff);
-    box-shadow: var(--shadow-results, 0 2px 6px rgb(36 37 46 / 0.2));
-  }
-
-  .option__icon {
-    display: flex;
-    flex: 0 0 auto;
-    align-items: flex-start;
-    padding-top: 0.125rem;
-  }
-
-  .option__body {
-    display: flex;
-    flex: 1 1 auto;
-    flex-direction: column;
-    gap: 0.125rem;
-    min-width: 0;
-  }
-
-  .option__mode {
-    color: var(--theme-text-2, #52525b);
-    font-size: 0.6875rem;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    text-transform: uppercase;
-  }
-
-  .option__time {
-    color: var(--theme-text, #18181b);
-    font-size: 1.125rem;
-    font-weight: 700;
-    line-height: 1.2;
-  }
-
-  .option__meta {
-    color: var(--theme-text, #3f3f46);
-    font-size: 0.8125rem;
-  }
-
-  .option__desc,
-  .option__fare {
-    color: var(--theme-text-2, #52525b);
-    font-size: 0.75rem;
-    line-height: 1.35;
-  }
-
-  .option__fare {
-    color: var(--theme-text, #3f3f46);
-    font-weight: 600;
-  }
-
-  .directions__actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    min-width: 0;
-  }
-
-  .directions__ghost {
-    flex: 0 1 auto;
-    min-width: 0;
-    min-height: 2.75rem;
-    padding: 0.625rem 1rem;
-    border: 1px solid var(--theme-border, #e4e4e7);
-    border-radius: 999px;
-    background: var(--theme-surface, #fff);
-    color: var(--theme-text, #3f3f46);
-    font-size: 0.9375rem;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  .directions__ghost:hover,
-  .directions__ghost:focus-visible {
-    background: var(--theme-surface-2, #f4f4f5);
-  }
-
-  .directions__modes {
-    display: flex;
-    gap: 0.375rem;
-    min-width: 0;
-  }
-
-  .directions__mode {
-    display: inline-flex;
-    flex: 0 1 auto;
-    align-items: center;
-    gap: 0.375rem;
-    min-width: 0;
-    min-height: 2.75rem;
-    padding: 0.375rem 0.875rem;
-    border: 1px solid var(--theme-border, #e4e4e7);
-    border-radius: 999px;
-    background: var(--theme-surface, #fff);
-    color: var(--theme-text, #3f3f46);
-    font-size: 0.875rem;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  .directions__mode[aria-selected="true"] {
-    border-color: transparent;
-    background: var(--theme-accent-soft, #fbe9ee);
-    color: var(--color-brand, var(--theme-accent-text, #8d1437));
-  }
-
-  .directions__start-row {
-    display: flex;
-    align-items: center;
     gap: 0.75rem;
-    min-width: 0;
-    padding: 0.125rem 0 0.25rem;
   }
 
-  .directions__summary {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-
-  .directions__summary-time {
-    margin: 0;
-    color: var(--theme-text, #18181b);
+  h2 {
     font-size: 1.25rem;
     font-weight: 700;
-    line-height: 1.2;
+    line-height: 1.25;
   }
 
-  .directions__summary-meters {
-    color: var(--theme-text-2, #52525b);
-    font-size: 0.9375rem;
-    font-weight: 500;
-  }
-
-  .directions__summary-meta {
-    margin: 0;
-    color: var(--theme-text-2, #52525b);
-    font-size: 0.8125rem;
-  }
-
-  .directions__fastest {
-    color: var(--theme-green-text, #15803d);
-    font-weight: 700;
-    letter-spacing: normal;
-    text-transform: none;
-  }
-
-  .directions__show {
-    display: flex;
-    flex: 0 0 auto;
-    align-items: center;
-    justify-content: center;
-    gap: 0.375rem;
-    min-width: 0;
-    min-height: 2.75rem;
-    padding: 0.625rem 1.5rem;
-    border: none;
-    border-radius: 999px;
-    background: var(--color-brand, var(--theme-accent-fill, #8d1437));
-    color: #fff;
-    font-size: 0.9375rem;
+  h3 {
+    font-size: 1rem;
     font-weight: 600;
-    cursor: pointer;
+    line-height: 1.3;
   }
 
-  .directions__show:hover,
-  .directions__show:focus-visible {
-    filter: brightness(1.08);
-  }
-
-  .directions__caveat {
-    margin: 0;
-    color: var(--theme-text-2, #71717a);
-    font-size: 0.6875rem;
+  p {
+    color: var(--theme-text-muted);
+    font-size: 0.875rem;
     line-height: 1.4;
   }
 
-  /* Phone landscape: the From / To card leaves the side panel one short
-     strip above the nav, so the mode tabs and the Start row share one line
-     and Start is in reach without scrolling. */
-  @media (orientation: landscape) and (max-height: 500px) {
-    .directions {
-      flex-flow: row wrap;
-      align-items: center;
-      column-gap: 0.5rem;
-    }
-
-    .directions > :global(*) {
-      flex: 1 0 100%;
-    }
-
-    .directions > .directions__modes {
-      flex: 0 0 auto;
-    }
-
-    .directions > .directions__start-row {
-      flex: 1 1 0;
-      gap: 0.5rem;
-      padding: 0;
-    }
-
-    .directions__mode,
-    .directions__show {
-      min-height: 2.5rem;
-      padding-block: 0.25rem;
-    }
-
-    .directions__show {
-      padding-inline: 1rem;
-    }
-
-    .directions__summary-time {
-      font-size: 1rem;
-    }
-
-    .directions__summary-meters,
-    .directions__summary-meta {
-      font-size: 0.75rem;
-    }
+  h2 + p {
+    margin-top: 0.25rem;
   }
 
-  .directions__modes { padding:0.25rem; border-radius:1rem; background:var(--theme-surface-3); }
-  .directions__mode { border-radius:0.75rem; min-height:2.5rem; }
-  .directions__mode[aria-selected="true"] { background:var(--theme-surface); color:var(--theme-text); box-shadow:var(--shadow-search); }
-  .option { border-radius:1rem; padding:1rem; }
+  .arrive {
+    color: var(--theme-text);
+    font-size: 1rem;
+  }
 
+  .arrive + p {
+    margin-top: 0.25rem;
+  }
+
+  .small {
+    font-size: 0.75rem;
+  }
+
+  .grid {
+    display: grid;
+  }
+
+  .pair {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .pair :global(.button) {
+    flex: 1 1 0;
+  }
+
+  .bar {
+    display: flex;
+    gap: 0.25rem;
+  }
+
+  .bar li {
+    display: inline-flex;
+    flex: 1 0 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    min-height: 2.375rem;
+    padding-inline: 0.5rem;
+    border: 1px solid transparent;
+    border-radius: 0.5rem;
+    background: var(--theme-soft);
+    font-size: 0.875rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .bar:not(:has(.ride)) li {
+    background: var(--theme-accent-soft);
+    color: var(--theme-accent-text);
+  }
+
+  .bar .wait {
+    border: 1px dashed var(--theme-line-strong);
+    background: none;
+  }
+
+  .bar .ride {
+    color: #fff;
+  }
+
+  @media (min-width: 64rem) {
+    .directions {
+      gap: 0.875rem;
+    }
+
+    .big {
+      font-size: 1.625rem;
+      line-height: 1.2;
+    }
+  }
 </style>

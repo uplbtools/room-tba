@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/svelte";
 import { describe, expect, test, vi } from "vitest";
-import CommuteItinerary from "./CommuteItinerary.svelte";
+import TripSteps from "./TripSteps.svelte";
 import type { Journey } from "@lib/travel-graph/journey";
 import {
   expectNoHorizontalOverflow,
@@ -61,26 +61,31 @@ const journey: Journey = {
   ],
 };
 
-describe("CommuteItinerary", () => {
-  test("reads walk, board, ride, get off, walk at 320px", () => {
+describe("TripSteps", () => {
+  test("reads walk, wait, ride, get off, walk, find at 320px", () => {
     mountAtWidth(320);
-    const { container } = render(CommuteItinerary, { props: { journey } });
+    const { container } = render(TripSteps, {
+      props: { journey, places: ["MB 100"], roomCode: "MB 100" },
+    });
 
-    const steps = [...container.querySelectorAll(".itinerary > li")].map((li) =>
-      li.textContent?.replace(/\s+/g, " ").trim(),
+    const steps = [...container.querySelectorAll("ol > li > div")].map((step) =>
+      step.textContent?.replace(/\s+/g, " ").trim(),
     );
     expect(steps).toEqual([
-      "Walk 4 min (300 m)",
-      "Board Kaliwa / Kanan (Kaliwa) at Carabao Park / Landbank",
-      "Ride 3 stops (7 min) Makiling SchoolSt. Therese / Math Building",
+      "Walk 4 min to Carabao Park / Landbank stop 300 m",
+      "Wait at Carabao Park / Landbank About 5 min. Board the Kaliwa / Kanan (Kaliwa) jeep.",
+      "Ride 3 stops About 7 min. ₱14, or ₱12 student, senior, PWD 2 stops in between Makiling SchoolSt. Therese / Math Building",
       "Get off at Headquarters",
-      "Walk 5 min (300 m)",
+      "Walk 5 min to MB 100 300 m",
+      "Find MB 100",
     ]);
     expectNoHorizontalOverflow(container);
   });
 
   test("intermediate stops stay folded until asked for", () => {
-    const { container } = render(CommuteItinerary, { props: { journey } });
+    const { container } = render(TripSteps, {
+      props: { journey, places: ["MB 100"], roomCode: "MB 100" },
+    });
     const details = container.querySelector("details");
     expect(details?.open).toBe(false);
     expect(screen.getByText("Makiling School")).not.toBeVisible();
@@ -88,17 +93,20 @@ describe("CommuteItinerary", () => {
 
   test("tapping a stop shows it on the map", () => {
     const onstop = vi.fn();
-    render(CommuteItinerary, { props: { journey, onstop } });
+    render(TripSteps, { props: { journey, places: [], onstop } });
 
-    screen.getByRole("button", { name: "Carabao Park / Landbank" }).click();
+    screen
+      .getByRole("button", { name: "Wait at Carabao Park / Landbank" })
+      .click();
     expect(onstop).toHaveBeenLastCalledWith([121.241, 14.161]);
-    screen.getByRole("button", { name: "Headquarters" }).click();
+    screen.getByRole("button", { name: "Get off at Headquarters" }).click();
     expect(onstop).toHaveBeenLastCalledWith([121.245, 14.165]);
   });
 
   test("skips a zero-length walk when boarding at the start", () => {
-    const { container } = render(CommuteItinerary, {
+    const { container } = render(TripSteps, {
       props: {
+        places: [],
         journey: {
           ...journey,
           legs: [
@@ -108,8 +116,8 @@ describe("CommuteItinerary", () => {
         },
       },
     });
-    expect(
-      container.querySelectorAll(".itinerary > li")[0]?.textContent,
-    ).toContain("Board");
+    expect(container.querySelector("ol > li")?.textContent).toContain(
+      "Wait at",
+    );
   });
 });

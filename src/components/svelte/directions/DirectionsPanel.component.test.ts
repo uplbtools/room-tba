@@ -1,6 +1,11 @@
 import { tick } from "svelte";
 import { fireEvent, render, screen } from "@testing-library/svelte";
-import { beforeEach, describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+
+// The map picker names the nearest place from the campus data.
+vi.mock("@lib/context", () => ({
+  getAppData: () => () => ({ loaded: false }),
+}));
 import { directionsStore, locationStore } from "@lib/store.svelte";
 import {
   expectNoHorizontalOverflow,
@@ -66,13 +71,16 @@ describe("DirectionsPanel", () => {
 
   test("offers a start point while waiting on location", async () => {
     seedWaitingForLocation();
+    locationStore.failure = null;
+    locationStore.isTracking = true;
     render(DirectionsPanel);
 
     expect(screen.getByText(/Waiting for your location/)).toBeInTheDocument();
     await fireEvent.click(
-      screen.getByRole("button", { name: "Choose starting point" }),
+      screen.getByRole("button", { name: "Pick on the map" }),
     );
     expect(directionsStore.picking).toBe("origin");
+    expect(directionsStore.pickingOnMap).toBe(true);
   });
 
   test("stops waiting and says why when location fails", () => {
@@ -105,44 +113,29 @@ describe("DirectionsPanel", () => {
   });
 
   test.each([320, 768])(
-    "option card and actions fit without horizontal overflow at %ipx",
+    "the trip and its actions fit without horizontal overflow at %ipx",
     (width) => {
       mountAtWidth(width);
       seedReadyDirections();
       const { container } = render(DirectionsPanel);
 
-      expect(screen.getAllByText("12 min").length).toBeGreaterThan(0);
-      expect(screen.getByRole("tab", { name: "Walk, 12 min" })).toHaveAttribute(
-        "aria-selected",
-        "true",
-      );
-      expect(screen.getByRole("button", { name: "Show on map" })).toBeVisible();
+      expect(
+        screen.getByRole("heading", { name: "12 min walk" }),
+      ).toBeVisible();
       expect(screen.getByRole("button", { name: "Start" })).toBeVisible();
-      expect(container.querySelector(".option--selected")).toBeTruthy();
-
+      expect(screen.getByRole("button", { name: "Add stop" })).toBeVisible();
       expectNoHorizontalOverflow(container as HTMLElement);
-      const panel = container.querySelector(".directions");
-      expect(panel).toBeTruthy();
-      expectNoHorizontalOverflow(panel as HTMLElement);
     },
   );
 
-  test("does not list stops or Add stop in the sheet", () => {
-    mountAtWidth(320);
+  test("Add stop arms the field on the card above", async () => {
     seedReadyDirections();
-    directionsStore.waypoints = [
-      { lat: 14.1605, lng: 121.2405, label: "Main Library" },
-    ];
     render(DirectionsPanel);
-    expect(screen.queryByText("Main Library")).toBeNull();
-    expect(screen.queryByText("Your location")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Add stop" })).toBeNull();
-    expect(
-      screen.queryByRole("button", { name: "Close directions" }),
-    ).toBeNull();
+    await fireEvent.click(screen.getByRole("button", { name: "Add stop" }));
+    expect(directionsStore.addingStop).toBe(true);
   });
 
-  test("mode tabs show each mode's time; cards run fastest first, marked", async () => {
+  test("the other ways are one tap away", async () => {
     seedReadyDirections();
     const jeep: Journey = {
       ...walkJourney,
@@ -153,20 +146,18 @@ describe("DirectionsPanel", () => {
     };
     directionsStore.journeys = [jeep, walkJourney];
     directionsStore.selectedId = jeep.id;
-    const { container } = render(DirectionsPanel);
+    render(DirectionsPanel);
 
-    const walkTab = screen.getByRole("tab", { name: "Walk, 12 min" });
-    const jeepTab = screen.getByRole("tab", { name: "Jeep, 9 min" });
-    expect(jeepTab).toHaveAttribute("aria-selected", "true");
-    const cards = container.querySelectorAll(".option");
-    expect(cards[0]?.textContent).toContain("Fastest");
-    expect(cards[1]?.textContent).not.toContain("Fastest");
-    // The pinned Start row repeats the selected option, distance included.
-    const startRow = container.querySelector(".directions__start-row");
-    expect(startRow?.textContent).toContain("9 min");
-    expect(startRow?.textContent).toContain("(2.0 km)");
-
-    await fireEvent.click(walkTab);
+    expect(
+      screen.getByRole("heading", { name: "About 9 min by jeep" }),
+    ).toBeVisible();
+    expect(screen.getByText(/^2.0 km, arrives about/)).toBeVisible();
+    await fireEvent.click(
+      screen.getByRole("button", {
+        name: "See the way that takes 12 min walk",
+      }),
+    );
     expect(directionsStore.selectedId).toBe("walk");
+    expect(screen.getByRole("heading", { name: "12 min walk" })).toBeVisible();
   });
 });

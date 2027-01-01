@@ -106,7 +106,7 @@ describe("DirectionsRouteChips", () => {
     expect(directionsStore.destination?.label).toBe("Your location");
   });
 
-  test("location denied: empty start with a retry", () => {
+  test("location denied: an empty start that asks for one", () => {
     seedDirections();
     directionsStore.origin = null;
     locationStore.failure =
@@ -118,9 +118,6 @@ describe("DirectionsRouteChips", () => {
       "placeholder",
       "Choose starting point",
     );
-    expect(
-      screen.getByRole("button", { name: "Use my location" }),
-    ).toBeVisible();
   });
 
   test("a session opened from a pin asks for the destination", () => {
@@ -130,18 +127,17 @@ describe("DirectionsRouteChips", () => {
     expect(destinationField()).toHaveValue("");
     expect(destinationField()).toHaveAttribute(
       "placeholder",
-      "Choose destination",
+      "Search a place or tap the map",
     );
-    // Straight to the empty destination, as GMaps does.
-    expect(destinationField()).toHaveFocus();
   });
 
-  test("Add stop opens a stop field armed for search or a map tap", async () => {
+  test("adding a stop opens a focused field for it", async () => {
     seedDirections();
     directionsStore.waypoints = [];
     render(DirectionsRouteChips);
-    await fireEvent.click(screen.getByRole("button", { name: "Add stop" }));
-    expect(directionsStore.addingStop).toBe(true);
-    expect(screen.getByRole("searchbox", { name: "Add a stop" })).toBeVisible();
+    directionsStore.beginAddStop();
+    expect(
+      await screen.findByRole("searchbox", { name: "Add a stop" }),
+    ).toHaveFocus();
   });
 });

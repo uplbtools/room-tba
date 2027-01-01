@@ -387,25 +387,33 @@ export async function getLocalRoomByCode(code: string) {
 }
 
 /** [lon, lat] of the room's building, from the local cache or the API. */
-export async function getRoomCoords(
+/** A room with its building, from this device or the server; null if neither. */
+export async function findRoom(
   roomCode: string,
-): Promise<[number, number] | null> {
+): Promise<Pick<RoomData, "code" | "directions" | "building"> | null> {
   const code = roomCode.trim().toUpperCase();
   try {
-    const room =
+    return (
       (await getLocalRoomByCode(code)) ??
       (
-        await getJSONFetch<{
-          data: { building: { lat: number | null; lon: number | null } | null };
-        }>(`/api/rooms?code=${encodeURIComponent(code)}`)
-      ).data;
-    const lat = room?.building?.lat;
-    const lon = room?.building?.lon;
-    return lat != null && lon != null ? [lon, lat] : null;
+        await getJSONFetch<{ data: RoomData | null }>(
+          `/api/rooms?code=${encodeURIComponent(code)}`,
+        )
+      ).data
+    );
   } catch (e) {
     console.error(`Failed to resolve room ${code}:`, e);
     return null;
   }
+}
+
+export async function getRoomCoords(
+  roomCode: string,
+): Promise<[number, number] | null> {
+  const building = (await findRoom(roomCode))?.building;
+  return building?.lat != null && building.lon != null
+    ? [building.lon, building.lat]
+    : null;
 }
 
 export async function getLocalRoomById(id: number) {

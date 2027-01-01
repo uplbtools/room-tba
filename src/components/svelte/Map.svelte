@@ -121,7 +121,13 @@
   } from "@lib/travel-graph/engine";
   import { loadTravelGraph } from "@lib/travel-graph/load";
   import { syncBasemapPalette } from "@lib/map-basemap-palette";
-  import { getResolvedTheme, onThemeChange } from "@lib/theme";
+  import {
+    DARK_THEME_TOKENS,
+    getResolvedTheme,
+    LIGHT_THEME_TOKENS,
+    onThemeChange,
+  } from "@lib/theme";
+  import TripPin from "./map/TripPin.svelte";
   import { syncSatelliteLayer } from "@lib/map-satellite";
   import {
     measureVisibleMapPadding,
@@ -822,42 +828,27 @@
   /** Invisible fat line so a fingertip can hit a thin grey route. */
   const JOURNEY_ALT_HIT_ID = "directions-journey-alt-hit";
   const JOURNEY_ALT_COLOR = "#8e9aa8";
-  /** Stock MapLibreGlDirections foot routeline (`layers.ts` routelineFoot). */
-  const JOURNEY_WALK_COLOR = "#3665ff";
-  /**
-   * Zoom-scaled widths from maplibre-gl-directions `layersFactory` — the fat
-   * translucent casing + thinner core is what made the old OSRM path look
-   * like a glow, not a flat stroke.
-   */
+  const THEME_TOKENS = { light: LIGHT_THEME_TOKENS, dark: DARK_THEME_TOKENS };
+  /** Flat line over a ring, as thick as the roads it follows. */
   const JOURNEY_LINE_WIDTH: mapGl.ExpressionSpecification = [
     "interpolate",
-    ["exponential", 1.5],
+    ["linear"],
     ["zoom"],
-    0,
-    3,
-    5,
-    3,
+    12,
+    4,
     18,
-    10,
+    7,
   ];
   const JOURNEY_CASING_WIDTH: mapGl.ExpressionSpecification = [
     "interpolate",
-    ["exponential", 1.5],
+    ["linear"],
     ["zoom"],
-    0,
-    7,
-    5,
+    12,
     7,
     18,
-    23,
+    11,
   ];
 
-  /**
-   * Journey polyline while Get directions is open (#966). Paint matches the
-   * stock MapLibreGlDirections foot routeline (casing @ 0.55 under core @
-   * 0.85) so walk looks like the pre–multi-modal OSRM path; ride legs use
-   * the jeepney route colour with the same widths.
-   */
   function ensureJourneyAltLayers(map: mapGl.MapLibreMap) {
     if (!map.getSource(JOURNEY_ALT_SOURCE_ID)) {
       map.addSource(JOURNEY_ALT_SOURCE_ID, {
@@ -912,6 +903,7 @@
     }
   }
 
+  /** The chosen way while Get directions is open (#966). */
   function ensureJourneyLayers(map: mapGl.MapLibreMap) {
     if (!map.getSource(JOURNEY_SOURCE_ID)) {
       map.addSource(JOURNEY_SOURCE_ID, {
@@ -919,89 +911,48 @@
         data: { type: "FeatureCollection", features: [] },
       });
     }
-
-    if (!map.getLayer(JOURNEY_RIDE_CASING_ID)) {
+    for (const [id, kind, casing] of [
+      [JOURNEY_RIDE_CASING_ID, "ride", true],
+      [JOURNEY_RIDE_LAYER_ID, "ride", false],
+      [JOURNEY_WALK_CASING_ID, "walk", true],
+      [JOURNEY_WALK_LAYER_ID, "walk", false],
+    ] as const) {
+      if (map.getLayer(id)) continue;
       map.addLayer({
-        id: JOURNEY_RIDE_CASING_ID,
+        id,
         type: "line",
         source: JOURNEY_SOURCE_ID,
-        filter: ["==", ["get", "kind"], "ride"],
-        layout: { "line-cap": "butt", "line-join": "round" },
+        filter: ["==", ["get", "kind"], kind],
+        layout: { "line-cap": "round", "line-join": "round" },
         paint: {
-          "line-color": ["get", "color"],
-          "line-width": JOURNEY_CASING_WIDTH,
-          "line-opacity": 0.55,
-        },
-      });
-    }
-
-    if (!map.getLayer(JOURNEY_RIDE_LAYER_ID)) {
-      map.addLayer({
-        id: JOURNEY_RIDE_LAYER_ID,
-        type: "line",
-        source: JOURNEY_SOURCE_ID,
-        filter: ["==", ["get", "kind"], "ride"],
-        layout: { "line-cap": "butt", "line-join": "round" },
-        paint: {
-          "line-color": ["get", "color"],
-          "line-width": JOURNEY_LINE_WIDTH,
-          "line-opacity": 0.85,
-        },
-      });
-    }
-
-    if (!map.getLayer(JOURNEY_WALK_CASING_ID)) {
-      map.addLayer({
-        id: JOURNEY_WALK_CASING_ID,
-        type: "line",
-        source: JOURNEY_SOURCE_ID,
-        filter: ["==", ["get", "kind"], "walk"],
-        layout: { "line-cap": "butt", "line-join": "round" },
-        paint: {
-          "line-color": JOURNEY_WALK_COLOR,
-          "line-width": JOURNEY_CASING_WIDTH,
-          "line-opacity": 0.55,
-        },
-      });
-    }
-
-    if (!map.getLayer(JOURNEY_WALK_LAYER_ID)) {
-      map.addLayer({
-        id: JOURNEY_WALK_LAYER_ID,
-        type: "line",
-        source: JOURNEY_SOURCE_ID,
-        filter: ["==", ["get", "kind"], "walk"],
-        layout: { "line-cap": "butt", "line-join": "round" },
-        paint: {
-          "line-color": JOURNEY_WALK_COLOR,
-          "line-width": JOURNEY_LINE_WIDTH,
-          "line-opacity": 0.85,
+          "line-width": casing ? JOURNEY_CASING_WIDTH : JOURNEY_LINE_WIDTH,
         },
       });
     }
   }
 
-  /** Re-assert OSRM-matching paint when layers already exist from an older build. */
-  function applyJourneyPaint(map: mapGl.MapLibreMap) {
+  /**
+   * A walk is the app's maroon. Beside a ride in its own route color, the
+   * walking parts turn into blue dots, the way transit maps mark them.
+   */
+  function applyJourneyPaint(map: mapGl.MapLibreMap, withRide: boolean) {
+    const theme = THEME_TOKENS[getResolvedTheme()];
+    map.setPaintProperty(JOURNEY_RIDE_LAYER_ID, "line-color", ["get", "color"]);
+    map.setPaintProperty(
+      JOURNEY_WALK_LAYER_ID,
+      "line-color",
+      withRide ? theme.you : theme["pin-class"],
+    );
     for (const id of [JOURNEY_WALK_CASING_ID, JOURNEY_RIDE_CASING_ID]) {
-      if (!map.getLayer(id)) continue;
-      map.setPaintProperty(id, "line-dasharray", null);
-      map.setPaintProperty(id, "line-opacity", 0.55);
-      map.setPaintProperty(id, "line-width", JOURNEY_CASING_WIDTH);
-      map.setLayoutProperty(id, "line-cap", "butt");
+      map.setPaintProperty(id, "line-color", theme["pin-ring"]);
     }
-    for (const id of [JOURNEY_WALK_LAYER_ID, JOURNEY_RIDE_LAYER_ID]) {
-      if (!map.getLayer(id)) continue;
-      map.setPaintProperty(id, "line-dasharray", null);
-      map.setPaintProperty(id, "line-opacity", 0.85);
-      map.setPaintProperty(id, "line-width", JOURNEY_LINE_WIDTH);
-      map.setLayoutProperty(id, "line-cap", "butt");
-    }
-    if (map.getLayer(JOURNEY_WALK_CASING_ID)) {
-      map.setPaintProperty(JOURNEY_WALK_CASING_ID, "line-color", JOURNEY_WALK_COLOR);
-    }
-    if (map.getLayer(JOURNEY_WALK_LAYER_ID)) {
-      map.setPaintProperty(JOURNEY_WALK_LAYER_ID, "line-color", JOURNEY_WALK_COLOR);
+    for (const id of [JOURNEY_WALK_CASING_ID, JOURNEY_WALK_LAYER_ID]) {
+      map.setPaintProperty(
+        id,
+        "line-dasharray",
+        // The ring is wider, so its dashes are shorter in its own widths.
+        withRide ? (id === JOURNEY_WALK_LAYER_ID ? [0, 1.7] : [0, 1.08]) : null,
+      );
     }
   }
 
@@ -2684,7 +2635,6 @@
    * than fighting the user for the camera; the bar's re-centre button takes
    * it back.
    */
-  const NAV_PITCH = 60;
   const NAV_ZOOM = 18;
   /** Plain let: edge detector for nav exit; must not be $state or it loops. */
   let wasNavigating = false;
@@ -2727,7 +2677,7 @@
       map.easeTo({
         center: coords,
         zoom: NAV_ZOOM,
-        pitch: NAV_PITCH,
+        pitch: 0,
         // Hold the current bearing when the device gives no heading, rather
         // than snapping north-up mid-walk.
         bearing,
@@ -2793,7 +2743,7 @@
     const draw = () => {
       ensureJourneyLayers(map);
       ensureJourneyAltLayers(map);
-      applyJourneyPaint(map);
+      applyJourneyPaint(map, journey.kind === "transit");
       (
         map.getSource(JOURNEY_ALT_SOURCE_ID) as mapGl.GeoJSONSource | undefined
       )?.setData({
@@ -2826,7 +2776,7 @@
             },
             properties: {
               kind: leg.kind,
-              color: leg.kind === "ride" ? leg.color : JOURNEY_WALK_COLOR,
+              color: leg.kind === "ride" ? leg.color : null,
             },
           })),
       });
@@ -3022,6 +2972,7 @@
     const previousCursor = canvas.style.cursor;
     canvas.style.cursor = "crosshair";
     const handlePickClick = (event: mapGl.MapMouseEvent) => {
+      if (directionsStore.pickingOnMap) return; // the fixed pin decides
       if (event.originalEvent.target !== canvas) return;
       directionsStore.takePick({
         lat: event.lngLat.lat,
@@ -4182,32 +4133,28 @@
               ></div>
             </Marker>
           {/if}
-          {#if directionsStore.destination?.dropped}
+          {#each directionsStore.waypoints as stop, i (`dir-wp-${i}-${stop.lat}-${stop.lng}`)}
+            <Marker lngLat={[stop.lng, stop.lat]} anchor="bottom">
+              <TripPin label={stop.label} number={i + 1} />
+            </Marker>
+          {/each}
+          {#if directionsStore.destination}
             <Marker
               lngLat={[
                 directionsStore.destination.lng,
                 directionsStore.destination.lat,
               ]}
+              anchor="bottom"
             >
-              <div
-                class="addition-draft-pin"
-                role="img"
-                aria-label="Destination: dropped pin"
-              ></div>
+              <TripPin
+                last
+                label={directionsStore.destination.label}
+                number={directionsStore.waypoints.length > 0
+                  ? directionsStore.waypoints.length + 1
+                  : undefined}
+              />
             </Marker>
           {/if}
-          {#each directionsStore.waypoints as stop, i (`dir-wp-${i}-${stop.lat}-${stop.lng}`)}
-            <Marker lngLat={[stop.lng, stop.lat]}>
-              <button
-                type="button"
-                class="directions-waypoint"
-                aria-label={`Stop ${i + 1}: ${stop.label}. Remove stop.`}
-                onclick={() => void directionsStore.removeWaypoint(i)}
-              >
-                {i + 1}
-              </button>
-            </Marker>
-          {/each}
         {/if}
         {#if measureRouteStore.active}
           {#each measureRouteStore.waypoints as waypoint, i (i)}
@@ -5305,23 +5252,6 @@
   }
 
   /* Numbered intermediate stops while Get Directions is open (#966). */
-  .directions-waypoint {
-    display: flex;
-    width: 1.5rem;
-    height: 1.5rem;
-    align-items: center;
-    justify-content: center;
-    border: 2px solid white;
-    border-radius: 50%;
-    background-color: var(--color-brand, var(--theme-accent-fill, #8d1437));
-    color: white;
-    font-size: 0.75rem;
-    font-weight: 700;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
-    cursor: pointer;
-    position: relative;
-    z-index: 72;
-  }
 
   .directions-waypoint:focus-visible {
     outline: 2px solid white;
@@ -5331,9 +5261,9 @@
   .directions-origin-pin {
     width: 1rem;
     height: 1rem;
-    border: 3px solid var(--color-brand, var(--theme-accent-text, #8d1437));
+    border: 3px solid var(--theme-pin-class);
     border-radius: 50%;
-    background-color: var(--theme-surface, white);
+    background-color: var(--theme-pin-ring);
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
     position: relative;
     z-index: 71;

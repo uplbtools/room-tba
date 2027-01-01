@@ -574,6 +574,8 @@
         <div
           class="mobile-map-controls"
           class:mobile-map-controls--place={placeSheetOpen}
+          class:mobile-map-controls--trip={directionsStore.navigating ||
+            directionsStore.pickingOnMap}
           class:mobile-map-controls--above-sheet={sidePanelStore.mobileSheetSnap ===
             "peek"}
           class:mobile-map-controls--sheet-open={sidePanelStore.mobileSheetSnap ===
@@ -1359,6 +1361,14 @@
       right: 1rem;
       bottom: auto;
       visibility: visible;
+    }
+
+    /* On the way, or moving the map under the pin: the map is in use. */
+    .mobile-map-controls--trip {
+      top: calc(var(--bottom-sheet-top, 60dvh) - 0.75rem);
+      bottom: auto;
+      visibility: visible;
+      translate: 0 -100%;
     }
 
     .mobile-map-controls--place > :global(.map-controls-stack) {

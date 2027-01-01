@@ -177,7 +177,8 @@ export function formatDuration(seconds: number): string {
 }
 
 export function formatDistance(meters: number): string {
-  return meters < 1000
+  // 995 m rounds to "1.0 km", not "1000 m".
+  return meters < 995
     ? `${Math.round(meters / 10) * 10} m`
     : `${(meters / 1000).toFixed(1)} km`;
 }
