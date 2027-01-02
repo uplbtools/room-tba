@@ -16,7 +16,11 @@
     resolvedAlternativeCourses?: string[];
     onremove: (courseCode: string, section: string) => void;
     onopenroom: (roomCode: string) => void;
-    onswap?: (courseCode: string, toSections: ClassMapValue[]) => void;
+    onswap?: (
+      courseCode: string,
+      toSections: ClassMapValue[],
+      fromSection?: string,
+    ) => void;
   }
 
   const {
@@ -196,6 +200,7 @@
   let pending: { block: GridBlock; el: HTMLElement } | null = null;
   let longPress: ReturnType<typeof setTimeout> | null = null;
   let suppressClick = false;
+  let suppressClickTimer: ReturnType<typeof setTimeout> | null = null;
 
   const THRESHOLD = 6;
   const LONG_PRESS_MS = 400;
@@ -339,7 +344,16 @@
         // capture may already be released
       }
     }
-    if (drag) suppressClick = true;
+    if (drag) {
+      suppressClick = true;
+      // If the pointerup does not produce a click (dropped outside the label),
+      // don't leave the next ordinary tap suppressed.
+      if (suppressClickTimer) clearTimeout(suppressClickTimer);
+      suppressClickTimer = setTimeout(() => {
+        suppressClick = false;
+        suppressClickTimer = null;
+      }, 0);
+    }
     drag = null;
     hoverGhost = null;
     pointerPos = null;
@@ -402,7 +416,7 @@
         drag.courseCode,
         drag.fromSection,
       ).find((o) => o.section === targetGhost);
-      if (target) onswap?.(drag.courseCode, target.sections);
+      if (target) onswap?.(drag.courseCode, target.sections, drag.fromSection);
     }
     cleanup();
   }
@@ -410,6 +424,10 @@
   function onBlockClick(block: GridBlock, el: HTMLElement) {
     if (suppressClick) {
       suppressClick = false;
+      if (suppressClickTimer) {
+        clearTimeout(suppressClickTimer);
+        suppressClickTimer = null;
+      }
       return;
     }
     if (selectedKey === block.key) {

@@ -2,13 +2,17 @@ import { describe, expect, it } from "bun:test";
 import {
   buildEntitySuggestions,
   closeMatchQuery,
+  courseMatchesQuery,
   enterAction,
+  fuzzyCourseDistance,
   groupSuggestions,
   MATCH,
   matchHighlightRange,
   nameMatchScore,
+  normalizeCoursePrefix,
   normalizeCourseQuery,
   rankSuggestions,
+  resolveCourseCodes,
   scoreAliases,
   scoreClasses,
   scoreEntities,
@@ -131,6 +135,63 @@ describe("normalizeCourseQuery", () => {
   it("rejects non-codes", () => {
     expect(normalizeCourseQuery("library")).toBeNull();
     expect(normalizeCourseQuery("ICS MH")).toBeNull();
+  });
+
+  it("accepts hyphens and mixed case", () => {
+    expect(normalizeCourseQuery("CMSC-21")).toBe("CMSC 21");
+  });
+});
+
+describe("normalizeCoursePrefix", () => {
+  it("normalizes no-space, hyphenated and partial course codes", () => {
+    expect(normalizeCoursePrefix("cmsc21")).toBe("CMSC 21");
+    expect(normalizeCoursePrefix("CMSC-21")).toBe("CMSC 21");
+    expect(normalizeCoursePrefix("CMSC")).toBe("CMSC");
+    expect(normalizeCoursePrefix("  cmsc  2 ")).toBe("CMSC 2");
+    expect(normalizeCoursePrefix("   ")).toBeNull();
+  });
+
+  it("keeps letter-digit-letter tokens like E2E whole", () => {
+    expect(normalizeCoursePrefix("E2E")).toBe("E2E");
+    expect(normalizeCoursePrefix("e2e")).toBe("E2E");
+    expect(normalizeCoursePrefix("E2E 101")).toBe("E2E 101");
+  });
+});
+
+describe("course typo matching", () => {
+  it("corrects a letter transposition but not a different valid number", () => {
+    expect(fuzzyCourseDistance("CMCS 21", "CMSC 21")).toBe(1);
+    expect(courseMatchesQuery("CMCS 21", "CMSC 21")).toBe(true);
+    expect(courseMatchesQuery("CMCS 2", "CMSC 21")).toBe(true);
+    expect(courseMatchesQuery("CMSC 21", "CMSC 214")).toBe(true);
+    expect(courseMatchesQuery("CMSC 21", "CMSC 12")).toBe(false);
+    expect(
+      resolveCourseCodes("CMCS 21", [
+        "CMSC 21",
+        "CMSC 214",
+        "CMSC 12",
+        "MATH 27",
+      ]),
+    ).toEqual(["CMSC 21"]);
+  });
+
+  it("prefers exact and prefix matches over fuzzy candidates", () => {
+    expect(
+      resolveCourseCodes("CMSC 21", ["CMSC 214", "CMSC 21", "CMSC 123"]),
+    ).toEqual(["CMSC 21", "CMSC 214"]);
+    expect(
+      resolveCourseCodes("cmsc2", ["CMSC 21", "CMSC 214", "MATH 27"]),
+    ).toEqual(["CMSC 21", "CMSC 214"]);
+  });
+
+  it("ranks API-resolved typo rows as exact course sections", () => {
+    const scored = scoreClasses("CMCS 21", [
+      section("CMSC 21", "AB", "MMM LH"),
+      section("CMSC 12", "A", "ICS PC2"),
+    ]);
+    expect(scored.map((s) => s.value)).toEqual(["CMSC 21 AB"]);
+    expect(scored[0]?.score).toBe(MATCH.exact);
+    expect(scored[0]?.courseCode).toBe("CMSC 21");
   });
 });
 

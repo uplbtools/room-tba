@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 import { suppressLandingModal } from "../helpers/app";
 
 // Planner interactions, decoupled from the map: search -> add -> remove, and the
@@ -13,6 +13,15 @@ async function waitForPlannerBoot(page: Page) {
 
 function plannerDialog(page: Page) {
   return page.getByRole("dialog", { name: "Class Planner" });
+}
+
+// On phones, the Week and List controls switch panels after the first add.
+async function openSectionList(planner: Locator) {
+  const picker = planner.getByRole("group", { name: "Plan view" });
+  await expect(planner.locator(".planner-offering").first()).toBeAttached();
+  if (await picker.isVisible()) {
+    await picker.getByRole("button", { name: "List", exact: true }).click();
+  }
 }
 
 test.describe("planner interactions", () => {
@@ -51,15 +60,77 @@ test.describe("planner interactions", () => {
       .first()
       .click();
 
+    await openSectionList(planner);
     // The Sections side panel appears and lists the added offering.
-    const offering = planner.getByText(/E2E 101,?\s*AB/);
+    const offering = planner
+      .locator(".planner-offering")
+      .filter({ hasText: "E2E 101" });
     await expect(offering).toBeVisible();
+    await expect(
+      offering.locator(".planner-offering__part-section"),
+    ).toHaveText("AB");
     await expect(
       planner.getByRole("heading", { name: /Sections \(1\)/ }),
     ).toBeVisible();
 
     await planner.getByRole("button", { name: "Remove" }).first().click();
     await expect(offering).toHaveCount(0);
+  });
+
+  test("an enlistment lock closes confirmation and keeps Apply disabled", async ({
+    page,
+  }) => {
+    await suppressLandingModal(page);
+    await page.addInitScript(() => {
+      const plan = {
+        id: "apply-lock",
+        label: "Plan 1",
+        termId: 1252,
+        sections: [
+          {
+            courseCode: "E2E 101",
+            section: "AB",
+            type: "LEC",
+            schedule: ["MW 08:00AM-09:30AM"],
+            roomCode: null,
+            courseTitle: "Example",
+          },
+        ],
+      };
+      localStorage.setItem(
+        "room-tba-planner",
+        JSON.stringify({
+          v: 1,
+          plans: [plan],
+          activePlanIdByTerm: { "1252": plan.id },
+        }),
+      );
+    });
+    await page.goto("/planner?term=1252");
+    await waitForPlannerBoot(page);
+    const planner = plannerDialog(page);
+    const apply = planner.getByRole("button", { name: "Apply to AMIS" });
+    await apply.click();
+    const confirmation = page.getByText("Apply Schedule to AMIS?", {
+      exact: true,
+    });
+    await expect(confirmation).toBeVisible();
+    // GradeSim sets this marker when AMIS reports a protected course.
+    await page.evaluate(() => {
+      document.documentElement.dataset.gradesimEnrollmentLocked = "true";
+    });
+    await expect(confirmation).toHaveCount(0);
+    await expect(apply).toBeDisabled();
+    await expect(planner.getByText(/permanently disabled/)).toBeVisible();
+    await apply.evaluate((button: HTMLButtonElement) => {
+      delete document.documentElement.dataset.gradesimEnrollmentLocked;
+      button.disabled = false;
+    });
+    await expect(apply).toBeDisabled();
+    await openSectionList(planner);
+    await expect(
+      planner.getByRole("button", { name: "Remove" }).first(),
+    ).toBeEnabled();
   });
 
   test("two overlapping sections show the conflict badge; removing one clears it", async ({
@@ -112,6 +183,7 @@ test.describe("planner interactions", () => {
     const planner = plannerDialog(page);
     await expect(planner).toBeVisible();
 
+    await openSectionList(planner);
     // Both seeded offerings render, and the badge reports the conflict.
     await expect(
       planner.locator(".planner-offering", { hasText: "ZZZ 1" }),

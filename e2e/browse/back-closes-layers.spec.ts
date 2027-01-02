@@ -37,7 +37,9 @@ test.describe("Back closes layers", () => {
     const you = await openSettingsModal(page);
 
     await page.goBack();
-    await expect(you.getByRole("heading", { name: "You" })).toBeVisible();
+    await expect(
+      you.getByRole("heading", { name: "You", exact: true }),
+    ).toBeVisible();
     await page.goBack();
     await expect(you).toBeHidden();
     await expectInApp(page);

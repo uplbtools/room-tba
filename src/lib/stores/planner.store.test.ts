@@ -139,6 +139,91 @@ describe("PlannerStore", () => {
     expect(store.activePlan?.sections.map((s) => s.section)).toEqual(["CD2"]);
   });
 
+  test("dragging one HK 12 block swaps that activity without duplicating it", () => {
+    const store = makeStore();
+    const hk = (id: number, section: string, activity: string) =>
+      row({
+        id,
+        courseCode: "HK 12",
+        section,
+        type: "LAB",
+        courseTitle: `Human Kinetics Activities (${activity})`,
+      });
+    store.addOffering([hk(1, "BC1", "SWIMMING (MALE)")]);
+    store.addOffering([hk(2, "TU7", "HANDBALL (FEMALE)")]);
+    store.swapCourseSection("HK 12", "TU7", [
+      hk(4, "BC8", "VOLLEYBALL (MALE)"),
+    ]);
+    expect(store.activePlan?.sections.map((s) => s.section).sort()).toEqual([
+      "BC1",
+      "BC8",
+    ]);
+
+    // Dragging onto an activity already in the plan must not leave two copies.
+    store.swapCourseSection("HK 12", "BC1", [
+      hk(5, "BC8", "VOLLEYBALL (MALE)"),
+    ]);
+    expect(store.activePlan?.sections.map((s) => s.section).sort()).toEqual([
+      "BC8",
+    ]);
+  });
+
+  test("dragging a paired lecture or lab swaps the full enrollment unit", () => {
+    const store = makeStore();
+    store.addOffering([row({ id: 1, section: "AB", type: "LEC" })]);
+    store.addOffering([row({ id: 2, section: "AB-1L", type: "LAB" })]);
+    store.swapCourseSection("CMSC 128", "AB-1L", [
+      row({ id: 3, section: "CD", type: "LEC" }),
+      row({ id: 4, section: "CD-1L", type: "LAB" }),
+    ]);
+    expect(store.activePlan?.sections.map((s) => s.section).sort()).toEqual([
+      "CD",
+      "CD-1L",
+    ]);
+  });
+
+  test("limits a plan to two HK subjects", () => {
+    const store = makeStore();
+    const hk = (id: number, code: string, section: string, activity: string) =>
+      row({
+        id,
+        courseCode: code,
+        section,
+        type: code === "HK 11" ? "LEC" : "LAB",
+        courseTitle: `Human Kinetics Activities (${activity})`,
+      });
+    expect(store.addOffering([hk(1, "HK 11", "AB1", "FITNESS")])).toBe(true);
+    expect(store.addOffering([hk(2, "HK 12", "BC1", "SWIMMING (MALE)")])).toBe(
+      true,
+    );
+    expect(
+      store.replaceCourse("HK 12", [hk(3, "HK 12", "CD2", "AIKIDO")]),
+    ).toBe(false);
+    expect(store.addOffering([hk(3, "HK 12", "CD2", "AIKIDO")])).toBe(false);
+    expect(store.activePlan?.sections.map((s) => s.section)).toEqual([
+      "AB1",
+      "BC1",
+    ]);
+
+    // Replacing one of the two HK subjects (same activity, different section) still works.
+    expect(
+      store.replaceCourse("HK 11", [hk(4, "HK 11", "BC2", "FITNESS")]),
+    ).toBe(true);
+    expect(store.activePlan?.sections.map((s) => s.section).sort()).toEqual([
+      "BC1",
+      "BC2",
+    ]);
+    expect(
+      store.swapCourseSection("HK 12", "BC1", [
+        hk(5, "HK 12", "CD2", "AIKIDO"),
+      ]),
+    ).toBe(true);
+    expect(store.activePlan?.sections.map((s) => s.section).sort()).toEqual([
+      "BC2",
+      "CD2",
+    ]);
+  });
+
   test("refreshActivePlan does NOT stale a section whose course was not fetched", () => {
     const store = makeStore();
     store.addOffering([row({ id: 1, section: "AB", type: "LEC" })]);
@@ -324,5 +409,151 @@ describe("PlannerStore", () => {
     expect(store.plans.find((p) => p.id === b.id)?.label).toBe(
       "My schedule (2)",
     );
+  });
+
+  test("undo and redo restore section changes and clear redo on new edits", () => {
+    const store = makeStore();
+    store.addOffering([row({ id: 1, section: "AB", type: "LEC" })]);
+    store.addOffering([
+      row({
+        id: 2,
+        courseCode: "MATH 27",
+        section: "B-2",
+        type: "LEC",
+        schedule: ["T 10:00AM-11:00AM"],
+      }),
+    ]);
+    expect(store.canUndo).toBe(true);
+    expect(store.canRedo).toBe(false);
+
+    expect(store.undo()).toBe(true);
+    expect(store.activePlan?.sections.map((s) => s.courseCode)).toEqual([
+      "CMSC 128",
+    ]);
+    expect(store.canRedo).toBe(true);
+
+    expect(store.redo()).toBe(true);
+    expect(store.activePlan?.sections.map((s) => s.courseCode)).toEqual([
+      "CMSC 128",
+      "MATH 27",
+    ]);
+
+    store.undo();
+    store.addOffering([
+      row({ id: 3, courseCode: "STS 1", section: "C", type: "LEC" }),
+    ]);
+    expect(store.canRedo).toBe(false);
+    expect(store.activePlan?.sections.map((s) => s.courseCode)).toEqual([
+      "CMSC 128",
+      "STS 1",
+    ]);
+  });
+
+  test("metadata refreshes and notes do not create undo entries", () => {
+    const store = makeStore();
+    store.addOffering([row({ id: 1, section: "AB", type: "LEC" })]);
+    expect(store.undoStack).toHaveLength(1);
+
+    store.refreshActivePlan([
+      row({
+        id: 1,
+        section: "AB",
+        type: "LEC",
+        roomCode: "NEW ROOM",
+        courseTitle: "Updated Title",
+      }),
+    ]);
+    expect(store.undoStack).toHaveLength(1);
+    expect(store.activePlan?.sections[0]?.roomCode).toBe("NEW ROOM");
+
+    store.updateSectionNote("CMSC 128", "AB", "LEC", "Dr. Santos");
+    expect(store.undoStack).toHaveLength(1);
+
+    expect(store.undo()).toBe(true);
+    expect(store.activePlan?.sections ?? []).toEqual([]);
+  });
+
+  test("generated schedules undo as one step, including a new plan tab", () => {
+    const store = makeStore();
+    store.addOffering([row({ id: 1, section: "AB", type: "LEC" })]);
+    const originalPlanId = store.activePlan?.id;
+    expect(
+      store.applyGeneratedSchedule(
+        [
+          {
+            courseCode: "MATH 27",
+            section: "B-2",
+            type: "LEC",
+            schedule: ["M 10:00AM-11:00AM"],
+            roomCode: null,
+            courseTitle: null,
+          },
+        ],
+        { newPlan: true, label: "Generated" },
+      ),
+    ).not.toBeNull();
+    expect(store.plansForTerm).toHaveLength(2);
+    expect(store.activePlan?.label).toBe("Generated");
+
+    expect(store.undo()).toBe(true);
+    expect(store.plansForTerm).toHaveLength(1);
+    expect(store.activePlan?.id).toBe(originalPlanId);
+    expect(store.activePlan?.sections.map((s) => s.section)).toEqual(["AB"]);
+
+    expect(store.redo()).toBe(true);
+    expect(store.activePlan?.label).toBe("Generated");
+    expect(store.activePlan?.sections.map((s) => s.courseCode)).toEqual([
+      "MATH 27",
+    ]);
+  });
+
+  test("batch groups several mutations into one undo entry", () => {
+    const store = makeStore();
+    store.addOffering([
+      row({ id: 1, section: "AB", type: "LEC" }),
+      row({
+        id: 2,
+        courseCode: "MATH 27",
+        section: "B-2",
+        type: "LEC",
+        schedule: ["T 10:00AM-11:00AM"],
+      }),
+    ]);
+    store.batch(() => {
+      store.removeCourse("CMSC 128");
+      store.removeCourse("MATH 27");
+    });
+    expect(store.activePlan?.sections).toEqual([]);
+    expect(store.undo()).toBe(true);
+    expect(store.activePlan?.sections).toHaveLength(2);
+  });
+
+  test("undo and redo history survives a new store instance", () => {
+    const store = makeStore();
+    store.addOffering([row({ id: 1, section: "AB", type: "LEC" })]);
+    store.addOffering([
+      row({
+        id: 2,
+        courseCode: "MATH 27",
+        section: "B-2",
+        type: "LEC",
+        schedule: ["T 10:00AM-11:00AM"],
+      }),
+    ]);
+
+    const reloaded = makeStore();
+    expect(reloaded.canUndo).toBe(true);
+    expect(reloaded.undo()).toBe(true);
+    expect(reloaded.activePlan?.sections.map((s) => s.courseCode)).toEqual([
+      "CMSC 128",
+    ]);
+
+    const again = makeStore();
+    expect(again.canRedo).toBe(true);
+    expect(again.redo()).toBe(true);
+    expect(again.activePlan?.sections.map((s) => s.courseCode)).toEqual([
+      "CMSC 128",
+      "MATH 27",
+    ]);
   });
 });

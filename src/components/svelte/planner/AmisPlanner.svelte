@@ -128,9 +128,7 @@
   {#if error}
     <p role="alert">{error}</p>
   {:else if ready}
-    {#key liveLoads}
-      <PlannerScreen embedded={true} {externalProgram} onOpenGradeSim={openGradeSim} />
-    {/key}
+    <PlannerScreen embedded={true} {externalProgram} {liveLoads} onOpenGradeSim={openGradeSim} />
     {#if toastStore.message}<p role="status" class="toast">{toastStore.message}</p>{/if}
   {:else}
     <p role="status">Loading your class planner…</p>

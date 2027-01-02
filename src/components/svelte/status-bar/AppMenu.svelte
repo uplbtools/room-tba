@@ -666,13 +666,13 @@
   .app-menu__scrim {
     position: fixed;
     inset: 0;
-    z-index: var(--z-chrome-popover, 17);
+    z-index: calc(var(--z-staging-banner, 20) + 1);
     background: hsla(0, 0%, 0%, 0.32);
   }
 
   .app-menu__panel {
     position: fixed;
-    z-index: var(--z-chrome-popover, 17);
+    z-index: calc(var(--z-staging-banner, 20) + 1);
     box-sizing: border-box;
     display: flex;
     flex-direction: column;

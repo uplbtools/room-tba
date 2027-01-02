@@ -15,6 +15,7 @@
       "!**/node_modules",
       "!**/drizzle-migrations",
       "!**/static",
+      "!**/public/gradesim",
       "!**/CHANGELOG.md",
       "!**/package-lock.json",
       "!**/pnpm-lock.yaml",

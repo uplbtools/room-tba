@@ -294,9 +294,9 @@ export class ScheduleRenderer {
       return [null, null];
     }
 
-    let startHour = parseInt(match[1], 10);
+    let startHour = Number(match[1]);
     const startMin = match[2] ? parseInt(match[2], 10) : 0;
-    let endHour = parseInt(match[3], 10);
+    let endHour = Number(match[3]);
     const endMin = match[4] ? parseInt(match[4], 10) : 0;
 
     if (startHour >= 1 && startHour <= 6) startHour += 12;
@@ -360,7 +360,8 @@ export function parseDays(dayStr: string): number[] {
   });
 
   for (const char of str.toUpperCase()) {
-    if (Object.hasOwn(dayMap, char)) indices.push(dayMap[char]);
+    const index = dayMap[char];
+    if (index !== undefined) indices.push(index);
   }
 
   return Array.from(new Set(indices).values()).sort((a, b) => a - b);
@@ -372,15 +373,24 @@ export function parseScheduleTime(scheduleStr: string) {
   const match = scheduleStr.match(
     /^([MTWThFSa]+)\s+(\d{1,2}):(\d{2})\s*(AM|PM)\s*-\s*(\d{1,2}):(\d{2})\s*(AM|PM)$/i,
   );
-  if (!match) return null;
+  if (!match?.[1] || !match[4] || !match[7]) return null;
 
   const days = match[1];
-  let startHour = parseInt(match[2], 10);
-  const startMin = parseInt(match[3], 10);
+  let startHour = Number(match[2]);
+  const startMin = Number(match[3]);
   const startPeriod = match[4].toUpperCase();
-  let endHour = parseInt(match[5], 10);
-  const endMin = parseInt(match[6], 10);
+  let endHour = Number(match[5]);
+  const endMin = Number(match[6]);
   const endPeriod = match[7].toUpperCase();
+  if (
+    startHour < 1 ||
+    startHour > 12 ||
+    endHour < 1 ||
+    endHour > 12 ||
+    startMin > 59 ||
+    endMin > 59
+  )
+    return null;
 
   if (startPeriod === "PM" && startHour !== 12) startHour += 12;
   if (startPeriod === "AM" && startHour === 12) startHour = 0;

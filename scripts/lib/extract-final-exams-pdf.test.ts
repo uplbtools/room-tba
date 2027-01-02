@@ -8,7 +8,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { delimiter, join } from "node:path";
 
 test("keeps a course with a digit in its prefix out of the previous room list", () => {
   const dir = mkdtempSync(join(tmpdir(), "finals-extract-"));
@@ -19,9 +19,13 @@ test("keeps a course with a digit in its prefix out of the previous room list", 
       new URL("../extract-final-exams-pdf.ts", import.meta.url),
       join(dir, "scripts/extract.ts"),
     );
-    writeFileSync(join(dir, "pdftotext"), '#!/bin/sh\ncat "$2"\n', {
-      mode: 0o755,
-    });
+    if (process.platform === "win32") {
+      writeFileSync(join(dir, "pdftotext.cmd"), '@type "%~2"\r\n');
+    } else {
+      writeFileSync(join(dir, "pdftotext"), '#!/bin/sh\ncat "$2"\n', {
+        mode: 0o755,
+      });
+    }
     const fixture = join(dir, "finals.txt");
     writeFileSync(
       fixture,
@@ -46,7 +50,9 @@ test("keeps a course with a digit in its prefix out of the previous room list", 
         "--year",
         "2026",
       ],
-      { env: { ...process.env, PATH: `${dir}:${process.env.PATH}` } },
+      {
+        env: { ...process.env, PATH: `${dir}${delimiter}${process.env.PATH}` },
+      },
     );
     expect(result.exitCode).toBe(0);
     const payload = JSON.parse(

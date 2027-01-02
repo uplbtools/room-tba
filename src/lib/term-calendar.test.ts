@@ -7,6 +7,7 @@ import {
   isDateWithinTerm,
   isFinalsWeek,
   resolveActiveTermByDate,
+  resolveDefaultTermFromList,
   resolveInitialTermId,
   resolvePlannerDefaultTerm,
   TERM_CALENDAR_WINDOWS,
@@ -37,6 +38,52 @@ function term(id: number, overrides: Partial<Term> = {}): Term {
 }
 
 describe("term-calendar", () => {
+  it("retires saved sample terms without breaking explicit plan links", () => {
+    const terms = [
+      { ...term(102, { isActive: false }), classCount: 6 },
+      { ...term(1252), classCount: 12656 },
+      { ...term(1262, { isDefault: true }), classCount: 13339 },
+    ];
+    const options = {
+      fromUrl: null,
+      storedId: 102,
+      date: new Date("2027-01-01T12:00:00+08:00"),
+    };
+    expect(resolveInitialTermId(terms, options)).toBe(1262);
+    expect(resolveInitialTermId(terms, { ...options, storedId: 1252 })).toBe(
+      1252,
+    );
+    expect(resolveInitialTermId(terms, { ...options, fromUrl: 102 })).toBe(102);
+  });
+
+  it("skips empty defaults and stale imports between terms but honors explicit links", () => {
+    const date = new Date("2026-12-31T12:00:00+08:00");
+    const empty = {
+      ...term(1253, { classesImportedAt: "2026-06-01" }),
+      classCount: 0,
+    };
+    const terms = [
+      empty,
+      { ...term(101), classCount: 9 },
+      { ...term(102), classCount: 6 },
+    ];
+    expect(resolveDefaultTermFromList(terms, date)?.id).toBe(102);
+    expect(resolvePlannerDefaultTerm(terms, date)?.id).toBe(102);
+    expect(
+      resolveInitialTermId(terms, { fromUrl: null, storedId: 1253, date }),
+    ).toBe(102);
+    expect(
+      resolveInitialTermId(terms, { fromUrl: 1253, storedId: null, date }),
+    ).toBe(1253);
+    expect(resolveDefaultTermFromList([empty], date)?.id).toBe(1253);
+    expect(
+      resolveDefaultTermFromList(
+        [{ ...empty, classCount: 2 }, ...terms.slice(1)],
+        date,
+      )?.id,
+    ).toBe(1253);
+  });
+
   it("detects midyear from Manila calendar date", () => {
     const midyear = term(1253);
     expect(

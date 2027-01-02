@@ -1,4 +1,14 @@
-import { and, asc, eq, ilike, like, or, type SQL, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  eq,
+  ilike,
+  inArray,
+  like,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import {
   aliasesTable,
   buildingsTable,
@@ -18,6 +28,10 @@ import { clampLimitValue } from "@lib/api/pagination";
 import { escapeLikePattern } from "@lib/like-escape";
 import { db } from "@lib/db";
 import { normalizeCourseCode } from "@lib/final-exams/normalize";
+import {
+  normalizeCoursePrefix,
+  resolveCourseCodes,
+} from "@lib/search-suggestions";
 import { normalizeAlias } from "@lib/site";
 import { normalizeDormListFields } from "@lib/string-lists";
 import { attachProbableLocations } from "./probable-location";
@@ -379,18 +393,6 @@ const classListSelect = {
   courseTitle: classesTable.courseTitle,
 };
 
-function classListWhere(termId?: number, courseCodePrefix?: string) {
-  const filters = [];
-  if (termId != null) {
-    filters.push(eq(classesTable.termId, termId));
-  }
-  const prefix = courseCodePrefix?.trim();
-  if (prefix) {
-    filters.push(ilike(classesTable.courseCode, `${prefix.toUpperCase()}%`));
-  }
-  return filters.length > 0 ? and(...filters) : undefined;
-}
-
 export type ClassCursorPage = {
   rows: ClassMapValue[];
   nextCursor: string | null;
@@ -416,24 +418,62 @@ export async function queryClasses(options: {
       max: 100,
     });
     const cursor = options.cursor;
-    const rows = await db
-      .select(classListSelect)
-      .from(classesTable)
-      .leftJoin(roomsTable, eq(roomsTable.id, classesTable.roomId))
-      .where(
-        and(
-          classListWhere(options.termId, options.courseCodePrefix),
-          cursor
-            ? sql`(${courseCodeSortKey}, ${sectionSortKey}, ${classesTable.id}) > (${cursor.courseCode}, ${cursor.section}, ${cursor.id})`
+    const runQuery = async (courseFilter?: SQL) => {
+      const base =
+        options.termId != null
+          ? eq(classesTable.termId, options.termId)
+          : undefined;
+      const where = courseFilter
+        ? base
+          ? and(base, courseFilter)
+          : courseFilter
+        : base;
+      return db
+        .select(classListSelect)
+        .from(classesTable)
+        .leftJoin(roomsTable, eq(roomsTable.id, classesTable.roomId))
+        .where(
+          and(
+            where,
+            cursor
+              ? sql`(${courseCodeSortKey}, ${sectionSortKey}, ${classesTable.id}) > (${cursor.courseCode}, ${cursor.section}, ${cursor.id})`
+              : undefined,
+          ),
+        )
+        .orderBy(
+          asc(courseCodeSortKey),
+          asc(sectionSortKey),
+          asc(classesTable.id),
+        )
+        .limit(limit + 1);
+    };
+    const requested = options.courseCodePrefix?.trim();
+    const prefix = requested ? normalizeCoursePrefix(requested) : null;
+    const prefixFilter = prefix
+      ? ilike(classesTable.courseCode, `${escapeLikePattern(prefix)}%`)
+      : undefined;
+    let rows = await runQuery(prefixFilter);
+    // No prefix hit: tolerate a typo ("CMCS 21") by resolving the real code in
+    // this term. A cursor continues the same fuzzy code set on the next page.
+    if (rows.length === 0 && prefix) {
+      const codeRows = await db
+        .selectDistinct({ courseCode: classesTable.courseCode })
+        .from(classesTable)
+        .where(
+          options.termId != null
+            ? eq(classesTable.termId, options.termId)
             : undefined,
-        ),
-      )
-      .orderBy(
-        asc(courseCodeSortKey),
-        asc(sectionSortKey),
-        asc(classesTable.id),
-      )
-      .limit(limit + 1);
+        );
+      const codes = resolveCourseCodes(
+        prefix,
+        codeRows
+          .map((row) => row.courseCode)
+          .filter((code): code is string => Boolean(code?.trim())),
+      );
+      if (codes.length > 0) {
+        rows = await runQuery(inArray(classesTable.courseCode, codes));
+      }
+    }
 
     const hasMore = rows.length > limit;
     const page = hasMore ? rows.slice(0, limit) : rows;

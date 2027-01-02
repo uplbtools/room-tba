@@ -1,6 +1,6 @@
 <script lang="ts">
   import { queryStore } from "@lib/store.svelte";
-  import { normalizeCourseQuery } from "@lib/search-suggestions";
+  import { normalizeCoursePrefix } from "@lib/search-suggestions";
 
   function handleRoomSearchSuggestion() {
     queryStore.updateQuery({
@@ -8,7 +8,7 @@
       type: "result",
       // "cmsc12" lists nothing; the class list matches "CMSC 12".
       value:
-        normalizeCourseQuery(queryStore.inputValue) ?? queryStore.inputValue,
+        normalizeCoursePrefix(queryStore.inputValue) ?? queryStore.inputValue,
     });
   }
 </script>

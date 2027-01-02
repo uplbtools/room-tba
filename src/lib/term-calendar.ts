@@ -64,8 +64,7 @@ export function changeOfMatriculationLabel(
 ): string | null {
   const iso = termId == null ? undefined : CHANGE_OF_MATRICULATION_ENDS[termId];
   if (!iso) return null;
-  const [year, month, day] = iso.split("-").map(Number);
-  return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString("en-PH", {
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-PH", {
     month: "long",
     day: "numeric",
     year: "numeric",
@@ -115,10 +114,7 @@ export function changeOfMatriculationPeriod(
 
 /** "Aug 3–7, 2026", "Jan 30 – Feb 3, 2027", "Dec 28, 2026 – Jan 2, 2027". */
 export function formatDateRange(startsOn: string, endsOn: string): string {
-  const parse = (iso: string) => {
-    const [year, month, day] = iso.split("-").map(Number);
-    return new Date(Date.UTC(year, month - 1, day));
-  };
+  const parse = (iso: string) => new Date(`${iso}T00:00:00Z`);
   const start = parse(startsOn);
   const end = parse(endsOn);
   const fmt = (date: Date, options: Intl.DateTimeFormatOptions) =>
@@ -199,9 +195,13 @@ export function resolveDefaultTermFromList<T extends TermPick>(
     return pickTermWithClasses(terms) ?? calendarTerm;
   }
 
+  const flagged = terms.find((term) => term.isDefault && term.isActive);
+  // A migration can flag a term before the first import. Only skip a
+  // known-empty default when another active term actually has offerings.
+  if (flagged && flagged.classCount !== 0) return flagged;
   return (
-    terms.find((term) => term.isDefault && term.isActive) ??
     pickTermWithClasses(terms) ??
+    flagged ??
     terms.find((term) => term.isActive) ??
     terms[0] ??
     null
@@ -216,7 +216,10 @@ export function resolvePlannerDefaultTerm<T extends TermPick>(
 ): T | null {
   const visitorDefault = resolveDefaultTermFromList(terms, date);
   const upcoming = terms
-    .filter((term) => term.isActive && term.classesImportedAt)
+    .filter(
+      (term) =>
+        term.isActive && term.classesImportedAt && term.classCount !== 0,
+    )
     .sort((a, b) => b.id - a.id)[0];
   if (!upcoming) return visitorDefault;
   if (!visitorDefault || upcoming.id > visitorDefault.id) return upcoming;
@@ -262,7 +265,12 @@ export function resolveInitialTermId(
     options.storedId !== null
       ? terms.find((term) => term.id === options.storedId)
       : undefined;
-  const storedValid = storedTerm !== undefined;
+  // Don't strand returning users on a retired catalog (e.g. the sample
+  // campus) once active offerings exist. Explicit links still win above.
+  const storedValid =
+    storedTerm !== undefined &&
+    ((storedTerm.isActive && storedTerm.classCount !== 0) ||
+      !pickTermWithClasses(terms));
 
   if (calendarDefault) {
     if (!storedValid || !isStoredTermUsable(storedTerm)) {
@@ -299,8 +307,7 @@ export function formatTermDateRange(term: Pick<Term, "startsOn" | "endsOn">) {
 
 /** "Oct 28" for a date-only key, rendered in the campus calendar's own zone. */
 export function formatShortDate(isoDate: string) {
-  const [year, month, day] = isoDate.split("-").map(Number);
-  const date = new Date(Date.UTC(year, month - 1, day));
+  const date = new Date(`${isoDate}T00:00:00Z`);
   return date.toLocaleDateString("en-PH", {
     month: "short",
     day: "numeric",

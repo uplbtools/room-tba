@@ -20,7 +20,9 @@ function classType(row: ClassMapValue): string {
   return (row.type ?? "").trim().toUpperCase();
 }
 
-export function parentLectureSection(row: ClassMapValue): string | null {
+export function parentLectureSection(
+  row: Pick<ClassMapValue, "section">,
+): string | null {
   if (!row.section) return null;
   const section = row.section.trim().toUpperCase();
   // Hyphenated child slot: "G-1L", "UV-1R", "B-1R" → parent before "-<n>".
@@ -50,7 +52,9 @@ export function offeringGroupKey(
  * "WX1R" to "WX6R" under one lecture "WX", so the digit-stripped form is a
  * second candidate. Callers keep the first one that actually exists (#799).
  */
-export function parentLectureCandidates(row: ClassMapValue): string[] {
+export function parentLectureCandidates(
+  row: Pick<ClassMapValue, "section">,
+): string[] {
   const first = parentLectureSection(row);
   if (!first) return [];
   const stripped = first.replace(/\d+$/, "");
@@ -59,7 +63,7 @@ export function parentLectureCandidates(row: ClassMapValue): string[] {
 
 /** First parent candidate present in `known` (section names), else null. */
 export function resolveParentLecture(
-  row: ClassMapValue,
+  row: Pick<ClassMapValue, "section">,
   known: Iterable<string>,
 ): string | null {
   const have = new Set([...known].map((s) => s.trim().toUpperCase()));

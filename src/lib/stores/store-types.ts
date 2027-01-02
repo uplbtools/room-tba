@@ -138,6 +138,8 @@ export const ACTIVE_TERM_LS_KEY = "active-term-id";
 
 export const PLANNER_LS_KEY = "room-tba-planner";
 
+export const PLANNER_HISTORY_LS_KEY = "room-tba-planner-history";
+
 export const FRIENDS_LS_KEY = "room-tba-friends";
 
 export const SCHEDULE_IMPORT_SS_KEY = "room-tba-schedule-import";

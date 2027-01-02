@@ -106,3 +106,70 @@ describe("createEntityUrlSync booted on an entity path without a query", () => {
     sync.destroy();
   });
 });
+
+describe("screen term deep links while terms load", () => {
+  function setup(path: string) {
+    window.history.replaceState(null, "", path);
+    const sync = createEntityUrlSync({
+      getAppData: () =>
+        ({
+          buildings: [],
+          colleges: [],
+          divisions: [],
+          dorms: [],
+          organizations: [],
+          places: [],
+          events: [],
+        }) as unknown as AppContextData,
+      hydrateQuery: () => {},
+      clearQuery: () => {},
+      getQuerySnapshot: () => ({ type: "query", category: null, value: "" }),
+      setScreen: () => {},
+      setTransit: () => {},
+      onNotFound: () => {},
+    });
+    sync.init();
+    return sync;
+  }
+
+  const snapshot = (
+    overrides: Partial<EntityUrlSyncSnapshot> = {},
+  ): EntityUrlSyncSnapshot => ({
+    type: "query",
+    category: null,
+    value: "",
+    room: null,
+    editMode: false,
+    termId: null,
+    defaultTermId: null,
+    screen: "planner",
+    transitRouteId: null,
+    transitStopIndex: null,
+    transitRoute: null,
+    ...overrides,
+  });
+
+  it("keeps ?term= until the term list resolves, then keeps or strips it", async () => {
+    const sync = setup("/planner?term=1252");
+    // Before TermStore resolves, null term ids must not erase the deep link.
+    sync.syncFromQuery(snapshot({ termsLoaded: false }));
+    await Promise.resolve();
+    expect(window.location.search).toBe("?term=1252");
+
+    // Once loaded, a non-default pick stays in the URL.
+    sync.syncFromQuery(
+      snapshot({ termId: 1252, defaultTermId: 1262, termsLoaded: true }),
+    );
+    await Promise.resolve();
+    expect(window.location.search).toBe("?term=1252");
+
+    // The default term itself omits ?term=.
+    sync.syncFromQuery(
+      snapshot({ termId: 1262, defaultTermId: 1262, termsLoaded: true }),
+    );
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(window.location.search).toBe("");
+    sync.destroy();
+  });
+});

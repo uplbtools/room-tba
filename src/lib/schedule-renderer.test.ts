@@ -19,6 +19,12 @@ describe("getPlannerBlockColor", () => {
 });
 
 describe("parseScheduleTime", () => {
+  it("rejects invalid 12-hour times instead of scheduling them in another slot", () => {
+    expect(parseScheduleTime("M 13:00PM-02:00PM")).toBeNull();
+    expect(parseScheduleTime("T 09:60AM-11:00AM")).toBeNull();
+    expect(parseScheduleTime("W 11:00AM-00:00PM")).toBeNull();
+  });
+
   it("parses AMIS-style compact times", () => {
     expect(parseScheduleTime("MW 07:00AM-08:00AM")).toEqual({
       days: "MW",
