@@ -89,7 +89,7 @@ export async function openCampusDirectory(
     name: filterLabels[directory as keyof typeof filterLabels],
     exact: true,
   });
-  await button.scrollIntoViewIfNeeded();
+  // click scrolls automatically and retries if hydration replaces the button.
   await button.click();
 }
 
