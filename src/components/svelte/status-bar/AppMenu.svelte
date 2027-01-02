@@ -716,7 +716,7 @@
     background: linear-gradient(
       to bottom,
       transparent,
-      var(--theme-surface, #fff) 90%
+      var(--theme-page, var(--theme-surface, #fff)) 90%
     );
     pointer-events: none;
   }

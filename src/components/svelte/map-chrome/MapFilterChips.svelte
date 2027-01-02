@@ -498,7 +498,8 @@
     cursor: pointer;
   }
 
-  .map-filter-chips__chip, .map-filter-chips__more { border-radius:0.75rem; font-size:0.875rem; min-height:2.25rem; padding-inline:0.875rem; }
+  .map-filter-chips__chip { border-radius:0.75rem; font-size:0.875rem; min-height:2.25rem; padding-inline:0.875rem; }
+  .map-filter-chips__more { border-radius:0.75rem; min-height:2.25rem; padding:0; }
   @media(max-width:48rem) {
     .map-filter-chips { --map-chip-height:2.75rem; }
   }

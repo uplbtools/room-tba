@@ -500,6 +500,7 @@
     padding: 0.375rem 0.5rem 0.625rem;
     border-top: 1px solid var(--theme-border, hsl(0, 0%, 90%));
     max-height: min(50vh, 18rem);
+    overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
     contain: layout style;
