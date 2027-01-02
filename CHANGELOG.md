@@ -1,3 +1,25 @@
+# [2.63.0](https://github.com/uplbtools/room-tba/compare/v2.62.0...v2.63.0) (2027-01-02)
+
+
+### Bug Fixes
+
+* biome error repair ([e66947c](https://github.com/uplbtools/room-tba/commit/e66947c5464774b07dadee32e051e640c3c38669))
+* loading bar for generating schedules ([2906dd1](https://github.com/uplbtools/room-tba/commit/2906dd136a355e7be5141ef02bd8e29bc72df5b0))
+* **navigation:** keep the mobile menu above the staging banner ([fdc9293](https://github.com/uplbtools/room-tba/commit/fdc9293b3de4a454c33f90d02eaeb8f3f7e5b752))
+* **planner:** repair e2e regressions and preserve term deep links ([c742301](https://github.com/uplbtools/room-tba/commit/c742301458a540d8cfd26e67fe5e019343229119))
+* **planner:** respect the GradeSim enrollment lock during Apply ([15e3b2c](https://github.com/uplbtools/room-tba/commit/15e3b2c4abb280351013e4a58ef14c79dd803798))
+* **planner:** right layout of undo/redo buttons ([185b693](https://github.com/uplbtools/room-tba/commit/185b693826168797ae9604a532740a58f322fb7f))
+* **planner:** updated curriculum for all degree programs ([b3ab692](https://github.com/uplbtools/room-tba/commit/b3ab6928c3a8a3b9055862aa331c9569d20ebe00))
+
+
+### Features
+
+* add randomized schedule generator with time interval blocking preference ([1a03066](https://github.com/uplbtools/room-tba/commit/1a03066c04807674614f1753608b2cac7c57a6ed))
+* apply the schedule to AMIS directly ([b3b435f](https://github.com/uplbtools/room-tba/commit/b3b435fe4ab79ad7ec2a674e542bea3d45e16e77))
+* fixing and hardening the search features, catching typos and normalizing it to the equivalent subject ([c1bb541](https://github.com/uplbtools/room-tba/commit/c1bb5410b865d827044dec9f645cbd8800985174))
+* **planner:** add native undo/redo history controls ([65c5575](https://github.com/uplbtools/room-tba/commit/65c5575c6ee6ce670c53886e932db877cc6fa8cd))
+* **planner:** Schedule generator, Apply to AMIS, undo and redo, login notifications and error recovery ([664c760](https://github.com/uplbtools/room-tba/commit/664c760f8714d3a5d65c06d2f40b64c7d6b8a29e))
+
 # [2.60.0](https://github.com/uplbtools/room-tba/compare/v2.59.0...v2.60.0) (2026-12-14)
 
 
