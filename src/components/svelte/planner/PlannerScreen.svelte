@@ -752,6 +752,7 @@
   }
 
   function showApplyConfirmation() {
+    if (enrollmentLocked) return;
     applyNoticeMessage = "";
     applyDialog = {
       kind: "confirm",
@@ -765,6 +766,7 @@
   // A connected marker can outlive the extension that set it. Only probe
   // connectivity here. A user click remains the sole path to sending Apply.
   async function beginApplyAuthCheck(mode: ConnectionCheck = "retry", resumed = false) {
+    if (enrollmentLocked) return;
     const reviewOnly = mode === "review";
     const attempt = ++applyAttemptSeq;
     abortApplyRequest();
@@ -897,7 +899,32 @@
     transitionApply("error", { reason: "outdated_bridge" });
   }
 
+  let enrollmentLocked = $state(false);
+  const lockMessage = "AMIS has enlisted courses. Apply to AMIS is permanently disabled in this browser profile.";
+
+  function lockEnrollment() {
+    if (enrollmentLocked) return;
+    enrollmentLocked = true;
+    applyAttemptSeq += 1;
+    abortApplyRequest();
+    applyInFlight = false;
+    applyDialog = null;
+    transitionApply("error", { reason: "HELD_COURSES" });
+  }
+
+  $effect(() => {
+    const root = document.documentElement;
+    const readLock = () => {
+      if (root.dataset.gradesimEnrollmentLocked === "true") lockEnrollment();
+    };
+    readLock();
+    const observer = new MutationObserver(readLock);
+    observer.observe(root, { attributes: true, attributeFilter: ["data-gradesim-enrollment-locked"] });
+    return () => observer.disconnect();
+  });
+
   function openApplyToAmis() {
+    if (enrollmentLocked) return;
     if (applyFlowState === "checking_auth") return;
     applyNoticeMessage = "";
     if (hasGradeSimBridge() && !supportsNativeApply()) {
@@ -947,6 +974,7 @@
   }
 
   async function confirmApplyToAmis() {
+    if (enrollmentLocked) return;
     if (!plan) {
       closeApplyDialog();
       return;
@@ -1012,6 +1040,7 @@
         },
       });
       if (controller.signal.aborted) return;
+      if (result.code === "HELD_COURSES") return lockEnrollment();
       logApply("apply", {
         runId: requestId,
         step: "result",
@@ -1196,7 +1225,7 @@
     const syncButton = () => {
       const button = document.querySelector<HTMLButtonElement>(selector);
       if (!button) return;
-      const locked = applyFlowState === "applying" && applyInFlight;
+      const locked = enrollmentLocked || (applyFlowState === "applying" && applyInFlight);
       const busy = applyFlowState === "checking_auth" || applyFlowState === "applying";
       if (button.disabled !== locked) button.disabled = locked;
       const ariaDisabled = locked ? "true" : "false";
@@ -1212,7 +1241,7 @@
     const observer = new MutationObserver(() => {
       const button = document.querySelector<HTMLButtonElement>(selector);
       if (!button) return;
-      const locked = applyFlowState === "applying" && applyInFlight;
+      const locked = enrollmentLocked || (applyFlowState === "applying" && applyInFlight);
       if (locked && button.disabled && button.getAttribute("aria-busy") === "true") return;
       syncButton();
     });
@@ -1557,7 +1586,9 @@
     {/if}
   </header>
 
-  {#if applyNoticeMessage || (needsAmisLogin && !applyDialog && !applyInFlight)}
+  {#if enrollmentLocked}
+    <p class="apply-notice" role="status" data-apply-notice="true">{lockMessage}</p>
+  {:else if applyNoticeMessage || (needsAmisLogin && !applyDialog && !applyInFlight)}
     <p
       class={["apply-notice", { "apply-notice--info": applyFlowState !== "error" }]}
       role="status"
@@ -1643,10 +1674,10 @@
         class="planner-action planner-action--apply"
         data-gradesim-apply-native="true"
         onclick={openApplyToAmis}
-        disabled={applyFlowState === "applying" && applyInFlight}
+        disabled={enrollmentLocked || (applyFlowState === "applying" && applyInFlight)}
         aria-label="Apply to AMIS"
         aria-busy={applyFlowState === "checking_auth" || applyFlowState === "applying"}
-        title="Replace your AMIS schedule with this plan"
+        title={enrollmentLocked ? lockMessage : "Replace your AMIS schedule with this plan"}
       >
         <Send size={15} aria-hidden="true" />
         <span class="planner-action__label">Apply to AMIS</span>
